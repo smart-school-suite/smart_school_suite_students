@@ -7,6 +7,7 @@ import { CancelFilled } from "../../../assets/icons/CancelFilled";
 import { CheckFilled } from "../../../assets/icons/CheckFilled";
 import { Dot } from "../../../assets/icons/Dot";
 import { DoubleArrowDown } from "../../../assets/icons/DoubleArrowDown";
+import { DoubleArrowUp } from "../../../assets/icons/DoubleArrowUp";
 import { FlagLine } from "../../../assets/icons/FlagLine";
 import { ResitLine } from "../../../assets/icons/ResitLine";
 import { Star } from "../../../assets/icons/Star";
@@ -84,7 +85,7 @@ function ExamGradingScreen() {
                 {examGradeScale?.data?.exam?.exam_name} Grade Scale
             </Text>
                    {
-                     examGradeScale?.data?.exam?.type == "ca" ? (
+                     examGradeScale?.data?.exam?.exam_type == "ca" ? (
                            examGradeScale?.data?.grade_scale.map((gradeScaleSlot) => (
                                <CaGradeScaleCard key={gradeScaleSlot?.id} gradeScaleSlot={gradeScaleSlot}/>
                            ))
@@ -247,7 +248,7 @@ function CaGradeScaleCard(props) {
                   lightModeStyles.textLight,
                 ]}
               >
-                {gradeScale?.grade_point}
+                {gradeScale?.grade_points}
               </Text>
             </View>
           </View>
@@ -294,20 +295,20 @@ function CaGradeScaleCard(props) {
               ]}
             >
               <View>
-                <DoubleArrowDown
+                <DoubleArrowUp
                   width={18}
                   height={18}
-                  color={colorPrimitives.success[300]}
+                  color={colorPrimitives.danger[300]}
                 />
               </View>
               <Text
                 style={[
                   utilityStyles.textSm,
                   utilityStyles.fontMedium,
-                  { color: colorPrimitives.success[300] },
+                  { color: colorPrimitives.danger[300] },
                 ]}
               >
-                Low Resit Potential
+                High Resit Potential
               </Text>
             </View>
           )}
@@ -468,7 +469,7 @@ function ExamGradeScaleCard(props) {
                   lightModeStyles.textLight,
                 ]}
               >
-                {gradeScale?.grade_point}
+                {gradeScale?.grade_points}
               </Text>
             </View>
           </View>

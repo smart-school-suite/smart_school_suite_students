@@ -4,7 +4,7 @@ import { lightModeStyles } from "@/styles/theme/light";
 import { utilityStyles } from "@/styles/utility";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import ActionSheet from "react-native-actions-sheet";
+import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { Download } from "../../assets/icons/Download";
 import { Scale } from "../../assets/icons/Scale";
 function ExamActionSheet(props) {
@@ -140,6 +140,7 @@ function ExamActionSheet(props) {
               { height: 50 },
             ]}
             onPress={() => {
+              SheetManager.hide("exam-action-sheet")
               router.push(`/exam/exam-grading/${props?.payload?.examId}`);
             }}
           >

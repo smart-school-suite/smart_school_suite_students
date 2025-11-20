@@ -7,13 +7,16 @@ import {
   Text,
   View,
 } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Dot } from "../../assets/icons/Dot";
 import { Hash } from "../../assets/icons/Hash";
-import { Option } from "../../assets/icons/Option";
 import { Star } from "../../assets/icons/Star";
-import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
+import {
+  CourseListSkeleteon,
+  CourseScreenTabsSkeleton,
+} from "../../components/skeleton/CourseScreenSkeleton";
 import { colorPrimitives } from "../../constants/theme";
 import { useGetAllCourses } from "../../hooks/api/course/useGetAllCourses";
 import { useGetCoursesBySemester } from "../../hooks/api/course/useGetCoursesBySemester";
@@ -127,12 +130,15 @@ function CourseScreen() {
                 </>
               )}
             </ScrollView>
-            {
-               tab.id == "all" ? 
-               <AllCourses  studentId={authUser.id} userImage={userImage}/> 
-               : 
-               <DynamicCourses tab={tab} studentId={authUser.id} userImage={userImage} />
-            }
+            {tab.id == "all" ? (
+              <AllCourses studentId={authUser.id} userImage={userImage} />
+            ) : (
+              <DynamicCourses
+                tab={tab}
+                studentId={authUser.id}
+                userImage={userImage}
+              />
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -141,60 +147,58 @@ function CourseScreen() {
 }
 export default CourseScreen;
 
-function AllCourses({ studentId, userImage }){
-    const { data: allCourses, isLoading: isAllCoursesLoading } = useGetAllCourses(
-    studentId
-  );
-   return (
-     <>
+function AllCourses({ studentId, userImage }) {
+  const { data: allCourses, isLoading: isAllCoursesLoading } =
+    useGetAllCourses(studentId);
+  return (
+    <>
       {isAllCoursesLoading ? (
-              <CourseListSkeleteon />
-            ) : (
-              <>
-                {allCourses.data.map((items) => (
-                  <View
-                    style={[utilityStyles.flexCol, utilityStyles.gSm]}
-                    key={items.semesterId}
-                  >
-                    <View>
-                      <Text
-                        style={[
-                          lightModeStyles.textLight,
-                          utilityStyles.textMd,
-                          utilityStyles.fontSemiBold,
-                        ]}
-                      >
-                        {items?.semester}
-                      </Text>
-                    </View>
-                    {items?.courses?.map((course) => (
-                      <CourseCard
-                        data={course}
-                        userImage={userImage}
-                        key={course.id}
-                      />
-                    ))}
-                  </View>
-                ))}
-              </>
-            )}
-     </>
-   )
+        <CourseListSkeleteon />
+      ) : (
+        <>
+          {allCourses.data.map((items) => (
+            <View
+              style={[utilityStyles.flexCol, utilityStyles.gSm]}
+              key={items.semesterId}
+            >
+              <View>
+                <Text
+                  style={[
+                    lightModeStyles.textLight,
+                    utilityStyles.textLg,
+                    utilityStyles.fontSemiBold,
+                    utilityStyles.textCapitalize,
+                  ]}
+                >
+                  {items?.semester}
+                </Text>
+              </View>
+              {items?.courses?.map((course) => (
+                <CourseCard
+                  data={course}
+                  userImage={userImage}
+                  key={course.id}
+                />
+              ))}
+            </View>
+          ))}
+        </>
+      )}
+    </>
+  );
 }
 function DynamicCourses({ tab, studentId, userImage }) {
   const { data: courses, isLoading: isCoursesLoading } =
     useGetCoursesBySemester(studentId, tab?.id);
   return (
     <>
-      <View
-        style={[utilityStyles.flexCol, utilityStyles.gSm]}
-      >
+      <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
         {isCoursesLoading ? (
           <CourseListSkeleteon />
         ) : (
           <>
             {courses?.data.map((course) => (
-              <CourseCard data={course} userImage={userImage} key={course.id}/>
+              <CourseCard data={course} userImage={userImage} key={course.id} />
             ))}
           </>
         )}
@@ -205,7 +209,12 @@ function DynamicCourses({ tab, studentId, userImage }) {
 function CourseCard({ data, userImage }) {
   return (
     <>
-      <View
+      <Pressable
+        onPress={() => {
+          SheetManager.show("course-sheet", {
+            payload: { ...data },
+          });
+        }}
         style={[
           utilityStyles.roundedXl,
           utilityStyles.pMd,
@@ -216,7 +225,27 @@ function CourseCard({ data, userImage }) {
         ]}
       >
         <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-          <View
+          <View style={[utilityStyles.flexRow, utilityStyles.alignCenter, utilityStyles.justifyBetween]}>
+            <View
+            style={[
+              utilityStyles.flexRow,
+              utilityStyles.alignCenter,
+              utilityStyles.justifyBetween,
+            ]}
+          >
+            <View style={[utilityStyles.w80]}>
+              <Text
+                style={[
+                  utilityStyles.textMd,
+                  utilityStyles.fontSemiBold,
+                  lightModeStyles.textLight,
+                ]}
+              >
+                {data?.course_title}
+              </Text>
+            </View>
+            </View>
+            <View
             style={[
               utilityStyles.bgPrimary100,
               utilityStyles.roundedCircle,
@@ -235,33 +264,9 @@ function CourseCard({ data, userImage }) {
             >
               Theoritical
             </Text>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.alignCenter,
-              utilityStyles.w100,
-              utilityStyles.justifyBetween,
-            ]}
-          >
-            <View>
-              <Text
-                style={[
-                  utilityStyles.textMd,
-                  utilityStyles.fontSemiBold,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                {data?.course_title}
-              </Text>
-            </View>
-            <View>
-              <Option
-                width={20}
-                height={20}
-                color={colorPrimitives.light.colorTextPrimary}
-              />
-            </View>
+            
+           </View>
+            
           </View>
           <View
             style={[
@@ -327,11 +332,11 @@ function CourseCard({ data, userImage }) {
           <Text
             style={[
               lightModeStyles.textLight,
-              utilityStyles.textSm,
-              utilityStyles.fontMedium,
+              utilityStyles.textMd,
+              utilityStyles.fontRegular,
               {
                 letterSpacing: 0.2,
-                lineHeight: 20,
+                lineHeight: 24,
               },
             ]}
           >
@@ -372,7 +377,7 @@ function CourseCard({ data, userImage }) {
             </View>
           </View>
         </View>
-      </View>
+      </Pressable>
     </>
   );
 }

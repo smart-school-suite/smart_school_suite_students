@@ -4,7 +4,7 @@ import { lightModeStyles } from "@/styles/theme/light";
 import { utilityStyles } from "@/styles/utility";
 import { useRouter } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";
-import ActionSheet from "react-native-actions-sheet";
+import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { ClockLine } from "../../assets/icons/ClockLine";
 import { Dash } from "../../assets/icons/Dash";
 import { Level } from "../../assets/icons/Level";
@@ -20,7 +20,7 @@ function ExamSheet(props) {
           borderTopLeftRadius: 20,
           borderTopRightRadius: 20,
         }}
-        id={props.sheetId} 
+        id={props.sheetId}
       >
         <View style={[{ paddingHorizontal: 20, paddingTop: 10 }]}>
           <View>
@@ -57,7 +57,8 @@ function ExamSheet(props) {
                         lightModeStyles.textLight,
                       ]}
                     >
-                      {props?.payload?.specialtyName}, {props?.payload?.levelName}
+                      {props?.payload?.specialtyName},{" "}
+                      {props?.payload?.levelName}
                     </Text>
                   </View>
                 </View>
@@ -82,7 +83,7 @@ function ExamSheet(props) {
                 ]}
               >
                 <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-                    <View
+                  <View
                     style={[
                       utilityStyles.flexRow,
                       utilityStyles.alignCenter,
@@ -130,7 +131,7 @@ function ExamSheet(props) {
                           lightModeStyles.textLight,
                         ]}
                       >
-                       {formatDate(props?.payload?.startDate)}
+                        {formatDate(props?.payload?.startDate)}
                       </Text>
                       <Dash
                         width={18}
@@ -148,30 +149,34 @@ function ExamSheet(props) {
                       </Text>
                     </View>
                   </View>
-                  
                 </View>
               </View>
 
               <TouchableOpacity
+                style={[
+                  utilityStyles.flexCol,
+                  utilityStyles.alignCenter,
+                  utilityStyles.justifyCenter,
+                  lightModeStyles.bgPrimary,
+                  utilityStyles.roundedCircle,
+                  utilityStyles.w100,
+                  { height: 58 },
+                ]}
+                onPress={() => {
+                  SheetManager.hide("exam-sheet")
+                  router.push(`/exam/exam-timetable/${props?.payload?.examId}`);
+                }}
+              >
+                <Text
                   style={[
-                    utilityStyles.flexCol,
-                    utilityStyles.alignCenter,
-                    utilityStyles.justifyCenter,
-                    lightModeStyles.bgPrimary,
-                    utilityStyles.roundedCircle,
-                    utilityStyles.w100,
-                    { height: 58,},
+                    utilityStyles.fontMedium,
+                    utilityStyles.textSm,
+                    lightModeStyles.colorOnPrimary,
                   ]}
-                  onPress={() => {
-                      router.push(`/exam/exam-timetable/${props?.payload?.examId}`);
-                  }}
                 >
-                 <Text style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.colorOnPrimary,
-                      ]}>View Timetable </Text>
-                </TouchableOpacity>
+                  View Timetable
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
