@@ -1,12 +1,17 @@
 import { useRouter } from "expo-router";
+import { Skeleton } from "moti/skeleton";
+import React from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Back } from "../../assets/icons/Back";
 import { colorPrimitives } from "../../constants/theme";
+import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 function NotificationScreen() {
   const router = useRouter();
+  const { data: notifications, isLoading: isNotiLoading } =
+    useGetAllNotifications();
   return (
     <>
       <SafeAreaView
@@ -44,323 +49,31 @@ function NotificationScreen() {
                 Notification
               </Text>
             </View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textLg,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Announcement Title
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textMd,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    3 Mins Ago
-                  </Text>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontRegular,
-                    utilityStyles.textMd,
-                    lightModeStyles.textLight,
-                    { letterSpacing: 0.2, lineHeight: 20 },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Laboriosam ullam fugit inventore recusandae explicabo, velit
-                  dolorum illo maiores, quisquam, quo libero expedita ea. Aut
-                  quis iste id accusantium omnis dolorem!
-                </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                width: "100%",
-                height: 0.5,
-                backgroundColor: colorPrimitives.light.colorBorder,
-              }}
-            ></View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textLg,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Announcement Title
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    3 Mins Ago
-                  </Text>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontRegular,
-                    utilityStyles.textMd,
-                    lightModeStyles.textLight,
-                    { letterSpacing: 0.2, lineHeight: 22 },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Laboriosam ullam fugit inventore recusandae explicabo, velit
-                  dolorum illo maiores, quisquam, quo libero expedita ea. Aut
-                  quis iste id accusantium omnis dolorem!
-                </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                width: "100%",
-                height: 0.5,
-                backgroundColor: colorPrimitives.light.colorBorder,
-              }}
-            ></View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textLg,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Announcement Title
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textMd,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    3 Mins Ago
-                  </Text>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontRegular,
-                    utilityStyles.textMd,
-                    lightModeStyles.textLight,
-                    { letterSpacing: 0.2, lineHeight: 20 },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Laboriosam ullam fugit inventore recusandae explicabo, velit
-                  dolorum illo maiores, quisquam, quo libero expedita ea. Aut
-                  quis iste id accusantium omnis dolorem!
-                </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                width: "100%",
-                height: 0.5,
-                backgroundColor: colorPrimitives.light.colorBorder,
-              }}
-            ></View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textLg,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Announcement Title
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textMd,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    3 Mins Ago
-                  </Text>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontRegular,
-                    utilityStyles.textMd,
-                    lightModeStyles.textLight,
-                    { letterSpacing: 0.2, lineHeight: 20 },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Laboriosam ullam fugit inventore recusandae explicabo, velit
-                  dolorum illo maiores, quisquam, quo libero expedita ea. Aut
-                  quis iste id accusantium omnis dolorem!
-                </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                width: "100%",
-                height: 0.5,
-                backgroundColor: colorPrimitives.light.colorBorder,
-              }}
-            ></View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textLg,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Announcement Title
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textMd,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    3 Mins Ago
-                  </Text>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontRegular,
-                    utilityStyles.textMd,
-                    lightModeStyles.textLight,
-                    { letterSpacing: 0.2, lineHeight: 20 },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Laboriosam ullam fugit inventore recusandae explicabo, velit
-                  dolorum illo maiores, quisquam, quo libero expedita ea. Aut
-                  quis iste id accusantium omnis dolorem!
-                </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                width: "100%",
-                height: 0.5,
-                backgroundColor: colorPrimitives.light.colorBorder,
-              }}
-            ></View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textLg,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Announcement Title
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.textMd,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    3 Mins Ago
-                  </Text>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontRegular,
-                    utilityStyles.textMd,
-                    lightModeStyles.textLight,
-                    { letterSpacing: 0.2, lineHeight: 20 },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Laboriosam ullam fugit inventore recusandae explicabo, velit
-                  dolorum illo maiores, quisquam, quo libero expedita ea. Aut
-                  quis iste id accusantium omnis dolorem!
-                </Text>
-              </View>
-            </View>
+            {isNotiLoading
+              ? [...Array(10)].map((_items, index) => (
+                  <NotificationSkeleton key={index} />
+                ))
+              : notifications.data.unread.map((items, index) => {
+                  const lastElement =
+                    notifications.data.unread.length == index + 1;
+                  return (
+                    <React.Fragment key={items.id}>
+                      <NotificationItem
+                        notification={items.data}
+                        key={items.id}
+                      />
+                      {!lastElement && (
+                        <View
+                          style={{
+                            width: "100%",
+                            height: 0.5,
+                            backgroundColor: colorPrimitives.light.colorBorder,
+                          }}
+                        ></View>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -368,3 +81,82 @@ function NotificationScreen() {
   );
 }
 export default NotificationScreen;
+
+function NotificationSkeleton() {
+  return (
+    <>
+      <View
+        style={[utilityStyles.flex1, utilityStyles.flexCol, utilityStyles.gMd]}
+      >
+        <View
+          style={[
+            utilityStyles.flexRow,
+            utilityStyles.alignCenter,
+            utilityStyles.justifyBetween,
+          ]}
+        >
+          <Skeleton colorMode={"light"} width={150} height={10} />
+          <Skeleton colorMode={"light"} width={70} height={10} />
+        </View>
+        <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
+          <Skeleton colorMode={"light"} width={"100%"} height={10} />
+          <Skeleton colorMode={"light"} width={"100%"} height={10} />
+          <Skeleton colorMode={"light"} width={"100%"} height={10} />
+          <Skeleton colorMode={"light"} width={"100%"} height={10} />
+        </View>
+      </View>
+    </>
+  );
+}
+
+function NotificationItem(props) {
+  const notification = props.notification;
+  return (
+    <>
+      <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
+        <View
+          style={[
+            utilityStyles.flexRow,
+            utilityStyles.alignCenter,
+            utilityStyles.justifyBetween,
+          ]}
+        >
+          <View>
+            <Text
+              style={[
+                utilityStyles.textMd,
+                utilityStyles.fontSemiBold,
+                lightModeStyles.textLight,
+              ]}
+            >
+              {notification?.title}
+            </Text>
+          </View>
+          <View>
+            <Text
+              style={[
+                utilityStyles.textSm,
+                utilityStyles.fontMedium,
+                lightModeStyles.textLight,
+              ]}
+            >
+              3 Mins Ago
+            </Text>
+          </View>
+        </View>
+        <View>
+          <Text
+            style={[
+              utilityStyles.fontRegular,
+              utilityStyles.textMd,
+              lightModeStyles.textLight,
+              { letterSpacing: 0.25, lineHeight: 24 },
+            ]}
+          >
+            {notification?.body}
+          </Text>
+        </View>
+      </View>
+    </>
+  );
+}

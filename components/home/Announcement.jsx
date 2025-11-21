@@ -1,14 +1,46 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AlertFilled } from "../../assets/icons/AlertFilled";
 import { AlertLine } from "../../assets/icons/AlertLine";
-import { Important } from "../../assets/icons/ImportantLine";
+import { ImportantFilled } from "../../assets/icons/ImportantFilled";
+import { ImportantLine } from "../../assets/icons/ImportantLine";
+import { InfoFilled } from "../../assets/icons/InfoFilled";
 import { InfoLine } from "../../assets/icons/InfoLine";
 import { MenuFilled } from "../../assets/icons/MenuFilled";
+import { MenuLine } from "../../assets/icons/MenuLine";
 import { colorPrimitives } from "../../constants/theme";
+import { useGetAnnouncementLabels } from "../../hooks/api/announcement/useGetAnnouncementLabel";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 function Announcement() {
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState({});
+  const { data:labels, isLoading:isLabelLoading } = useGetAnnouncementLabels();
+  useEffect(() => {
+      if(labels?.data){
+         setTab((prev) => ({...prev,
+           id:labels?.data?.find((items) => items.name == "all").id,
+           label:labels?.data?.find((items) => items.name == "all").name
+         }))
+      }
+  }, [isLabelLoading]);
+    const icons = {
+    general:{
+      filled: <MenuFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary} />,
+      line: <MenuLine width={16} height={16} color={colorPrimitives.primary[400]} />,
+    },
+    important:{
+       filled: <ImportantFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary} />,
+      line: <ImportantLine width={16} height={16} color={colorPrimitives.primary[400]} />,
+    },
+    urgent:{
+     line: <AlertLine width={16} height={16} color={colorPrimitives.primary[400]} />,
+     filled: <AlertFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary}/>,
+    },
+    info:{
+      line: <InfoLine width={16} height={16} color={colorPrimitives.primary[400]} />,
+      filled: <InfoFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary} />,
+    }
+  }
   return (
     <>
       <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
@@ -369,7 +401,7 @@ const styles = StyleSheet.create({
     maxWidth: 120,
   },
   tabText: {
-    ...utilityStyles.textSm,
+    ...utilityStyles.textMd,
     ...utilityStyles.fontMedium,
   },
   tabContainerActive: {

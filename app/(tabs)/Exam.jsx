@@ -266,16 +266,17 @@ const styles = StyleSheet.create({
     ...utilityStyles.flexCol,
     ...utilityStyles.alignCenter,
     ...utilityStyles.justifyCenter,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     minWidth: 55,
     width: "auto",
-    maxWidth: 200,
+    maxWidth: 400,
     height: 48,
   },
-  tabText: {
-    ...utilityStyles.textXs,
+    tabText: {
+    ...utilityStyles.textMd,
     ...utilityStyles.textCenter,
-    ...utilityStyles.fontSemiBold,
+    ...utilityStyles.fontRegular,
+    ...utilityStyles.textCapitalize
   },
   tabContainerActive: {
     ...lightModeStyles.bgPrimary,

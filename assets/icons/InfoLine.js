@@ -2,8 +2,8 @@ import Svg, { Path } from "react-native-svg";
 export const InfoLine = (props) => (
   <Svg
     xmlns="http://www.w3.org/2000/svg"
-    width={256}
-    height={256}
+    width={props.width || 24}
+    height={props.width || 24}
     viewBox="0 0 256 256"
     {...props}
   >
