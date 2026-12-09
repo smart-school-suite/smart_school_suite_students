@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
 import { colorPrimitives } from "../../constants/theme";
 import { useNow } from "../../hooks/useNow";
 import { announcementCategories, announcements as mockAnnouncements } from "../../mocks/home";
@@ -37,14 +38,13 @@ function CategoryTab({ id, label, count, selected, onPress }) {
 
 /**
  * Announcements with category tabs ("All" selected by default). Tapping a
- * card expands it and marks it as read.
+ * card opens a bottom sheet with all its details and marks it as read.
  */
 function Announcement({ items = mockAnnouncements, categories = announcementCategories }) {
   const now = useNow(60000);
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = Math.min(Math.round(screenWidth * 0.82), 360);
   const [category, setCategory] = useState("all");
-  const [expandedId, setExpandedId] = useState(null);
   const [readIds, setReadIds] = useState(() => new Set());
 
   const list = useMemo(
@@ -68,9 +68,10 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
     listRef.current?.scrollTo({ x: 0, animated: false });
   }, [category]);
 
-  const toggle = (id) => {
-    setExpandedId((cur) => (cur === id ? null : id));
-    setReadIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  // Opening an announcement shows all its details and marks it read.
+  const open = (announcement) => {
+    setReadIds((prev) => (prev.has(announcement.id) ? prev : new Set(prev).add(announcement.id)));
+    SheetManager.show("announcement-sheet", { payload: { ...announcement, read: true } });
   };
 
   return (
@@ -95,7 +96,6 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
             selected={category === cat.id}
             onPress={() => {
               setCategory(cat.id);
-              setExpandedId(null);
             }}
           />
         ))}
@@ -116,8 +116,7 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
               announcement={a}
               width={cardWidth}
               now={now}
-              expanded={expandedId === a.id}
-              onPress={() => toggle(a.id)}
+              onPress={() => open(a)}
             />
           ))}
         </ScrollView>
