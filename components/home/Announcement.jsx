@@ -1,39 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { colorPrimitives } from "../../constants/theme";
 import { useNow } from "../../hooks/useNow";
 import { announcementLabelsResponse, studentAnnouncementsResponse } from "../../mocks/home";
 import { toAnnouncements, toAnnouncementTabs } from "../../utils/homeData";
+import FilterTab from "../ui/FilterTab";
 import AnnouncementCard from "./AnnouncementCard";
 import { categoryStyle } from "./announcementStyles";
 import SectionHeader from "./SectionHeader";
 
 const c = colorPrimitives;
 
-/** Category tab: primary + white when selected, ghost otherwise. */
+/** Category tab with the category's icon (filled when selected). */
 function CategoryTab({ id, label, count, selected, onPress }) {
   const { Line, Filled } = categoryStyle(id);
   const Icon = selected ? Filled : Line;
-  const fg = selected ? "#ffffff" : c.light.colorTextSecondary;
   return (
-    <Pressable
+    <FilterTab
+      label={label}
+      count={count}
+      selected={selected}
       onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${label}, ${count}`}
-      style={({ pressed }) => [
-        styles.tab,
-        selected ? styles.tabSelected : styles.tabGhost,
-        pressed && !selected && styles.tabGhostPressed,
-      ]}
-    >
-      <Icon width={16} height={16} color={fg} />
-      <Text style={[styles.tabText, { color: fg }]}>{label}</Text>
-      <View style={[styles.count, selected ? styles.countSelected : styles.countGhost]}>
-        <Text style={[styles.countText, { color: selected ? "#ffffff" : c.light.colorTextSecondary }]}>{count}</Text>
-      </View>
-    </Pressable>
+      renderIcon={(color) => <Icon width={16} height={16} color={color} />}
+    />
   );
 }
 
@@ -141,23 +131,6 @@ export default Announcement;
 const styles = StyleSheet.create({
   section: { gap: 12 },
   tabs: { columnGap: 8, paddingRight: 20 },
-  tab: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 40,
-    paddingLeft: 14,
-    paddingRight: 8,
-    borderRadius: 999,
-  },
-  tabSelected: { backgroundColor: c.light.colorPrimary, borderWidth: 1, borderColor: c.light.colorPrimary },
-  tabGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: c.light.colorBorder },
-  tabGhostPressed: { backgroundColor: c.primary[50] },
-  tabText: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },
-  count: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  countSelected: { backgroundColor: "rgba(255,255,255,0.25)" },
-  countGhost: { backgroundColor: "#e8eef2" },
-  countText: { fontFamily: "Poppins_600SemiBold", fontSize: 11 },
   empty: {
     alignItems: "center",
     gap: 4,
