@@ -29,7 +29,7 @@ function IconButton({ onPress, label, children }) {
   );
 }
 
-/** What the student owes, with how much of the year's tuition is already paid. */
+/** What the student owes in tuition ("All paid" once nothing is left). */
 function TuitionBalance({ user }) {
   const router = useRouter();
   const summary = getTuitionSummary(user);
@@ -60,14 +60,6 @@ function TuitionBalance({ user }) {
       ) : (
         <Text style={styles.amountUnknown}>Balance unavailable</Text>
       )}
-
-      {summary && summary.total > 0 ? (
-        <Text style={styles.balanceMeta}>
-          {formatAmount(summary.paid)} of {formatAmount(summary.total)} {currency} paid
-        </Text>
-      ) : summary ? (
-        <Text style={styles.balanceMeta}>No tuition fee recorded yet</Text>
-      ) : null}
     </Pressable>
   );
 }
@@ -127,14 +119,13 @@ const styles = StyleSheet.create({
   academic: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  // Not a card: just the amount owed and what is already paid.
+  // Not a card: just the amount owed.
   balance: { gap: 4 },
   balanceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   balanceLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   amount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.light.colorTextPrimary },
   currency: { fontFamily: "Poppins_600SemiBold", fontSize: 16, color: c.light.colorTextSecondary },
   amountUnknown: { fontFamily: "Poppins_600SemiBold", fontSize: 18, color: c.light.colorTextMuted },
-  balanceMeta: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
   paidPill: {
     flexDirection: "row",
     alignItems: "center",
