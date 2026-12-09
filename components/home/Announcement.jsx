@@ -12,35 +12,78 @@ import { colorPrimitives } from "../../constants/theme";
 import { useGetAnnouncementLabels } from "../../hooks/api/announcement/useGetAnnouncementLabel";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
+import { AnnouncementTabSkeleton } from "../skeleton/AnnouncementSkeleton";
 function Announcement() {
   const [tab, setTab] = useState({});
-  const { data:labels, isLoading:isLabelLoading } = useGetAnnouncementLabels();
+  const { data: labels, isLoading: isLabelLoading, error } =
+    useGetAnnouncementLabels();
   useEffect(() => {
-      if(labels?.data){
-         setTab((prev) => ({...prev,
-           id:labels?.data?.find((items) => items.name == "all").id,
-           label:labels?.data?.find((items) => items.name == "all").name
-         }))
-      }
-  }, [isLabelLoading]);
-    const icons = {
-    general:{
-      filled: <MenuFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary} />,
-      line: <MenuLine width={16} height={16} color={colorPrimitives.primary[400]} />,
-    },
-    important:{
-       filled: <ImportantFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary} />,
-      line: <ImportantLine width={16} height={16} color={colorPrimitives.primary[400]} />,
-    },
-    urgent:{
-     line: <AlertLine width={16} height={16} color={colorPrimitives.primary[400]} />,
-     filled: <AlertFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary}/>,
-    },
-    info:{
-      line: <InfoLine width={16} height={16} color={colorPrimitives.primary[400]} />,
-      filled: <InfoFilled width={16} height={16} color={colorPrimitives.light.colorOnPrimary} />,
+    if (labels?.data) {
+      setTab((prev) => ({
+        ...prev,
+        id: labels?.data?.find((items) => items.name == "all").id,
+        label: labels?.data?.find((items) => items.name == "all").name,
+      }));
     }
-  }
+  }, [isLabelLoading]);
+  const icons = {
+    all: {
+      filled: (
+        <MenuFilled
+          width={16}
+          height={16}
+          color={colorPrimitives.light.colorOnPrimary}
+        />
+      ),
+      line: (
+        <MenuLine width={16} height={16} color={colorPrimitives.primary[400]} />
+      ),
+    },
+    important: {
+      filled: (
+        <ImportantFilled
+          width={16}
+          height={16}
+          color={colorPrimitives.light.colorOnPrimary}
+        />
+      ),
+      line: (
+        <ImportantLine
+          width={16}
+          height={16}
+          color={colorPrimitives.primary[400]}
+        />
+      ),
+    },
+    urgent: {
+      line: (
+        <AlertLine
+          width={16}
+          height={16}
+          color={colorPrimitives.primary[400]}
+        />
+      ),
+      filled: (
+        <AlertFilled
+          width={16}
+          height={16}
+          color={colorPrimitives.light.colorOnPrimary}
+        />
+      ),
+    },
+    info: {
+      line: (
+        <InfoLine width={16} height={16} color={colorPrimitives.primary[400]} />
+      ),
+      filled: (
+        <InfoFilled
+          width={16}
+          height={16}
+          color={colorPrimitives.light.colorOnPrimary}
+        />
+      ),
+    },
+  };
   return (
     <>
       <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
@@ -60,146 +103,50 @@ function Announcement() {
               columnGap: 8,
               maxHeight: 200,
               height: "auto",
-              paddingVertical:8,
-              paddingEnd:12
+              paddingVertical: 8,
+              paddingEnd: 12,
             }}
           >
-            <Pressable
-              style={[
-                styles.tabContainer,
-                tab == "all"
-                  ? styles.tabContainerActive
-                  : styles.tabContainerInActive,
-              ]}
-              onPress={() => {
-                setTab("all");
-              }}
-            >
-              <View>
-                <MenuFilled
-                  width={16}
-                  height={16}
-                  color={
-                    tab == "all"
-                      ? colorPrimitives.light.colorOnPrimary
-                      : colorPrimitives.primary[400]
-                  }
-                />
-              </View>
-              <View>
-                <Text
+            {isLabelLoading ? (
+              <AnnouncementTabSkeleton />
+            ) : error ? (
+              <Text>Opps Something Wenth Wrong</Text>
+            ) : (
+              labels?.data?.map((items) => (
+                <Pressable
                   style={[
-                    tab == "all"
-                      ? styles.tabTextActive
-                      : styles.tabTextInActive,
+                    styles.tabContainer,
+                    tab == items.id
+                      ? styles.tabContainerActive
+                      : styles.tabContainerInActive,
                   ]}
+                  onPress={() => {
+                    setTab((prev) => ({...prev, 
+                      id:items.id,
+                      label:items.name
+                    }));
+                  }}
+                  key={items.id}
                 >
-                  General
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.tabContainer,
-                tab == "important"
-                  ? styles.tabContainerActive
-                  : styles.tabContainerInActive,
-              ]}
-              onPress={() => {
-                setTab("important");
-              }}
-            >
-              <View>
-                <Important
-                  width={16}
-                  height={16}
-                  color={
-                    tab == "important"
-                      ? colorPrimitives.light.colorOnPrimary
-                      : colorPrimitives.primary[400]
-                  }
-                />
-              </View>
-              <View>
-                <Text
-                  style={[
-                    tab == "important"
-                      ? styles.tabTextActive
-                      : styles.tabTextInActive,
-                  ]}
-                >
-                  Important
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.tabContainer,
-                tab == "urgent"
-                  ? styles.tabContainerActive
-                  : styles.tabContainerInActive,
-              ]}
-              onPress={() => {
-                 setTab("urgent")
-              }}
-            >
-              <View>
-                <AlertLine
-                  width={16}
-                  height={16}
-                  color={
-                    tab == "urgent"
-                      ? colorPrimitives.light.colorOnPrimary
-                      : colorPrimitives.primary[400]
-                  }
-                />
-              </View>
-              <View>
-                <Text
-                  style={[
-                    tab == "urgent"
-                      ? styles.tabTextActive
-                      : styles.tabTextInActive,
-                  ]}
-                >
-                  Urgent
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.tabContainer,
-                tab == "info"
-                  ? styles.tabContainerActive
-                  : styles.tabContainerInActive,
-              ]}
-              onPress={() => {
-                setTab("info");
-              }}
-            >
-              <View>
-                <InfoLine
-                  width={16}
-                  height={16}
-                  color={
-                    tab == "info"
-                      ? colorPrimitives.light.colorOnPrimary
-                      : colorPrimitives.primary[400]
-                  }
-                />
-              </View>
-              <View>
-                <Text
-                  style={[
-                    tab == "info"
-                      ? styles.tabTextActive
-                      : styles.tabTextInActive,
-                  ]}
-                >
-                  Info as
-                </Text>
-              </View>
-            </Pressable>
+                  <View>
+                    {tab == items.id
+                      ? icons[items.name]["filled"]
+                      : icons[items.name]["line"]}
+                  </View>
+                  <View>
+                    <Text
+                      style={[
+                        tab == items.id
+                          ? styles.tabTextActive
+                          : styles.tabTextInActive,
+                      ]}
+                    >
+                      {tab == "all" ? "General" : items.name}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
           </ScrollView>
         </View>
         <View style={{ maxHeight: 200, height: "auto" }}>
@@ -409,8 +356,8 @@ const styles = StyleSheet.create({
   },
   tabContainerInActive: {
     ...utilityStyles.bgPrimary50,
-    borderWidth:1,
-    borderColor:colorPrimitives.primary[100]
+    borderWidth: 1,
+    borderColor: colorPrimitives.primary[100],
   },
   tabTextActive: {
     ...lightModeStyles.colorOnPrimary,

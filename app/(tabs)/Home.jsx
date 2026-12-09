@@ -28,6 +28,7 @@ import { utilityStyles } from "../../styles/utility";
 function HomeScreen() {
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
+  const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
   const userImage = require("../../assets/images/user.jpg");
   const eventImage = require("../../assets/images/event-img.jpg");
   return (

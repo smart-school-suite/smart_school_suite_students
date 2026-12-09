@@ -1,8 +1,9 @@
-import axios from 'axios';
-import { secureStorage } from '../utils/securesStore';
+import axios from "axios";
+import { API_BASE_URL } from "../constants/api/apiRoute";
+import { secureStorage } from "../utils/securesStore";
 
 const axiosInstance = axios.create({
-  baseURL: 'http://172.20.10.4:8000/api/v1/', 
+  baseURL: API_BASE_URL.PROD,
   withCredentials: true,
   withXSRFToken: true,
 });
@@ -14,7 +15,7 @@ const handleGetAuthCredentials = async () => {
 
   return {
     apiKey,
-    authToken
+    authToken,
   };
 };
 
@@ -39,12 +40,12 @@ axiosInstance.interceptors.request.use(
 
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 export default axiosInstance;

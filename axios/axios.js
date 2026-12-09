@@ -1,5 +1,6 @@
 import axios from "axios";
+import { API_BASE_URL } from "../constants/api/apiRoute";
 export default axios.create({
-    baseURL:"http://172.20.10.4:8000/api/v1/",
-    withCredentials:true
-})
+  baseURL: API_BASE_URL.PROD,
+  withCredentials: true,
+});
