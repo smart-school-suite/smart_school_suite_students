@@ -41,6 +41,12 @@ export const colorPrimitives = {
     300: '#ff9494',
     400: '#ff5757',
     500: '#ff2323',
+    // Same red scale as the desktop app (--red-*).
+    600: '#ff0000',
+    700: '#d70000',
+    800: '#b10303',
+    900: '#920a0a',
+    950: '#500000',
   },
 
   warning: {

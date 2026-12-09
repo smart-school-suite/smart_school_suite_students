@@ -108,3 +108,12 @@ export const timeAgo = (date, now) => {
   if (days < 7) return `${days} days ago`;
   return then.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
+
+/** Short label for inside a countdown ring: "45m", "1h 20m" -> "1h20", "2h". */
+export const formatCompact = (ms) => {
+  const mins = Math.max(1, Math.ceil(ms / 60000));
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`;
+};
