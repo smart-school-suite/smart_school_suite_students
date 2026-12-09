@@ -58,7 +58,7 @@ function ExamSheet(props) {
   };
   const examId = exam.exam_id;
   const status = examStatus(exam.start_date, exam.end_date);
-  const kind = examKind(exam.exam_name);
+  const kind = examKind(exam.exam_name, exam.exam_kind);
   const subtitle = [exam.specialty_name, exam.level_name].filter(Boolean).join(" · ");
   const length = examLength(exam.start_date, exam.end_date);
   // Older payloads do not say; let the timetable screen decide then.

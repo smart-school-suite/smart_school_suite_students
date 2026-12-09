@@ -17,8 +17,9 @@ const KINDS = {
   resit: { id: "resit", label: "Resit", ...TAG_COLORS.fuchsia },
 };
 
-/** CA, Exam or Resit, from the exam's name (the list does not carry its type). */
-export const examKind = (name) => {
+/** CA, Exam or Resit: the API's exam_kind, else guessed from the exam's name. */
+export const examKind = (name, kind) => {
+  if (KINDS[kind]) return KINDS[kind];
   const n = String(name ?? "");
   if (/resit/i.test(n)) return KINDS.resit;
   if (/\bCA\b|continou?s|assessment|accessment/i.test(n)) return KINDS.ca;

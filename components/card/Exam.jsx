@@ -35,7 +35,7 @@ export function examStatus(startDate, endDate) {
 
 export function ExamCard(props) {
   const status = examStatus(props.start_date, props.end_date);
-  const kind = examKind(props.exam_name);
+  const kind = examKind(props.exam_name, props.exam_kind);
   const name = examDisplayName(props.exam_name);
   const subtitle = [props.specialty_name, props.level_name].filter(Boolean).join(" · ");
   const payload = {

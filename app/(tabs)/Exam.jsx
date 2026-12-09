@@ -1,30 +1,35 @@
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { ExamCard, ExamResultCard } from "../../components/card/Exam";
 import SectionHeader from "../../components/home/SectionHeader";
+import { ExamListSkeleton, ExamScreenTabSkeleton } from "../../components/skeleton/ExamScreenSkeleton";
 import FilterTab from "../../components/ui/FilterTab";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { colorPrimitives } from "../../constants/theme";
-import { studentExamsResponse } from "../../mocks/exams";
+import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
 import { toExamGroups, toExamTabs } from "../../utils/examData";
 import { getAcademicLine } from "../../utils/student";
 
 const c = colorPrimitives;
 
-// Until the API is wired in, the mock stands in for its response.
-const MOCK_GROUPS = toExamGroups(studentExamsResponse);
-
-function ExamScreen({ groups = MOCK_GROUPS }) {
+function ExamScreen() {
   const user = useSelector((state) => state.auth.user);
   const academicLine = getAcademicLine(user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllExams(user?.id);
+  const groups = useMemo(() => toExamGroups(data?.data), [data]);
   const tabs = useMemo(() => toExamTabs(groups), [groups]);
   const [tab, setTab] = useState("all");
   const visible = tab === "all" ? groups : groups.filter((g) => g.semesterId === tab);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+      >
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
             Exams
@@ -32,7 +37,14 @@ function ExamScreen({ groups = MOCK_GROUPS }) {
           {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
         </View>
 
-        {groups.length ? (
+        {isLoading || !user?.id ? (
+          <>
+            <ExamScreenTabSkeleton />
+            <ExamListSkeleton />
+          </>
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : groups.length ? (
           <>
             <ScrollView
               horizontal
@@ -68,10 +80,10 @@ function ExamScreen({ groups = MOCK_GROUPS }) {
             ))}
           </>
         ) : (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No exams yet</Text>
-            <Text style={styles.emptyText}>Exams for your specialty and level will appear here once they are scheduled.</Text>
-          </View>
+          <EmptyState
+            title="No exams yet"
+            message="Your exams will appear here once your school schedules them."
+          />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -89,17 +101,4 @@ const styles = StyleSheet.create({
   tabs: { columnGap: 8, paddingHorizontal: 20 },
   group: { gap: 12 },
   examBlock: { gap: 8 },
-  empty: {
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 28,
-    paddingHorizontal: 24,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: c.light.colorBorder,
-    backgroundColor: "#ffffff",
-  },
-  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.light.colorTextMuted },
 });
