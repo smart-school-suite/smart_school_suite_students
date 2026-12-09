@@ -190,4 +190,3 @@ Have questions, suggestions, or just want to connect about the SSS Students proj
 - **GitHub Issues:** For bugs or feature requests, please use our [GitHub Issues page](https://github.com/orgs/community/discussions/56049).
 - **Email:** For direct inquiries or collaborations: [chongongprecious@gmail.com](https://mail.google.com/mail/u/0/#inbox/FMfcgzQbfVBKSQKQJLlCCXbMrjBxsjGX)
 - **Project Repository:** Find us on GitHub: [keron484](https://github.com/keron484)/ [https://github.com/keron484/smart_school_suite_students](https://github.com/keron484/smart_school_suite_students)
->>>>>>> origin/docs/readme-update

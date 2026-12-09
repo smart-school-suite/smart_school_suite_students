@@ -132,24 +132,12 @@ function CourseScreen() {
                 </>
               )}
             </ScrollView>
-<<<<<<< HEAD
-            {tab.id == "all" ? (
-              <AllCourses studentId={authUser.id} userImage={userImage} />
-            ) : (
-              <DynamicCourses
-                tab={tab}
-                studentId={authUser.id}
-                userImage={userImage}
-              />
-            )}
-=======
             {
                tab.id === "all" ? 
                <AllCourses  studentId={authUser?.id} userImage={userImage}/> 
                : 
                <DynamicCourses tab={tab} studentId={authUser?.id} userImage={userImage} />
             }
->>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -158,47 +146,6 @@ function CourseScreen() {
 }
 export default CourseScreen;
 
-<<<<<<< HEAD
-function AllCourses({ studentId, userImage }) {
-  const { data: allCourses, isLoading: isAllCoursesLoading } =
-    useGetAllCourses(studentId);
-  return (
-    <>
-      {isAllCoursesLoading ? (
-        <CourseListSkeleteon />
-      ) : (
-        <>
-          {allCourses.data.map((items) => (
-            <View
-              style={[utilityStyles.flexCol, utilityStyles.gSm]}
-              key={items.semesterId}
-            >
-              <View>
-                <Text
-                  style={[
-                    lightModeStyles.textLight,
-                    utilityStyles.textLg,
-                    utilityStyles.fontSemiBold,
-                    utilityStyles.textCapitalize,
-                  ]}
-                >
-                  {items?.semester}
-                </Text>
-              </View>
-              {items?.courses?.map((course) => (
-                <CourseCard
-                  data={course}
-                  userImage={userImage}
-                  key={course.id}
-                />
-              ))}
-            </View>
-          ))}
-        </>
-      )}
-    </>
-  );
-=======
 function AllCourses({ studentId, userImage }){
   const {
     data: allCourses,
@@ -227,8 +174,9 @@ function AllCourses({ studentId, userImage }){
                       <Text
                         style={[
                           lightModeStyles.textLight,
-                          utilityStyles.textMd,
+                          utilityStyles.textLg,
                           utilityStyles.fontSemiBold,
+                          utilityStyles.textCapitalize,
                         ]}
                       >
                         {items?.semester}
@@ -247,7 +195,6 @@ function AllCourses({ studentId, userImage }){
             )}
      </>
    )
->>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
 }
 function DynamicCourses({ tab, studentId, userImage }) {
   const {
@@ -269,13 +216,8 @@ function DynamicCourses({ tab, studentId, userImage }) {
           <EmptyState message="No courses for this semester." />
         ) : (
           <>
-<<<<<<< HEAD
-            {courses?.data.map((course) => (
-              <CourseCard data={course} userImage={userImage} key={course.id} />
-=======
             {courseList.map((course, index) => (
               <CourseCard data={course} userImage={userImage} key={course?.id ?? index}/>
->>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
             ))}
           </>
         )}

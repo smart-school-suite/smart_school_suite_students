@@ -102,15 +102,9 @@ function ExamGradingScreen() {
                 {examGradeScale?.data?.exam?.exam_name} Grade Scale
             </Text>
                    {
-<<<<<<< HEAD
-                     examGradeScale?.data?.exam?.exam_type == "ca" ? (
-                           examGradeScale?.data?.grade_scale.map((gradeScaleSlot) => (
-                               <CaGradeScaleCard key={gradeScaleSlot?.id} gradeScaleSlot={gradeScaleSlot}/>
-=======
-                     examGradeScale?.data?.exam?.type === "ca" ? (
+                     examGradeScale?.data?.exam?.exam_type === "ca" ? (
                            gradeScaleSlots.map((gradeScaleSlot, index) => (
                                <CaGradeScaleCard key={gradeScaleSlot?.id ?? index} gradeScaleSlot={gradeScaleSlot}/>
->>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
                            ))
                      ) : (
                         gradeScaleSlots.map((gradeScaleSlot, index) => (
