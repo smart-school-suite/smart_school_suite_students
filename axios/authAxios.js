@@ -1,9 +1,9 @@
 import axios from "axios";
-import { API_BASE_URL, API_TIMEOUT_MS } from "../constants/api";
+import { API_TIMEOUT_MS, API_URL } from "../constants/api";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
 
 const axiosInstance = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_URL,
   timeout: API_TIMEOUT_MS,
 });
 
