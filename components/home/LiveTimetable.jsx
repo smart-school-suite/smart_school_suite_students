@@ -55,12 +55,12 @@ export default function LiveTimetable({ timetable }) {
     weekday: "long",
     day: "numeric",
     month: "short",
-  })} · ${items.length ? `${items.length} ${items.length === 1 ? "class" : "classes"}` : "No classes"}`;
+  })} · ${items.length ? `${items.length} ${items.length === 1 ? "lecture" : "lectures"}` : "No lectures"}`;
 
   return (
     <View style={styles.section}>
       <SectionHeader
-        title={isToday ? "Today's classes" : dayCmp < 0 ? "Past classes" : "Upcoming classes"}
+        title={isToday ? "Today's lectures" : dayCmp < 0 ? "Past lectures" : "Upcoming lectures"}
         caption={caption}
         actionLabel={isToday ? undefined : "Today"}
         onAction={() => setDateKey(toDateKey(new Date()))}
@@ -74,7 +74,7 @@ export default function LiveTimetable({ timetable }) {
         <Pressable
           onPress={() => scrollToIndex(focusIndex)}
           accessibilityRole="button"
-          accessibilityHint="Scrolls to this class"
+          accessibilityHint="Scrolls to this lecture"
           style={({ pressed }) => [styles.banner, ongoing ? styles.bannerLive : styles.bannerCalm, pressed && { opacity: 0.85 }]}
         >
           {ongoing ? <LiveDot color={c.danger[500]} /> : null}
@@ -86,7 +86,7 @@ export default function LiveTimetable({ timetable }) {
               ? `${ongoing.course_title} · ends ${formatCountdown(ongoing.msToEnd)}`
               : next
                 ? `${next.course_title} · ${formatCountdown(next.msToStart)}`
-                : "All classes are over for today"}
+                : "All lectures are over for today"}
           </Text>
         </Pressable>
       ) : null}
@@ -107,8 +107,8 @@ export default function LiveTimetable({ timetable }) {
       ) : (
         <View style={styles.empty}>
           <CalendarCheckLine width={28} height={28} color={c.light.colorTextMuted} />
-          <Text style={styles.emptyTitle}>No classes scheduled</Text>
-          <Text style={styles.emptyText}>Enjoy your free day — pick another day to see its classes.</Text>
+          <Text style={styles.emptyTitle}>No lectures scheduled</Text>
+          <Text style={styles.emptyText}>Enjoy your free day — pick another day to see its lectures.</Text>
         </View>
       )}
     </View>

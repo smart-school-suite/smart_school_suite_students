@@ -29,12 +29,11 @@ function IconButton({ onPress, label, children }) {
   );
 }
 
-/** What the student owes, with how much of the year's tuition is already paid. */
+/** What the student owes in tuition ("All paid" once nothing is left). */
 function TuitionBalance({ user }) {
   const router = useRouter();
   const summary = getTuitionSummary(user);
   const currency = getCurrencyLabel(user);
-  const paidRatio = summary?.total > 0 ? Math.min(1, summary.paid / summary.total) : 0;
   const settled = summary && summary.total > 0 && summary.owed <= 0;
 
   return (
@@ -61,22 +60,6 @@ function TuitionBalance({ user }) {
       ) : (
         <Text style={styles.amountUnknown}>Balance unavailable</Text>
       )}
-
-      {summary && summary.total > 0 ? (
-        <View style={{ gap: 6 }}>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.round(paidRatio * 100)}%` }]} />
-          </View>
-          <View style={styles.metaRow}>
-            <Text style={styles.balanceMeta}>
-              {formatAmount(summary.paid)} of {formatAmount(summary.total)} {currency} paid
-            </Text>
-            <Text style={styles.percent}>{Math.round(paidRatio * 100)}%</Text>
-          </View>
-        </View>
-      ) : summary ? (
-        <Text style={styles.balanceMeta}>No tuition fee recorded yet</Text>
-      ) : null}
     </Pressable>
   );
 }
@@ -136,18 +119,13 @@ const styles = StyleSheet.create({
   academic: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  // Not a card: just the amount owed and the payment progress.
-  balance: { gap: 8 },
+  // Not a card: just the amount owed.
+  balance: { gap: 4 },
   balanceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   balanceLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   amount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.light.colorTextPrimary },
   currency: { fontFamily: "Poppins_600SemiBold", fontSize: 16, color: c.light.colorTextSecondary },
   amountUnknown: { fontFamily: "Poppins_600SemiBold", fontSize: 18, color: c.light.colorTextMuted },
-  track: { height: 8, borderRadius: 8, backgroundColor: c.primary[100], overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 8, backgroundColor: c.light.colorPrimary },
-  metaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  percent: { fontFamily: "Poppins_600SemiBold", fontSize: 12, color: c.light.colorTextSecondary },
-  balanceMeta: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
   paidPill: {
     flexDirection: "row",
     alignItems: "center",

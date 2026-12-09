@@ -5,7 +5,7 @@ import ErrorFallback from "@/components/ErrorFallback";
 import { HapticTab } from "@/components/haptic-tab";
 import { colorPrimitives } from "@/constants/theme";
 import { lightModeStyles } from "@/styles/theme/light";
-import { Platform } from "react-native";
+import { Platform, Text } from "react-native";
 import { BookFilled } from "../../assets/icons/BookFilled";
 import { BookLine } from "../../assets/icons/BookLine";
 import { CalendarFilled } from "../../assets/icons/CalendarFilled";
@@ -35,6 +35,19 @@ export default function TabLayout() {
         tabBarButton: HapticTab,
         tabBarActiveTintColor: colorPrimitives.light.tabBarActiveColor,
         tabBarInactiveTintColor: colorPrimitives.light.tabBarInactiveColor,
+        // The active tab's label is bolder; the bar under it comes from HapticTab.
+        tabBarLabel: ({ focused, color, children }) => (
+          <Text
+            style={{
+              color,
+              fontSize: 12,
+              marginTop: 2,
+              fontFamily: focused ? "Poppins_600SemiBold" : "Poppins_400Regular",
+            }}
+          >
+            {children}
+          </Text>
+        ),
         tabBarStyle: {
           ...lightModeStyles.bgLight,
           borderTopWidth: 0.5,
