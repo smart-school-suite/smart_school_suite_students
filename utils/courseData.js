@@ -1,4 +1,4 @@
-// Turns backend responses (see mocks/courses.js for their shapes) into what
+// Turns the course API responses (semesters, courses per semester) into what
 // the Courses screen shows. Every function tolerates missing or partial data.
 import { TAG_COLORS } from "./tagColors";
 
@@ -115,4 +115,35 @@ export function toSemesterTabs(semesters, groups) {
     .filter((g) => !known.some((t) => t.id === g.semesterId))
     .map((g) => ({ id: g.semesterId, label: g.semester, count: g.courses.length }));
   return [{ id: "all", label: "All", count: total }, ...known, ...extra];
+}
+
+/**
+ * Semesters (GET semester) + each semester's courses
+ * (GET course/semester/{semesterId}/student/{studentId}, which include their
+ * types) -> the same groups as toCourseGroups, in semester order.
+ *
+ * Those responses do not repeat the programme, so specialty, level and
+ * department come from the signed-in student (/auth/student/me).
+ */
+export function fromSemesterCourses(semesters, coursesBySemester, user, timetable = null) {
+  const ordered = [...(Array.isArray(semesters) ? semesters : [])].sort((a, b) => (a?.count ?? 0) - (b?.count ?? 0));
+  const bySemester = Object.fromEntries((coursesBySemester ?? []).map((g) => [g.semesterId, g.courses ?? []]));
+  const specialty = user?.specialty
+    ? {
+        ...user.specialty,
+        level: user.level ?? user.specialty.level ?? null,
+        department: user.department ?? user.specialty.department ?? null,
+      }
+    : null;
+
+  const detailsById = {};
+  const groups = ordered.map((s) => ({
+    semesterId: s.id,
+    semester: s.name,
+    courses: (bySemester[s.id] ?? []).filter((c) => c?.id).map((c) => {
+      detailsById[c.id] = { ...c, course_specialty: specialty ? { specialty } : null };
+      return c;
+    }),
+  }));
+  return toCourseGroups(groups, detailsById, timetable);
 }

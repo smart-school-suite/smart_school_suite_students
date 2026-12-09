@@ -1,37 +1,43 @@
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import CourseCard from "../../components/course/CourseCard";
 import SectionHeader from "../../components/home/SectionHeader";
+import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
 import FilterTab from "../../components/ui/FilterTab";
+import { QueryError } from "../../components/ui/QueryState";
 import { colorPrimitives } from "../../constants/theme";
-import { courseDetailsResponses, semestersResponse, studentCoursesResponse } from "../../mocks/courses";
-import { semesterTimetableResponse } from "../../mocks/home";
-import { toCourseGroups, toSemesterTabs } from "../../utils/courseData";
+import { useStudentCourses } from "../../hooks/api/course/useStudentCourses";
+import { fromSemesterCourses, toSemesterTabs } from "../../utils/courseData";
 import { getAcademicLine } from "../../utils/student";
 
 const c = colorPrimitives;
 
-// Until the API is wired in, the mocks stand in for its responses.
-const MOCK_GROUPS = toCourseGroups(studentCoursesResponse, courseDetailsResponses, semesterTimetableResponse);
-const MOCK_TABS = toSemesterTabs(semestersResponse, MOCK_GROUPS);
-
-function CourseScreen({ groups = MOCK_GROUPS, tabs = MOCK_TABS }) {
+function CourseScreen() {
   const user = useSelector((state) => state.auth.user);
   const academicLine = getAcademicLine(user);
+  const { semesters, coursesBySemester, isLoading, isError, error, refetch, isRefetching } = useStudentCourses(user?.id);
+  const groups = useMemo(
+    () => fromSemesterCourses(semesters, coursesBySemester, user),
+    [semesters, coursesBySemester, user],
+  );
+  const tabs = useMemo(() => toSemesterTabs(semesters, groups), [semesters, groups]);
   const [tab, setTab] = useState("all");
 
-  const visible = useMemo(
-    () => (tab === "all" ? groups : groups.filter((g) => g.semesterId === tab)),
-    [groups, tab],
-  );
+  // A tab whose semester has gone (after a refresh) falls back to "All".
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
+  const visible = activeTab === "all" ? groups : groups.filter((g) => g.semesterId === activeTab);
   const open = (course) => SheetManager.show("course-sheet", { payload: course });
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isRefetching && !isLoading} onRefresh={refetch} tintColor={c.light.colorPrimary} />}
+      >
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
             Courses
@@ -39,36 +45,45 @@ function CourseScreen({ groups = MOCK_GROUPS, tabs = MOCK_TABS }) {
           {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabs}
-          style={styles.tabsScroller}
-          accessibilityRole="tablist"
-        >
-          {tabs.map((t) => (
-            <FilterTab
-              key={t.id}
-              label={t.label}
-              count={t.count}
-              selected={tab === t.id}
-              onPress={() => setTab(t.id)}
-            />
-          ))}
-        </ScrollView>
-
-        {visible.length ? (
-          visible.map((group) => (
-            <View key={group.semesterId} style={styles.group}>
-              <SectionHeader
-                title={group.semester}
-                caption={`${group.courses.length} ${group.courses.length === 1 ? "course" : "courses"} · ${group.credits} credits`}
-              />
-              {group.courses.map((course) => (
-                <CourseCard key={course.id} course={course} onPress={() => open(course)} />
+        {isLoading ? (
+          <>
+            <CourseScreenTabsSkeleton />
+            <CourseListSkeleteon />
+          </>
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : groups.length ? (
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.tabs}
+              style={styles.tabsScroller}
+              accessibilityRole="tablist"
+            >
+              {tabs.map((t) => (
+                <FilterTab
+                  key={t.id}
+                  label={t.label}
+                  count={t.count}
+                  selected={activeTab === t.id}
+                  onPress={() => setTab(t.id)}
+                />
               ))}
-            </View>
-          ))
+            </ScrollView>
+
+            {visible.map((group) => (
+              <View key={group.semesterId} style={styles.group}>
+                <SectionHeader
+                  title={group.semester}
+                  caption={`${group.courses.length} ${group.courses.length === 1 ? "course" : "courses"} · ${group.credits} credits`}
+                />
+                {group.courses.map((course) => (
+                  <CourseCard key={course.id} course={course} onPress={() => open(course)} />
+                ))}
+              </View>
+            ))}
+          </>
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>No courses yet</Text>

@@ -6,7 +6,6 @@ import { Level } from "../../assets/icons/Level";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { Star } from "../../assets/icons/Star";
-import { UserLine } from "../../assets/icons/UserLine";
 import { CourseCode, CourseTypePills, lecturerInitials } from "../../components/course/courseParts";
 import Avatar from "../../components/ui/Avatar";
 import { colorPrimitives } from "../../constants/theme";
@@ -67,10 +66,10 @@ export default function CourseSheet(props) {
             </View>
           ) : null}
 
-          <View style={styles.section}>
-            <SectionTitle>{lecturers.length > 1 ? "Lecturers" : "Lecturer"}</SectionTitle>
-            {lecturers.length ? (
-              lecturers.map((l) => (
+          {lecturers.length ? (
+            <View style={styles.section}>
+              <SectionTitle>{lecturers.length > 1 ? "Lecturers" : "Lecturer"}</SectionTitle>
+              {lecturers.map((l) => (
                 <View key={l.id} style={styles.person}>
                   <Avatar
                     sources={l.avatar ? [l.avatar] : []}
@@ -83,16 +82,9 @@ export default function CourseSheet(props) {
                     <Text style={styles.personRole}>Course lecturer</Text>
                   </View>
                 </View>
-              ))
-            ) : (
-              <View style={styles.person}>
-                <View style={styles.noLecturer}>
-                  <UserLine width={18} height={18} color={c.light.colorTextMuted} />
-                </View>
-                <Text style={styles.muted}>Lecturer not assigned yet.</Text>
-              </View>
-            )}
-          </View>
+              ))}
+            </View>
+          ) : null}
 
           <View style={styles.section}>
             <SectionTitle>Details</SectionTitle>
@@ -145,17 +137,6 @@ const styles = StyleSheet.create({
   person: { flexDirection: "row", alignItems: "center", gap: 12 },
   personName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
   personRole: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
-  noLecturer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: c.light.colorBorder,
-  },
-  muted: { flexShrink: 1, fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextMuted },
   details: {
     gap: 12,
     padding: 14,
