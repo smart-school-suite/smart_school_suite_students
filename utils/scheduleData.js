@@ -1,0 +1,82 @@
+// Turns the semester timetable slots response (see mocks/home.js) into what the
+// Schedule screen shows. Every function tolerates missing or partial data.
+import { toCourseType } from "./courseData";
+
+const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+const toMinutes = (hhmm) => {
+  const [h, m] = String(hhmm ?? "").split(":").map(Number);
+  return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null;
+};
+
+// Slots carry their course types and hall types by name.
+const COURSE_TYPE_KEYS = { theoritical: "theoritical.course", theoretical: "theoritical.course", practical: "practical.course" };
+const courseTypeTag = (name) =>
+  toCourseType({ id: name, name, key: COURSE_TYPE_KEYS[String(name ?? "").toLowerCase()] ?? name });
+
+/** True when the hall is a lab ("Practical Hall", "Laboratory", …). */
+const isLabHall = (types) => (types ?? []).some((t) => /practical|lab/i.test(String(t)));
+
+/** One slot -> what a lecture row and the lecture sheet need. */
+const toLecture = (slot) => {
+  const start = toMinutes(slot.start_time);
+  const end = toMinutes(slot.end_time);
+  return {
+    ...slot,
+    day: String(slot.day ?? "").toLowerCase(),
+    minutes: start !== null && end !== null ? Math.max(0, end - start) : 0,
+    types: (slot.course_types ?? []).map(courseTypeTag).filter(Boolean),
+    isLab: isLabHall(slot.hall_types),
+  };
+};
+
+/** Every slot of the week, breaks included, keyed by weekday index (0 = Sunday). */
+export function toWeekAgenda(response) {
+  const week = {};
+  for (const day of response?.timetable ?? []) {
+    const index = DAY_NAMES.indexOf(String(day?.day ?? "").toLowerCase());
+    if (index < 0) continue;
+    week[index] = (day.slots ?? [])
+      .filter((s) => s && s.start_time && s.end_time && (s.break || s.course_id))
+      .map(toLecture)
+      .sort((a, b) => (toMinutes(a.start_time) ?? 0) - (toMinutes(b.start_time) ?? 0));
+  }
+  return week;
+}
+
+/** All lectures of one course across the week, in week order (Monday first). */
+export function courseLectures(week, courseId) {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  return order.flatMap((d) => (week[d] ?? []).filter((s) => !s.break && s.course_id === courseId));
+}
+
+/** Monday of the week that holds `date`. */
+export const startOfWeek = (date) => {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+};
+
+/** The 7 dates of the week starting on `monday`. */
+export const weekDates = (monday) =>
+  Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+
+/** "monday" -> "Monday" */
+export const dayLabel = (day) => {
+  const d = String(day ?? "");
+  return d ? d.charAt(0).toUpperCase() + d.slice(1) : "";
+};
+
+/** "13:00" -> "1:00 PM" */
+export const clockLabel = (hhmm) => {
+  const mins = toMinutes(hhmm);
+  if (mins === null) return "";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
