@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { Announcement } from "../../assets/icons/Announcement";
 import { Arrow } from "../../assets/icons/Arrow";
@@ -13,7 +13,7 @@ import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 import { formatDate, getTimeLeftToStart } from "../../utils/functions";
 // Where the exam stands today, for the status pill.
-function examStatus(startDate, endDate) {
+export function examStatus(startDate, endDate) {
   const toDate = (d) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d ?? ""));
     const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(d);
@@ -45,10 +45,19 @@ export function ExamCard(props) {
     startDate: props.start_date,
     endDate: props.end_date,
   };
-  const open = () => (props.onPress ? props.onPress() : SheetManager.show("exam-sheet", { payload }));
+  // Tapping the card (or its arrow) opens the exam details drawer.
+  const { onPress, ...exam } = props;
+  const open = () => (onPress ? onPress() : SheetManager.show("exam-sheet", { payload: { ...payload, exam } }));
 
   return (
-    <View style={examStyles.card}>
+    <Pressable
+      onPress={open}
+      // On the web a button role renders <button>, which cannot hold the
+      // options and arrow buttons inside the card.
+      accessibilityRole={Platform.OS === "web" ? undefined : "button"}
+      accessibilityHint="Shows the exam details"
+      style={({ pressed }) => [examStyles.card, pressed && { opacity: 0.92 }]}
+    >
       <View style={examStyles.topRow}>
         {status ? (
           <View style={[examStyles.pill, { backgroundColor: status.backgroundColor }]}>
@@ -114,7 +123,7 @@ export function ExamCard(props) {
           </View>
         </TouchableOpacity>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

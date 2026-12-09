@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { SheetManager } from "react-native-actions-sheet";
 import { colorPrimitives } from "../../constants/theme";
 import { useNow } from "../../hooks/useNow";
-import { announcementCategories, announcements as mockAnnouncements } from "../../mocks/home";
+import { announcementLabelsResponse, studentAnnouncementsResponse } from "../../mocks/home";
+import { toAnnouncements, toAnnouncementTabs } from "../../utils/homeData";
 import AnnouncementCard from "./AnnouncementCard";
 import { categoryStyle } from "./announcementStyles";
 import SectionHeader from "./SectionHeader";
@@ -40,7 +41,11 @@ function CategoryTab({ id, label, count, selected, onPress }) {
  * Announcements with category tabs ("All" selected by default). Tapping a
  * card opens a bottom sheet with all its details and marks it as read.
  */
-function Announcement({ items = mockAnnouncements, categories = announcementCategories }) {
+// Until the API is wired in, the mocks stand in for its responses.
+const MOCK_ITEMS = toAnnouncements(studentAnnouncementsResponse);
+const MOCK_TABS = toAnnouncementTabs(announcementLabelsResponse);
+
+function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
   const now = useNow(60000);
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = Math.min(Math.round(screenWidth * 0.82), 360);
@@ -50,17 +55,17 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
   const list = useMemo(
     () =>
       items
-        .map((a) => ({ ...a, read: a.read || readIds.has(a.id) }))
-        .sort((a, b) => new Date(b.posted_at) - new Date(a.posted_at)),
+        .map((a) => ({ ...a, seen: a.seen || readIds.has(a.id) }))
+        .sort((a, b) => new Date(b.published_at) - new Date(a.published_at)),
     [items, readIds],
   );
   const counts = useMemo(() => {
     const out = { all: list.length };
-    list.forEach((a) => (out[a.category] = (out[a.category] ?? 0) + 1));
+    list.forEach((a) => (out[a.label] = (out[a.label] ?? 0) + 1));
     return out;
   }, [list]);
-  const visible = category === "all" ? list : list.filter((a) => a.category === category);
-  const unread = list.filter((a) => !a.read).length;
+  const visible = category === "all" ? list : list.filter((a) => a.label === category);
+  const unread = list.filter((a) => !a.seen).length;
 
   // A new tab starts from its first card.
   const listRef = useRef(null);
@@ -71,7 +76,7 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
   // Opening an announcement shows all its details and marks it read.
   const open = (announcement) => {
     setReadIds((prev) => (prev.has(announcement.id) ? prev : new Set(prev).add(announcement.id)));
-    SheetManager.show("announcement-sheet", { payload: { ...announcement, read: true } });
+    SheetManager.show("announcement-sheet", { payload: { ...announcement, seen: true } });
   };
 
   return (
@@ -87,11 +92,11 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
         contentContainerStyle={styles.tabs}
         accessibilityRole="tablist"
       >
-        {categories.map((cat) => (
+        {tabs.map((cat) => (
           <CategoryTab
             key={cat.id}
             id={cat.id}
-            label={cat.label}
+            label={categoryStyle(cat.id).label}
             count={counts[cat.id] ?? 0}
             selected={category === cat.id}
             onPress={() => {

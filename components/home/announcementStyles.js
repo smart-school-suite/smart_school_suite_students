@@ -23,6 +23,20 @@ export const CATEGORY_STYLES = {
 
 export const categoryStyle = (id) => CATEGORY_STYLES[id] ?? CATEGORY_STYLES.info;
 
+/**
+ * Style for a backend label (urgent, important, info, all): our icons and
+ * names, with the label's own colours from the API when it has them
+ * ({ color_light, color_thick }).
+ */
+export const labelStyle = (name, color) => {
+  const base = categoryStyle(name);
+  return {
+    ...base,
+    color: color?.color_thick || base.color,
+    backgroundColor: color?.color_light || base.backgroundColor,
+  };
+};
+
 /** "Dr. Abena Grace" -> "AG", "Registrar's Office" -> "RO" */
 export const authorInitials = (name = "") =>
   String(name)
