@@ -14,7 +14,6 @@ export default function AuthLayout() {
       <Stack.Screen name="PasswordReset" />
       <Stack.Screen name="ResetPasswordOtp" />
       <Stack.Screen name="PasswordResetSuccessfull"  />
-      <Stack.Screen name="Test" />
     </Stack>
   );
 }
