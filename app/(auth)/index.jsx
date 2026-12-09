@@ -32,10 +32,10 @@ function OnboardScreen(){
                height:58,
                padding:20
              } ]}
-             onPress={() => router.navigate('/Login')}
+             onPress={() => router.push('/Login')}
            >
              <View style={[utilityStyles.flexRow, utilityStyles.gSm, utilityStyles.alignCenter, utilityStyles.justifyCenter]}>
-              <Text style={[utilityStyles.textSm, lightModeStyles.colorOnPrimary, utilityStyles.fontSemiBold]}>Sign Up</Text>
+              <Text style={[utilityStyles.textSm, lightModeStyles.colorOnPrimary, utilityStyles.fontSemiBold]}>Get Started</Text>
              </View>
            </TouchableOpacity>
              </View>

@@ -17,6 +17,8 @@ import {
 import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
 import { useGetExamBySemester } from "../../hooks/api/exam/useGetExamBySemester";
 import { useGetSemesters } from "../../hooks/api/semester/useGetSemesters";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
+import { asArray } from "../../utils/safe";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 function ExamScreen() {
@@ -70,7 +72,7 @@ function ExamScreen() {
                   <Pressable
                     style={[
                       styles.tabContainer,
-                      tab.id == "all"
+                      tab.id === "all"
                         ? styles.tabContainerActive
                         : styles.tabContainerInActive,
                     ]}
@@ -86,7 +88,7 @@ function ExamScreen() {
                     <Text
                       style={[
                         styles.tabText,
-                        tab.id == "all"
+                        tab.id === "all"
                           ? styles.tabTextActive
                           : styles.tabTextInActive,
                       ]}
@@ -94,11 +96,11 @@ function ExamScreen() {
                       All
                     </Text>
                   </Pressable>
-                  {semesters.data.map((items) => (
+                  {asArray(semesters?.data).map((items) => (
                     <Pressable
                       style={[
                         styles.tabContainer,
-                        tab.id == items.id
+                        tab.id === items.id
                           ? styles.tabContainerActive
                           : styles.tabContainerInActive,
                       ]}
@@ -115,7 +117,7 @@ function ExamScreen() {
                       <Text
                         style={[
                           styles.tabText,
-                          tab.id == items.id
+                          tab.id === items.id
                             ? styles.tabTextActive
                             : styles.tabTextInActive,
                         ]}
@@ -127,10 +129,10 @@ function ExamScreen() {
                 </>
               )}
             </ScrollView>
-            {tab.id == "all" ? (
-              <AllExams studentId={authUser.id} />
+            {tab.id === "all" ? (
+              <AllExams studentId={authUser?.id} />
             ) : (
-              <DynamicExams semesterId={tab.id} studentId={authUser.id} />
+              <DynamicExams semesterId={tab.id} studentId={authUser?.id} />
             )}
           </View>
         </ScrollView>
@@ -141,19 +143,29 @@ function ExamScreen() {
 export default ExamScreen;
 
 function AllExams({ studentId }) {
-  const { data: allExams, isLoading: isAllExamLoading } =
-    useGetAllExams(studentId);
+  const {
+    data: allExams,
+    isLoading: isAllExamLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetAllExams(studentId);
+  const semesters = asArray(allExams?.data);
   return (
     <>
       {isAllExamLoading ? (
         <ExamListSkeleton />
+      ) : isError ? (
+        <QueryError error={error} onRetry={refetch} />
+      ) : semesters.length === 0 ? (
+        <EmptyState message="No exams scheduled yet." />
       ) : (
         <>
-          {allExams.data.map((semester) => {
+          {semesters.map((semester, semesterIndex) => {
             return (
               <View
                 style={[utilityStyles.flexCol, utilityStyles.gSm]}
-                key={semester.semesterId}
+                key={semester?.semesterId ?? semesterIndex}
               >
                 <Text
                   style={[
@@ -163,25 +175,25 @@ function AllExams({ studentId }) {
                     utilityStyles.textCapitalize,
                   ]}
                 >
-                  {semester.semester}
+                  {semester?.semester}
                 </Text>
-                {semester.exams.map((exam) => (
-                  <React.Fragment key={exam.exam_id}>
-                    {exam.result_released && (
+                {asArray(semester?.exams).map((exam, examIndex) => (
+                  <React.Fragment key={exam?.exam_id ?? examIndex}>
+                    {Boolean(exam?.result_released) && (
                   <ExamResultCard
                     result_title={exam?.result_message?.title}
                     result_message={exam?.result_message?.body}
-                    exam_id={exam.exam_id}
+                    exam_id={exam?.exam_id}
                   />
                 )}
                     <ExamCard
-                      exam_name={exam.exam_name}
-                      specialty_name={exam.specialty_name}
-                      level_name={exam.level_name}
-                      description={exam.description}
-                      start_date={exam.start_date}
-                      end_date={exam.end_date}
-                      exam_id={exam.exam_id}
+                      exam_name={exam?.exam_name}
+                      specialty_name={exam?.specialty_name}
+                      level_name={exam?.level_name}
+                      description={exam?.description}
+                      start_date={exam?.start_date}
+                      end_date={exam?.end_date}
+                      exam_id={exam?.exam_id}
                     />
                   </React.Fragment>
                 ))}
@@ -195,16 +207,22 @@ function AllExams({ studentId }) {
 }
 
 function DynamicExams({ studentId, semesterId }) {
-  const { data: examData, isLoading: isExamDataLoading } = useGetExamBySemester(
-    studentId,
-    semesterId
-  );
+  const {
+    data: examData,
+    isLoading: isExamDataLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetExamBySemester(studentId, semesterId);
   const notFoundImage = require("../../assets/images/maskot/404.png");
+  const exams = asArray(examData?.data?.exams);
   return (
     <>
       {isExamDataLoading ? (
         <ExamListSkeleton />
-      ) : examData?.data?.exams.length > 0 ? (
+      ) : isError ? (
+        <QueryError error={error} onRetry={refetch} />
+      ) : exams.length > 0 ? (
         <>
           <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
             <Text
@@ -215,26 +233,25 @@ function DynamicExams({ studentId, semesterId }) {
                 utilityStyles.textCapitalize,
               ]}
             >
-              {examData.data.semester}
+              {examData?.data?.semester}
             </Text>
-            {examData?.data?.exams?.map((exam) => (
-              <React.Fragment key={exam.exam_id}>
-                {exam.result_released && (
+            {exams.map((exam, examIndex) => (
+              <React.Fragment key={exam?.exam_id ?? examIndex}>
+                {Boolean(exam?.result_released) && (
                   <ExamResultCard
-                    result_title={exam.result_message.title}
-                    result_message={exam.result_message.body}
-                    key={exam.result_message.id}
-                    exam_id={exam.exam_id}
+                    result_title={exam?.result_message?.title}
+                    result_message={exam?.result_message?.body}
+                    exam_id={exam?.exam_id}
                   />
                 )}
                  <ExamCard
-                  exam_name={exam.exam_name}
-                  specialty_name={exam.specialty_name}
-                  level_name={exam.level_name}
-                  description={exam.description}
-                  start_date={exam.start_date}
-                  end_date={exam.end_date}
-                  exam_id={exam.exam_id}
+                  exam_name={exam?.exam_name}
+                  specialty_name={exam?.specialty_name}
+                  level_name={exam?.level_name}
+                  description={exam?.description}
+                  start_date={exam?.start_date}
+                  end_date={exam?.end_date}
+                  exam_id={exam?.exam_id}
                 />
               </React.Fragment>
             ))}

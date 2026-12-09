@@ -1,209 +1,485 @@
-import React, { createContext, useCallback, useContext, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useDispatch, useSelector } from "react-redux";
 import axios from "../axios/axios";
-import { handleSetAuthUser } from "../features/slices/authSlice";
-import { secureStorage } from "../utils/securesStore";
-const AuthContext = createContext();
+import authAxios, { setUnauthorizedHandler } from "../axios/authAxios";
+import {
+  handleSetAuthUser,
+  handleSetUserLogout,
+} from "../features/slices/authSlice";
+import { getApiErrorMessage, isValidEmail } from "../utils/safe";
+import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
+
+const AuthContext = createContext(null);
+
 export const useAuth = () => {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used inside an AuthProvider");
+  }
+  return context;
+};
+
+// The API accepts the X-* names; the older names are sent too for older servers.
+const otpHeaders = (token) => ({
+  "X-OTP-Token": token,
+  "OTP-TOKEN-HEADER": token,
+});
+const passwordResetHeaders = (token) => ({
+  "X-PASSWORD-RESET-Token": token,
+  "PASSWORD-RESET-TOKEN": token,
+});
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const OTP_LENGTH = 6;
+
+const initialErrors = {
+  login: null,
+  otp: null,
+  passwordReset: null,
+  passwordResetOtp: null,
+  changePassword: null,
+};
+
+const initialLoading = {
+  login: false,
+  otp: false,
+  resendOtp: false,
+  passwordReset: false,
+  passwordResetOtp: false,
+  changePassword: false,
+  logout: false,
 };
 
 export const AuthProvider = ({ children }) => {
-  const storageKeys = {
-     LOGIN_OTP_TOKEN_HEADER:"LOGIN-OTP-TOKEN-HEADER",
-     AUTH_TOKEN:"AUTH-TOKEN",
-     API_KEY:"API-KEY",
-     PASSWORD_OTP_TOKEN_HEADER:"PASSWORD-OTP-TOKEN-HEADER",
-     PASSWORD_RESET_TOKEN:"PASSWORD-RESET-TOKEN"
-  }
-  const [authError, setAuthError] = useState({ 
-       login: null,
-       otp: null,
-       changePassword: null,
-       passwordResetError: null,
-       passwordRestOtp: null,
-       changeAuthPassword: null
-    });
   const dispatch = useDispatch();
-  const [loading, setLoading] = useState({
-    login: false,
-    otp: false,
-    createSchool: false,
-    createSchoolBranch: false,
-    subscribe: false,
-    admin: false,
-    changeAuthPassword: false,
-    passwordReset: false,
-    passwordResetOtp: false,
-    changePassword: false
-  });
+  const queryClient = useQueryClient();
+  const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
 
-  const handleLogin = async (email, password, router) => {
-    setLoading((prevalue) => ({ ...prevalue, login: true }));
-    setAuthError((prevalue) => ({ ...prevalue, login: null }));
+  const [authError, setAuthError] = useState(initialErrors);
+  const [loading, setLoading] = useState(initialLoading);
+  // Emails used in the current login / reset attempt, shown on the OTP screens.
+  const [loginEmail, setLoginEmail] = useState("");
+  const [resetEmail, setResetEmail] = useState("");
+
+  // Guards against double taps firing the same request twice.
+  const inFlight = useRef({});
+
+  const run = useCallback(async (key, task) => {
+    if (inFlight.current[key]) return undefined;
+    inFlight.current[key] = true;
+    setLoading((prev) => ({ ...prev, [key]: true }));
     try {
-      const response = await axios.post("auth/student/login", {
-        email,
-        password,
+      return await task();
+    } finally {
+      inFlight.current[key] = false;
+      setLoading((prev) => ({ ...prev, [key]: false }));
+    }
+  }, []);
+
+  const setError = useCallback((key, message) => {
+    setAuthError((prev) => ({ ...prev, [key]: message }));
+  }, []);
+
+  const clearAuthError = useCallback((key) => {
+    if (key) {
+      setAuthError((prev) => (prev[key] ? { ...prev, [key]: null } : prev));
+    } else {
+      setAuthError(initialErrors);
+    }
+  }, []);
+
+  const clearSession = useCallback(async () => {
+    await secureStorage.clearAuth();
+    dispatch(handleSetUserLogout());
+    queryClient.clear();
+  }, [dispatch, queryClient]);
+
+  // Any 401 from an authenticated request means the token is no longer valid.
+  useEffect(() => {
+    let loggingOut = false;
+    setUnauthorizedHandler(() => {
+      if (loggingOut) return;
+      loggingOut = true;
+      clearSession().finally(() => {
+        loggingOut = false;
       });
-      const responseData = response.data.data;
-      secureStorage.setItem(storageKeys['LOGIN_OTP_TOKEN_HEADER'], responseData.otp_token_header)
-      router.navigate("LoginOtp");
-    } catch (error) {
-      setAuthError((prevalue) => ({
-        ...prevalue,
-        login: "Login failed. Please check your credentials.",
-      }));
-      console.log(error)
-    } finally {
-      setLoading((prevalue) => ({ ...prevalue, login: false }));
-    }
-  };
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
 
-  const handleTwoStepVerification = async (otp, router, otpTokenHeader) => {
-    setLoading((prevalue) => ({ ...prevalue, otp: true }));
-    setAuthError((prevalue) => ({ ...prevalue, otp: null }));
-    try {
-      const response = await axios.post(
-        "auth/student/verify-otp",
-        {
-          otp,
-        },
-        {
-          headers: { OTP_TOKEN_HEADER: otpTokenHeader },
-        }
-      );
-      const responseData = response.data.data;
-      await getAuthenticatedUser(responseData.authToken, responseData.apiKey, router, );
-      await secureStorage.setItem(storageKeys['AUTH_TOKEN'],  responseData.authToken)
-      await secureStorage.setItem(storageKeys['API_KEY'], responseData.apiKey)
-
-      router.navigate("Home");
-    } catch (error) {
-      setAuthError((prevalue) => ({
-        ...prevalue,
-        otp: "Two step verification failed Please check credentials and try again",
-      }));
-    } finally {
-      setLoading((prevalue) => ({ ...prevalue, otp: false }));
-    }
-  };
-
-  const getAuthenticatedUser = useCallback(
-    async (token, apiKey, router) => {
-      try {
-        const response = await axios.get("auth/student/me", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "API-KEY":apiKey
-          },
-        });
-        dispatch(handleSetAuthUser({ user: response.data.data }));
-      } catch (error) {
-        router.navigate("Login")
+  // On start-up, make sure a persisted session still has its token.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    (async () => {
+      const token = await secureStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+      if (cancelled) return;
+      if (!token) {
+        await clearSession();
+        return;
       }
-    },
-    []
-  );
-  
-  const handlePasswordReset = async (router, email) => {
-    setLoading((prevalue) => ({ ...prevalue, passwordReset: true }));
-    setAuthError((prevalue) => ({ ...prevalue, passordResetError: null }));
-    try {
-      const response = await axios.post("auth/student/password/reset", {
-        email,
-      });
-      const responseData = response.data.data;
-      secureStorage.setItem(storageKeys['PASSWORD_OTP_TOKEN_HEADER'], responseData.otp_header)
-      router.navigate("ResetPasswordOtp");
-    } catch (e) {
-      setAuthError((prevalue) => ({
-        ...prevalue,
-        passordResetError: "Opps Something went wrong try again",
-      }));
-    } finally {
-      setLoading((prevalue) => ({ ...prevalue, passwordReset: false }));
-    }
-  };
+      try {
+        const response = await authAxios.get("auth/student/me");
+        const user = response?.data?.data;
+        if (!cancelled && user?.id) dispatch(handleSetAuthUser({ user }));
+      } catch {
+        // A 401 is handled by the interceptor; offline keeps the cached user.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Only on mount: later changes are driven by login/logout themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handleValidatePasswordResetOtp = async (
-    router,
-    otp,
-    resetPasswordOtpToken
-  ) => {
-    setLoading((prevalue) => ({ ...prevalue, passwordResetOtp: true }));
-    setAuthError((prevalue) => ({ ...prevalue, passwordRestOtp: null }));
-    try {
-      const response = await axios.post(
-        "auth/student/password/reset/verify-otp",
-        {
-          otp,
-        },
-        {
-          headers: { "OTP-TOKEN-HEADER": resetPasswordOtpToken },
+  const handleLogin = useCallback(
+    (email, password, router) =>
+      run("login", async () => {
+        const cleanEmail = (email ?? "").trim().toLowerCase();
+        setError("login", null);
+        if (!cleanEmail || !password) {
+          setError("login", "Please enter your email and password.");
+          return false;
         }
-      );
-      const responseData = response.data.data;
-      secureStorage.setItem(storageKeys['PASSWORD_RESET_TOKEN'], responseData.password_reset_token)
-      router.navigate("ChangePassword");
-    } catch (e) {
-      setAuthError((prevalue) => ({
-        ...prevalue,
-        passwordResetOtp:
-          "Something went wrong trying to validate opt try again",
-      }));
-    } finally {
-      setLoading((prevalue) => ({ ...prevalue, passwordResetOtp: false }));
-    }
-  };
-
-  const handleChangePassword = async (router, passwordCredentails, passwordResetToken) => {
-    setLoading((prevalue) => ({ ...prevalue, changePassword:true }));
-    setAuthError((prevalue) => ({ ...prevalue, changePassword:null }))
-    try {
-      await axios.post("auth/student/password/reset/update",
-        {
-          new_password:passwordCredentails.new_password,
-          new_password_confirmation:passwordCredentails.new_password_confirmation
-        },
-        {
-          headers:{
-            "PASSWORD-RESET-TOKEN":passwordResetToken
+        if (!isValidEmail(cleanEmail)) {
+          setError("login", "Please enter a valid email address.");
+          return false;
+        }
+        try {
+          const response = await axios.post("auth/student/login", {
+            email: cleanEmail,
+            password,
+          });
+          const otpTokenHeader = response?.data?.data?.otp_token_header;
+          if (!otpTokenHeader) {
+            setError("login", "Unexpected response from the server. Please try again.");
+            return false;
           }
+          await secureStorage.setItem(
+            STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER,
+            otpTokenHeader
+          );
+          setLoginEmail(cleanEmail);
+          router?.push("/LoginOtp");
+          return true;
+        } catch (error) {
+          setError(
+            "login",
+            getApiErrorMessage(error, "Login failed. Please check your credentials.")
+          );
+          return false;
         }
-      )
-     await secureStorage.removeItem(storageKeys['PASSWORD_RESET_TOKEN']);
-      await secureStorage.removeItem(storageKeys['PASSWORD_OTP_TOKEN_HEADER']);
-      router.navigate("PasswordResetSuccessfull");
-    } catch (e) {
-        setAuthError((prevalue) => ({ ...prevalue,  changePassword:"Something went wrong try again"}));
-        console.log(e);
-    }
-    finally{
-       setLoading((prevalue) => ({ ...prevalue, changePassword:false }))
-    }
-  };
+      }),
+    [run, setError]
+  );
 
-  const contextValue = React.useMemo(
+  const handleTwoStepVerification = useCallback(
+    (otp, _router, otpTokenHeaderArg) =>
+      run("otp", async () => {
+        setError("otp", null);
+        const code = String(otp ?? "").trim();
+        if (code.length !== OTP_LENGTH) {
+          setError("otp", `Please enter the ${OTP_LENGTH}-digit code.`);
+          return false;
+        }
+        const otpTokenHeader =
+          otpTokenHeaderArg ??
+          (await secureStorage.getItem(STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER));
+        if (!otpTokenHeader) {
+          setError("otp", "Your verification session has expired. Please log in again.");
+          return false;
+        }
+        try {
+          const response = await axios.post(
+            "auth/student/verify-otp",
+            { otp: code },
+            { headers: otpHeaders(otpTokenHeader) }
+          );
+          const { authToken, apiKey } = response?.data?.data ?? {};
+          if (!authToken) {
+            setError("otp", "Unexpected response from the server. Please try again.");
+            return false;
+          }
+
+          const userResponse = await axios.get("auth/student/me", {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+              ...(apiKey ? { "API-KEY": apiKey } : {}),
+            },
+          });
+          const user = userResponse?.data?.data;
+          if (!user?.id) {
+            setError("otp", "We could not load your account. Please try again.");
+            return false;
+          }
+
+          const saved = await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, authToken);
+          if (!saved) {
+            setError("otp", "Could not save your session on this device. Please try again.");
+            return false;
+          }
+          await secureStorage.setItem(STORAGE_KEYS.API_KEY, apiKey);
+          await secureStorage.removeItem(STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER);
+
+          queryClient.clear();
+          setLoginEmail("");
+          // Setting the user flips isAuthenticated; the Stack.Protected guards in
+          // appContent then move the student to the app, so no navigation here.
+          dispatch(handleSetAuthUser({ user }));
+          return true;
+        } catch (error) {
+          setError(
+            "otp",
+            getApiErrorMessage(error, "Verification failed. Please check the code and try again.")
+          );
+          return false;
+        }
+      }),
+    [run, setError, dispatch, queryClient]
+  );
+
+  const handleResendLoginOtp = useCallback(
+    () =>
+      run("resendOtp", async () => {
+        setError("otp", null);
+        const otpTokenHeader = await secureStorage.getItem(
+          STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER
+        );
+        if (!otpTokenHeader) {
+          setError("otp", "Your verification session has expired. Please log in again.");
+          return false;
+        }
+        try {
+          await axios.post("auth/student/resend-otp", null, {
+            headers: otpHeaders(otpTokenHeader),
+          });
+          return true;
+        } catch (error) {
+          setError("otp", getApiErrorMessage(error, "Could not resend the code. Please try again."));
+          return false;
+        }
+      }),
+    [run, setError]
+  );
+
+  const requestPasswordReset = useCallback(async (email) => {
+    const response = await axios.post("auth/student/password/reset", { email });
+    const data = response?.data?.data ?? {};
+    const otpTokenHeader = data.otp_token_header ?? data.otp_header;
+    if (!otpTokenHeader) {
+      throw new Error("Missing OTP token in password reset response");
+    }
+    await secureStorage.setItem(STORAGE_KEYS.PASSWORD_OTP_TOKEN_HEADER, otpTokenHeader);
+  }, []);
+
+  const handlePasswordReset = useCallback(
+    (router, email) =>
+      run("passwordReset", async () => {
+        setError("passwordReset", null);
+        const cleanEmail = (email ?? "").trim().toLowerCase();
+        if (!isValidEmail(cleanEmail)) {
+          setError("passwordReset", "Please enter a valid email address.");
+          return false;
+        }
+        try {
+          await requestPasswordReset(cleanEmail);
+          setResetEmail(cleanEmail);
+          router?.push("/ResetPasswordOtp");
+          return true;
+        } catch (error) {
+          setError(
+            "passwordReset",
+            getApiErrorMessage(error, "Oops, something went wrong. Please try again.")
+          );
+          return false;
+        }
+      }),
+    [run, setError, requestPasswordReset]
+  );
+
+  // There is no dedicated resend endpoint for password reset: asking again
+  // sends a fresh code and replaces the stored token.
+  const handleResendPasswordResetOtp = useCallback(
+    () =>
+      run("resendOtp", async () => {
+        setError("passwordResetOtp", null);
+        if (!resetEmail) {
+          setError("passwordResetOtp", "Please enter your email again to get a new code.");
+          return false;
+        }
+        try {
+          await requestPasswordReset(resetEmail);
+          return true;
+        } catch (error) {
+          setError(
+            "passwordResetOtp",
+            getApiErrorMessage(error, "Could not resend the code. Please try again.")
+          );
+          return false;
+        }
+      }),
+    [run, setError, resetEmail, requestPasswordReset]
+  );
+
+  const handleValidatePasswordResetOtp = useCallback(
+    (router, otp, resetPasswordOtpTokenArg) =>
+      run("passwordResetOtp", async () => {
+        setError("passwordResetOtp", null);
+        const code = String(otp ?? "").trim();
+        if (code.length !== OTP_LENGTH) {
+          setError("passwordResetOtp", `Please enter the ${OTP_LENGTH}-digit code.`);
+          return false;
+        }
+        const otpToken =
+          resetPasswordOtpTokenArg ??
+          (await secureStorage.getItem(STORAGE_KEYS.PASSWORD_OTP_TOKEN_HEADER));
+        if (!otpToken) {
+          setError("passwordResetOtp", "Your reset session has expired. Please request a new code.");
+          return false;
+        }
+        try {
+          const response = await axios.post(
+            "auth/student/password/reset/verify-otp",
+            { otp: code },
+            { headers: otpHeaders(otpToken) }
+          );
+          const data = response?.data?.data ?? {};
+          const resetToken = data.reset_token ?? data.password_reset_token;
+          if (!resetToken) {
+            setError("passwordResetOtp", "Unexpected response from the server. Please try again.");
+            return false;
+          }
+          await secureStorage.setItem(STORAGE_KEYS.PASSWORD_RESET_TOKEN, resetToken);
+          router?.push("/ChangePassword");
+          return true;
+        } catch (error) {
+          setError(
+            "passwordResetOtp",
+            getApiErrorMessage(error, "We could not verify the code. Please try again.")
+          );
+          return false;
+        }
+      }),
+    [run, setError]
+  );
+
+  const handleChangePassword = useCallback(
+    (router, passwordCredentials, passwordResetTokenArg) =>
+      run("changePassword", async () => {
+        setError("changePassword", null);
+        const newPassword = passwordCredentials?.new_password ?? "";
+        const confirmation = passwordCredentials?.new_password_confirmation ?? "";
+        if (newPassword.length < PASSWORD_MIN_LENGTH) {
+          setError(
+            "changePassword",
+            `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+          );
+          return false;
+        }
+        if (newPassword !== confirmation) {
+          setError("changePassword", "The passwords do not match.");
+          return false;
+        }
+        const resetToken =
+          passwordResetTokenArg ??
+          (await secureStorage.getItem(STORAGE_KEYS.PASSWORD_RESET_TOKEN));
+        if (!resetToken) {
+          setError("changePassword", "Your reset session has expired. Please start again.");
+          return false;
+        }
+        try {
+          await axios.post(
+            "auth/student/password/reset/update",
+            {
+              new_password: newPassword,
+              new_password_confirmation: confirmation,
+            },
+            { headers: passwordResetHeaders(resetToken) }
+          );
+          await secureStorage.removeItem(STORAGE_KEYS.PASSWORD_RESET_TOKEN);
+          await secureStorage.removeItem(STORAGE_KEYS.PASSWORD_OTP_TOKEN_HEADER);
+          setResetEmail("");
+          router?.replace("/PasswordResetSuccessfull");
+          return true;
+        } catch (error) {
+          setError(
+            "changePassword",
+            getApiErrorMessage(error, "Something went wrong. Please try again.")
+          );
+          return false;
+        }
+      }),
+    [run, setError]
+  );
+
+  const handleLogout = useCallback(
+    () =>
+      run("logout", async () => {
+        try {
+          await authAxios.post("auth/student/logout");
+        } catch {
+          // Sign out locally even if the server cannot be reached.
+        }
+        await clearSession();
+        setAuthError(initialErrors);
+        return true;
+      }),
+    [run, clearSession]
+  );
+
+  const getAuthenticatedUser = useCallback(async () => {
+    try {
+      const response = await authAxios.get("auth/student/me");
+      const user = response?.data?.data;
+      if (user?.id) dispatch(handleSetAuthUser({ user }));
+      return user ?? null;
+    } catch {
+      return null;
+    }
+  }, [dispatch]);
+
+  const contextValue = useMemo(
     () => ({
       authError,
       loading,
-      handlePasswordReset,
+      loginEmail,
+      resetEmail,
+      clearAuthError,
       handleLogin,
       handleTwoStepVerification,
+      handleResendLoginOtp,
+      handlePasswordReset,
+      handleResendPasswordResetOtp,
       handleValidatePasswordResetOtp,
       handleChangePassword,
-      getAuthenticatedUser 
+      handleLogout,
+      getAuthenticatedUser,
     }),
     [
       authError,
       loading,
-      handlePasswordReset,
+      loginEmail,
+      resetEmail,
+      clearAuthError,
       handleLogin,
       handleTwoStepVerification,
+      handleResendLoginOtp,
+      handlePasswordReset,
+      handleResendPasswordResetOtp,
       handleValidatePasswordResetOtp,
       handleChangePassword,
-      getAuthenticatedUser 
+      handleLogout,
+      getAuthenticatedUser,
     ]
   );
 

@@ -1,5 +1,14 @@
 import { forwardRef, memo, useCallback, useMemo } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { colorPrimitives } from "../../../constants/theme";
+import { lightModeStyles } from "../../../styles/theme/light";
+import { utilityStyles } from "../../../styles/utility";
+
+const SIZES = {
+  sm: { height: 40, paddingHorizontal: 14 },
+  md: { height: 48, paddingHorizontal: 18 },
+  lg: { height: 58, paddingHorizontal: 20 },
+};
 
 const Button = forwardRef((props, ref) => {
   const {
@@ -11,8 +20,8 @@ const Button = forwardRef((props, ref) => {
     fullWidth = false,
     leftIcon,
     rightIcon,
-    className = "",
     testID,
+    style,
     accessibilityLabel,
     onPress,
   } = props;
@@ -24,12 +33,35 @@ const Button = forwardRef((props, ref) => {
     [disabled, loading, onPress]
   );
 
+  const isOutline = variant === "outline" || variant === "ghost";
+  const containerStyle = [
+    utilityStyles.flexRow,
+    utilityStyles.alignCenter,
+    utilityStyles.justifyCenter,
+    utilityStyles.roundedCircle,
+    SIZES[size] ?? SIZES.md,
+    isOutline
+      ? {
+          backgroundColor: "transparent",
+          borderWidth: variant === "outline" ? 1 : 0,
+          borderColor: colorPrimitives.light.colorPrimary,
+        }
+      : lightModeStyles.bgPrimary,
+    fullWidth && utilityStyles.w100,
+    (disabled || loading) && { opacity: 0.6 },
+  ];
+  const textStyle = [
+    utilityStyles.textSm,
+    utilityStyles.fontSemiBold,
+    isOutline ? lightModeStyles.colorPrimary : lightModeStyles.colorOnPrimary,
+  ];
+
   const leftIconEl = useMemo(
-    () => leftIcon && <View style={utilityStyles.mR2}>{leftIcon}</View>,
+    () => leftIcon && <View style={{ marginRight: 8 }}>{leftIcon}</View>,
     [leftIcon]
   );
   const rightIconEl = useMemo(
-    () => rightIcon && <View style={utilityStyles.mL2}>{rightIcon}</View>,
+    () => rightIcon && <View style={{ marginLeft: 8 }}>{rightIcon}</View>,
     [rightIcon]
   );
 
@@ -50,7 +82,7 @@ const Button = forwardRef((props, ref) => {
             size="small"
             color={
               variant === "outline" || variant === "ghost"
-                ? colorPrimitives.primary[300]
+                ? colorPrimitives.light.colorPrimary
                 : "#FFFFFF"
             }
           />
@@ -65,4 +97,6 @@ const Button = forwardRef((props, ref) => {
   );
 });
 
-export default memo(Button)
+Button.displayName = "Button";
+
+export default memo(Button);

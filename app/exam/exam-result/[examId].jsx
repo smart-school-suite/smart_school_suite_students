@@ -22,12 +22,28 @@ import { colorPrimitives } from "../../../constants/theme";
 import { useGetExamResults } from "../../../hooks/api/results/useGetExamResults";
 import { lightModeStyles } from "../../../styles/theme/light";
 import { utilityStyles } from "../../../styles/utility";
+import { EmptyState, QueryError } from "../../../components/ui/QueryState";
+import { asArray, safeJsonParse } from "../../../utils/safe";
+
+// The API sends score_details as a JSON string (or already parsed).
+const getScoreDetails = (result) => asArray(safeJsonParse(result?.score_details, []));
 function ExamResultScreen() {
   const { examId } = useLocalSearchParams();
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
-  const { data: examResults, isLoading: isExamResultsLoading } =
-    useGetExamResults(authUser.id, examId);
+  const {
+    data: examResults,
+    isLoading: isExamResultsLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetExamResults(authUser?.id, examId);
+  const result = asArray(examResults?.data)[0] ?? null;
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/Exam");
+  };
 
   return (
     <>
@@ -50,7 +66,7 @@ function ExamResultScreen() {
               { paddingInline: 20, paddingTop: 10 },
             ]}
           >
-            <Pressable onPress={() => router.push("/Exam")}>
+            <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Go back">
               <Back
                 width={24}
                 height={24}
@@ -88,7 +104,7 @@ function ExamResultScreen() {
                   lightModeStyles.textLight,
                 ]}
               >
-                {examResults?.data[0]?.exam?.examtype?.exam_name}- Results
+                {result?.exam?.examtype?.exam_name ?? "Exam"} - Results
               </Text>
             </View>
             {isExamResultsLoading ? (
@@ -101,13 +117,19 @@ function ExamResultScreen() {
                 />
               ))
             ) : (
-              <>
-                {examResults?.data[0]?.exam.examtype.type == "ca" ? (
-                  <CAResult resultData={examResults} />
-                ) : (
-                  <ExamResult resultData={examResults} />
-                )}
-              </>
+              isError ? (
+                <QueryError error={error} onRetry={refetch} />
+              ) : !result ? (
+                <EmptyState message="Your results for this exam are not available yet." />
+              ) : (
+                <>
+                  {result?.exam?.examtype?.type === "ca" ? (
+                    <CAResult result={result} />
+                  ) : (
+                    <ExamResult result={result} />
+                  )}
+                </>
+              )
             )}
           </View>
         </ScrollView>
@@ -118,14 +140,15 @@ function ExamResultScreen() {
 export default ExamResultScreen;
 
 function CAResult(props) {
-  const examResults = props.resultData;
+  const result = props.result ?? {};
+  const scoreDetails = getScoreDetails(result);
   return (
     <>
-      {JSON.parse(examResults.data[0].score_details).map((items) => (
+      {scoreDetails.map((items, index) => (
         <CaExamCard
           resultData={items}
-          examData={examResults.data[0].exam}
-          key={items.course_id}
+          examData={result?.exam}
+          key={items?.course_id ?? index}
         />
       ))}
       <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
@@ -159,7 +182,7 @@ function CAResult(props) {
             <View>
               <ExamLine color={colorPrimitives.light.colorTextPrimary} />
             </View>
-            {examResults.data[0].exam_status == "passed" ? (
+            {result?.exam_status === "passed" ? (
               <View
                 style={[
                   utilityStyles.flexCol,
@@ -333,7 +356,7 @@ function CAResult(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {JSON.parse(examResults?.data[0]?.score_details).length}
+                  {scoreDetails.length}
                 </Text>
               </View>
               <View
@@ -388,8 +411,8 @@ function CAResult(props) {
                   ]}
                 >
                   {
-                    JSON.parse(examResults?.data[0]?.score_details).filter(
-                      (items) => items.grade_status == "passed"
+                    scoreDetails.filter(
+                      (items) => items?.grade_status === "passed"
                     ).length
                   }
                 </Text>
@@ -446,8 +469,8 @@ function CAResult(props) {
                   ]}
                 >
                   {
-                    JSON.parse(examResults?.data[0]?.score_details).filter(
-                      (items) => items.grade_status == "failed"
+                    scoreDetails.filter(
+                      (items) => items?.grade_status === "failed"
                     ).length
                   }
                 </Text>
@@ -503,7 +526,7 @@ function CAResult(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {examResults.data[0].total_score}
+                  {result?.total_score ?? "-"}
                 </Text>
               </View>
               <View
@@ -557,7 +580,7 @@ function CAResult(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {examResults.data[0].gpa}/4.00
+                  {result?.gpa ?? "-"}/4.00
                 </Text>
               </View>
               <View
@@ -575,14 +598,15 @@ function CAResult(props) {
   );
 }
 function ExamResult(props) {
-  const examResults = props.resultData;
+  const result = props.result ?? {};
+  const scoreDetails = getScoreDetails(result);
   return (
     <>
-      {JSON.parse(examResults.data[0].score_details).map((items) => (
+      {scoreDetails.map((items, index) => (
         <ExamCard
           resultData={items}
-          examData={examResults.data[0].exam}
-          key={items.course_id}
+          examData={result?.exam}
+          key={items?.course_id ?? index}
         />
       ))}
       <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
@@ -616,7 +640,7 @@ function ExamResult(props) {
             <View>
               <ExamLine color={colorPrimitives.light.colorTextPrimary} />
             </View>
-            {examResults.data[0].exam_status == "passed" ? (
+            {result?.exam_status === "passed" ? (
               <View
                 style={[
                   utilityStyles.flexCol,
@@ -790,7 +814,7 @@ function ExamResult(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {JSON.parse(examResults?.data[0]?.score_details).length}
+                  {scoreDetails.length}
                 </Text>
               </View>
               <View
@@ -845,8 +869,8 @@ function ExamResult(props) {
                   ]}
                 >
                   {
-                    JSON.parse(examResults?.data[0]?.score_details).filter(
-                      (items) => items.grade_status == "passed"
+                    scoreDetails.filter(
+                      (items) => items?.grade_status === "passed"
                     ).length
                   }
                 </Text>
@@ -903,8 +927,8 @@ function ExamResult(props) {
                   ]}
                 >
                   {
-                    JSON.parse(examResults?.data[0]?.score_details).filter(
-                      (items) => items.grade_status == "failed"
+                    scoreDetails.filter(
+                      (items) => items?.grade_status === "failed"
                     ).length
                   }
                 </Text>
@@ -960,7 +984,7 @@ function ExamResult(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {examResults.data[0].total_score}
+                  {result?.total_score ?? "-"}
                 </Text>
               </View>
               <View
@@ -1015,8 +1039,8 @@ function ExamResult(props) {
                   ]}
                 >
                   {
-                    JSON.parse(examResults?.data[0]?.score_details).filter(
-                      (items) => items.grade_status == "failed"
+                    scoreDetails.filter(
+                      (items) => items?.grade_status === "failed"
                     ).length
                   }
                 </Text>
@@ -1072,7 +1096,7 @@ function ExamResult(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {examResults.data[0].gpa}/4.00
+                  {result?.gpa ?? "-"}/4.00
                 </Text>
               </View>
               <View
@@ -1120,10 +1144,10 @@ function CaExamCard(props) {
                   lightModeStyles.textLight,
                 ]}
               >
-                {resultData.course_name}
+                {resultData?.course_name}
               </Text>
             </View>
-            {resultData.grade_status == "passed" ? (
+            {resultData?.grade_status === "passed" ? (
               <View
                 style={[
                   utilityStyles.flexRow,
@@ -1205,7 +1229,7 @@ function CaExamCard(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {resultData.course_credit} Credit
+                  {resultData?.course_credit} Credit
                 </Text>
               </View>
               <View>
@@ -1232,11 +1256,11 @@ function CaExamCard(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {resultData.course_code}
+                  {resultData?.course_code}
                 </Text>
               </View>
             </View>
-            {resultData.grade_status == "failed" ? (
+            {resultData?.grade_status === "failed" ? (
               <View
                 style={[
                   utilityStyles.flexRow,
@@ -1297,7 +1321,7 @@ function CaExamCard(props) {
               lightModeStyles.textLight,
             ]}
           >
-            {resultData.score}/{examData.weighted_mark}
+            {resultData?.score}/{examData?.weighted_mark}
           </Text>
           <Text
             style={[
@@ -1306,7 +1330,7 @@ function CaExamCard(props) {
               lightModeStyles.textLight,
             ]}
           >
-            {resultData.grade}
+            {resultData?.grade}
           </Text>
         </View>
       </View>
@@ -1344,10 +1368,10 @@ function ExamCard(props) {
                   lightModeStyles.textLight,
                 ]}
               >
-                {resultData.course_name}
+                {resultData?.course_name}
               </Text>
             </View>
-            {resultData.grade_status == "passed" ? (
+            {resultData?.grade_status === "passed" ? (
               <View
                 style={[
                   utilityStyles.flexRow,
@@ -1422,7 +1446,7 @@ function ExamCard(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {resultData.course_credit} Credit
+                  {resultData?.course_credit} Credit
                 </Text>
               </View>
               <View>
@@ -1449,11 +1473,11 @@ function ExamCard(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {resultData.course_code}
+                  {resultData?.course_code}
                 </Text>
               </View>
             </View>
-            {resultData.grade_status == "failed" && (
+            {resultData?.grade_status === "failed" && (
               <View
                 style={[
                   utilityStyles.flexRow,
@@ -1489,7 +1513,7 @@ function ExamCard(props) {
               lightModeStyles.textLight,
             ]}
           >
-            {resultData.score}/{examData.weighted_mark}
+            {resultData?.score}/{examData?.weighted_mark}
           </Text>
           <Text
             style={[
@@ -1498,7 +1522,7 @@ function ExamCard(props) {
               lightModeStyles.textLight,
             ]}
           >
-            {resultData.grade}
+            {resultData?.grade}
           </Text>
         </View>
       </View>

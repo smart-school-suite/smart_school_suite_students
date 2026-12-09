@@ -110,7 +110,7 @@ function HomeScreen() {
                     utilityStyles.alignCenter,
                     { width: 40, height: 40 },
                   ]}
-                  onPress={() => router.push("notification/Notification")}
+                  onPress={() => router.push("/notification/Notification")}
                 >
                   <View
                     style={[
@@ -1291,7 +1291,7 @@ function HomeScreen() {
                     ]}
                   >
                     Exciting News! The window is now open for you to submit your
-                    candidacy. Don't miss this chance to be part of our upcoming
+                    candidacy. Don&apos;t miss this chance to be part of our upcoming
                     election—step up, get involved, and make your voice heard!
                   </Text>
                   <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
@@ -1370,7 +1370,7 @@ function HomeScreen() {
                         utilityStyles.roundedCircle,
                         { paddingVertical: 16, paddingHorizontal: 4 },
                       ]}
-                      onPress={() => router.push("election/ElectionRole")}
+                      onPress={() => router.push("/election/ElectionRole")}
                     >
                       <Text
                         style={[
@@ -1416,7 +1416,7 @@ function HomeScreen() {
                     ]}
                   >
                     Exciting News! The window is now open for you to submit your
-                    candidacy. Don't miss this chance to be part of our upcoming
+                    candidacy. Don&apos;t miss this chance to be part of our upcoming
                     election—step up, get involved, and make your voice heard!
                   </Text>
                   <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
@@ -1495,7 +1495,7 @@ function HomeScreen() {
                         utilityStyles.roundedCircle,
                         { paddingVertical: 16, paddingHorizontal: 4 },
                       ]}
-                      onPress={() => router.push("election/ElectionVoting")}
+                      onPress={() => router.push("/election/ElectionVoting")}
                     >
                       <Text
                         style={[

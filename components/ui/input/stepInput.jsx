@@ -30,7 +30,8 @@ const StepInput = forwardRef((props, ref) => {
   const inputs = useRef([]);
   const [focusedIndex, setFocusedIndex] = useState(-1);
 
-  const digits = (value + "").padEnd(length, "").split("").slice(0, length);
+  const digits = Array.from({ length }, (_, i) => String(value ?? "")[i] ?? "");
+  const numeric = keyboardType === "numeric" || keyboardType === "number-pad";
 
   const focusInput = useCallback(
     (index) => {
@@ -59,10 +60,21 @@ const StepInput = forwardRef((props, ref) => {
   );
 
   const handleChange = useCallback(
-    (text, index) => {
+    (rawText, index) => {
+      const text = numeric ? String(rawText ?? "").replace(/\D/g, "") : String(rawText ?? "");
       const newDigits = [...digits];
-      if (text.length > 0) {
-        newDigits[index] = text[0];
+      if (text.length > 1) {
+        // Pasted or auto-filled code: spread it over the boxes.
+        const chars = text.split("");
+        // Typing into a filled box gives "old+new": keep only the new character.
+        if (chars.length === 2 && chars[0] === digits[index]) chars.shift();
+        chars.forEach((char, offset) => {
+          if (index + offset < length) newDigits[index + offset] = char;
+        });
+        onChange?.(newDigits.join("").slice(0, length));
+        focusInput(Math.min(index + chars.length, length - 1));
+      } else if (text.length === 1) {
+        newDigits[index] = text;
         onChange?.(newDigits.join("").slice(0, length));
         focusNext(index);
       } else {
@@ -70,7 +82,7 @@ const StepInput = forwardRef((props, ref) => {
         onChange?.(newDigits.join(""));
       }
     },
-    [digits, onChange, length, focusNext]
+    [digits, numeric, onChange, length, focusNext, focusInput]
   );
 
   const handleKeyPress = useCallback(
@@ -108,8 +120,9 @@ const StepInput = forwardRef((props, ref) => {
             onFocus={() => setFocusedIndex(index)}
             onBlur={() => setFocusedIndex(-1)}
             keyboardType={keyboardType}
-            maxLength={1}
+            maxLength={index === 0 ? length : 2}
             textContentType="oneTimeCode"
+            autoComplete={index === 0 ? "one-time-code" : "off"}
             secureTextEntry={secureTextEntry}
             editable={!disabled}
             selectTextOnFocus={true}
