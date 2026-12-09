@@ -16,6 +16,11 @@ import { HomeFilled } from "../../assets/icons/HomeFilled";
 import { HomeLine } from "../../assets/icons/HomeLine";
 import { ResitFilled } from "../../assets/icons/ResitFilled";
 import { ResitLine } from "../../assets/icons/ResitLine";
+// Home is the tab a student lands on (e.g. right after signing in).
+export const unstable_settings = {
+  anchor: "Home",
+};
+
 // A crash inside one tab shows a retry screen instead of closing the app.
 export function ErrorBoundary(props: { error: Error; retry: () => Promise<void> }) {
   return <ErrorFallback {...props} />;
@@ -24,6 +29,7 @@ export function ErrorBoundary(props: { error: Error; retry: () => Promise<void> 
 export default function TabLayout() {
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         tabBarButton: HapticTab,

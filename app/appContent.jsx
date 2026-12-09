@@ -1,9 +1,22 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 
 const AppContent = () => {
+  const router = useRouter();
   const isAuthenticated = useSelector((state) => Boolean(state.auth?.isAuthenticated));
+
+  // When the student signs in, always land on the Home tab. Only reacts to
+  // the signed-out -> signed-in change, so a cold start with a saved session
+  // (or a deep link) still opens where it was asked to.
+  const wasAuthenticated = useRef(isAuthenticated);
+  useEffect(() => {
+    const justSignedIn = isAuthenticated && !wasAuthenticated.current;
+    wasAuthenticated.current = isAuthenticated;
+    if (justSignedIn) router.replace("/Home");
+  }, [isAuthenticated, router]);
+
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
@@ -12,7 +25,9 @@ const AppContent = () => {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="setting" />
-          <Stack.Screen name="exam" />
+          <Stack.Screen name="exam/exam-grading" />
+          <Stack.Screen name="exam/exam-result" />
+          <Stack.Screen name="exam/exam-timetable" />
           <Stack.Screen name="election" />
           <Stack.Screen name="notification" />
           <Stack.Screen
