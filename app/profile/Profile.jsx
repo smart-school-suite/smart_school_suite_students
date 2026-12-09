@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../assets/icons/Back";
@@ -23,9 +23,9 @@ import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetail
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 import { formatDateAndCalculateAge } from "../../utils/functions";
+import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
 import { QueryError } from "../../components/ui/QueryState";
 function ProfileScreen() {
-  const userImage = require("../../assets/images/user.jpg");
   const authUser = useSelector((state) => state.auth.user);
   const {
     data: profileDetails,
@@ -106,9 +106,11 @@ function ProfileScreen() {
                       utilityStyles.justifyCenter,
                     ]}
                   >
-                    <Image
-                      source={userImage}
-                      style={{ width: 150, height: 150, borderRadius: 999 }}
+                    <Avatar
+                      sources={getAvatarSources(authUser)}
+                      initials={getInitials(authUser?.first_name, authUser?.last_name, authUser?.name)}
+                      size={150}
+                      accessibilityLabel="Profile picture"
                     />
                   </View>
                   <View

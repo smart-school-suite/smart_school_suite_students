@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   Image,
-  Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -9,12 +10,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
-import { BellLine } from "../../assets/icons/BellLine";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { Dash } from "../../assets/icons/Dash";
 import { HeartLine } from "../../assets/icons/HeartLine";
-import { SettingLine } from "../../assets/icons/SettingLine";
 import { ExamCard } from "../../components/card/Exam";
+import HomeHeader from "../../components/home/HomeHeader";
+import { useAuth } from "../../context/authContext";
 import Announcement from "../../components/home/Announcement";
 import LiveTimetable from "../../components/home/LiveTimetable";
 import SectionHeader from "../../components/home/SectionHeader";
@@ -25,7 +26,17 @@ import { upcomingExam, weeklyTimetable } from "../../mocks/home";
 function HomeScreen() {
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
-  const userImage = require("../../assets/images/user.jpg");
+  const { getAuthenticatedUser } = useAuth();
+  const [refreshing, setRefreshing] = useState(false);
+  // Pull down to reload the student's details (name, avatar, tuition owed).
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await getAuthenticatedUser();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [getAuthenticatedUser]);
   const eventImage = require("../../assets/images/event-img.jpg");
   return (
     <>
@@ -37,7 +48,16 @@ function HomeScreen() {
           utilityStyles.gMd,
         ]}
       >
-        <ScrollView>
+        <ScrollView
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colorPrimitives.light.colorPrimary}
+              colors={[colorPrimitives.light.colorPrimary]}
+            />
+          }
+        >
           <View
             style={[
               utilityStyles.flex1,
@@ -46,119 +66,7 @@ function HomeScreen() {
               { paddingInline: 20, paddingTop: 10 },
             ]}
           >
-            <View
-              style={[
-                utilityStyles.flexRow,
-                utilityStyles.w100,
-                utilityStyles.alignCenter,
-                utilityStyles.justifyBetween,
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.gXs,
-                  utilityStyles.alignCenter,
-                ]}
-              >
-                <Pressable  onPress={() => router.push("/profile/Profile")}>
-                  <Image
-                  source={userImage}
-                  style={{
-                    width: 40,
-                    height: 40,
-                    resizeMode: "contain",
-                    borderRadius: 999,
-                  }}
-                />
-                </Pressable>
-                <View style={[utilityStyles.flexCol]}>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    {authUser?.name}
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontSemiBold,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Engineering Level 100
-                  </Text>
-                </View>
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.gSm,
-                ]}
-              >
-                <Pressable
-                  style={[
-                    utilityStyles.relative,
-                    utilityStyles.flexCol,
-                    utilityStyles.alignCenter,
-                    { width: 40, height: 40 },
-                  ]}
-                  onPress={() => router.push("/notification/Notification")}
-                >
-                  <View
-                    style={[
-                      utilityStyles.absolute,
-                      utilityStyles.bgSuccess400,
-                      {
-                        width: 10,
-                        height: 10,
-                        zIndex: 999,
-                        top: 0,
-                        right: 10,
-                        borderRadius: 999,
-                      },
-                    ]}
-                  ></View>
-                  <BellLine
-                    width={24}
-                    height={24}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </Pressable>
-                <Pressable
-                  style={[
-                    utilityStyles.relative,
-                    utilityStyles.flexCol,
-                    utilityStyles.alignCenter,
-                    { width: 40, height: 40 },
-                  ]}
-                  onPress={() => {
-                    router.push("/setting");
-                  }}
-                >
-                  <SettingLine
-                    width={24}
-                    height={24}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </Pressable>
-              </View>
-            </View>
-            <View>
-              <Text
-                style={[
-                  utilityStyles.text4Xl,
-                  utilityStyles.fontBold,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                ₣ 25,000
-              </Text>
-            </View>
+            <HomeHeader user={authUser} />
             <LiveTimetable timetable={weeklyTimetable} />
             <Announcement />
             <View style={{ gap: 12 }}>

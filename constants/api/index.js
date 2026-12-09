@@ -26,3 +26,9 @@ export const API_URL = withTrailingSlash(
 );
 
 export const API_TIMEOUT_MS = 20000;
+
+// Uploaded files (avatars, logos...) are served from the CDN by their object
+// key, like in the desktop app. EXPO_PUBLIC_ASSET_CDN_URL overrides it.
+export const ASSET_CDN_URL = (
+  (process.env.EXPO_PUBLIC_ASSET_CDN_URL || "").trim() || "https://cdn.smartschoolsuite.com"
+).replace(/\/+$/, "");
