@@ -1,368 +1,170 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { AlertFilled } from "../../assets/icons/AlertFilled";
-import { AlertLine } from "../../assets/icons/AlertLine";
-import { ImportantFilled } from "../../assets/icons/ImportantFilled";
-import { ImportantLine } from "../../assets/icons/ImportantLine";
-import { InfoFilled } from "../../assets/icons/InfoFilled";
-import { InfoLine } from "../../assets/icons/InfoLine";
-import { MenuFilled } from "../../assets/icons/MenuFilled";
-import { MenuLine } from "../../assets/icons/MenuLine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { colorPrimitives } from "../../constants/theme";
-import { useGetAnnouncementLabels } from "../../hooks/api/announcement/useGetAnnouncementLabel";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
-import { AnnouncementTabSkeleton } from "../skeleton/AnnouncementSkeleton";
-function Announcement() {
-  const [tab, setTab] = useState({});
-  const { data: labels, isLoading: isLabelLoading, error } =
-    useGetAnnouncementLabels();
-  useEffect(() => {
-    if (labels?.data) {
-      setTab((prev) => ({
-        ...prev,
-        id: labels?.data?.find((items) => items.name == "all").id,
-        label: labels?.data?.find((items) => items.name == "all").name,
-      }));
-    }
-  }, [isLabelLoading]);
-  const icons = {
-    all: {
-      filled: (
-        <MenuFilled
-          width={16}
-          height={16}
-          color={colorPrimitives.light.colorOnPrimary}
-        />
-      ),
-      line: (
-        <MenuLine width={16} height={16} color={colorPrimitives.primary[400]} />
-      ),
-    },
-    important: {
-      filled: (
-        <ImportantFilled
-          width={16}
-          height={16}
-          color={colorPrimitives.light.colorOnPrimary}
-        />
-      ),
-      line: (
-        <ImportantLine
-          width={16}
-          height={16}
-          color={colorPrimitives.primary[400]}
-        />
-      ),
-    },
-    urgent: {
-      line: (
-        <AlertLine
-          width={16}
-          height={16}
-          color={colorPrimitives.primary[400]}
-        />
-      ),
-      filled: (
-        <AlertFilled
-          width={16}
-          height={16}
-          color={colorPrimitives.light.colorOnPrimary}
-        />
-      ),
-    },
-    info: {
-      line: (
-        <InfoLine width={16} height={16} color={colorPrimitives.primary[400]} />
-      ),
-      filled: (
-        <InfoFilled
-          width={16}
-          height={16}
-          color={colorPrimitives.light.colorOnPrimary}
-        />
-      ),
-    },
-  };
+import { useNow } from "../../hooks/useNow";
+import { announcementCategories, announcements as mockAnnouncements } from "../../mocks/home";
+import AnnouncementCard from "./AnnouncementCard";
+import { categoryStyle } from "./announcementStyles";
+import SectionHeader from "./SectionHeader";
+
+const c = colorPrimitives;
+
+/** Category tab: primary + white when selected, ghost otherwise. */
+function CategoryTab({ id, label, count, selected, onPress }) {
+  const { Line, Filled } = categoryStyle(id);
+  const Icon = selected ? Filled : Line;
+  const fg = selected ? "#ffffff" : c.light.colorTextSecondary;
   return (
-    <>
-      <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-        <Text
-          style={[
-            utilityStyles.fontBold,
-            utilityStyles.textSm,
-            lightModeStyles.textLight,
-          ]}
-        >
-          Announcement
-        </Text>
-        <View style={{ maxHeight: 200, height: "auto" }}>
-          <ScrollView
-            horizontal={true}
-            contentContainerStyle={{
-              columnGap: 8,
-              maxHeight: 200,
-              height: "auto",
-              paddingVertical: 8,
-              paddingEnd: 12,
-            }}
-          >
-            {isLabelLoading ? (
-              <AnnouncementTabSkeleton />
-            ) : error ? (
-              <Text>Opps Something Wenth Wrong</Text>
-            ) : (
-              labels?.data?.map((items) => (
-                <Pressable
-                  style={[
-                    styles.tabContainer,
-                    tab == items.id
-                      ? styles.tabContainerActive
-                      : styles.tabContainerInActive,
-                  ]}
-                  onPress={() => {
-                    setTab((prev) => ({...prev, 
-                      id:items.id,
-                      label:items.name
-                    }));
-                  }}
-                  key={items.id}
-                >
-                  <View>
-                    {tab == items.id
-                      ? icons[items.name]["filled"]
-                      : icons[items.name]["line"]}
-                  </View>
-                  <View>
-                    <Text
-                      style={[
-                        tab == items.id
-                          ? styles.tabTextActive
-                          : styles.tabTextInActive,
-                      ]}
-                    >
-                      {tab == "all" ? "General" : items.name}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))
-            )}
-          </ScrollView>
-        </View>
-        <View style={{ maxHeight: 200, height: "auto" }}>
-          <ScrollView
-            horizontal={true}
-            contentContainerStyle={{
-              columnGap: 12,
-              maxHeight: 200,
-              height: "auto",
-            }}
-          >
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                utilityStyles.pSm,
-                utilityStyles.roundedXl,
-                lightModeStyles.borderColor,
-                utilityStyles.bgPrimary50,
-                {
-                  borderWidth: 0.5,
-                  width: 365,
-                  maxHeight: 200,
-                  height: "auto",
-                  backgroundColor: "#fff",
-                },
-              ]}
-            >
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontSemiBold,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Science Fair Scheduled for Next Week
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  23 Jan 2026, 8:00 AM
-                </Text>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                    {
-                      letterSpacing: 0.2,
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  The annual school science fair will be held on March 15th in
-                  the auditorium. Students are encouraged to showcase their
-                  projects and innovations. Judges from local universities will
-                  be present
-                </Text>
-              </View>
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                utilityStyles.pSm,
-                utilityStyles.roundedXl,
-                lightModeStyles.borderColor,
-                utilityStyles.bgPrimary50,
-                {
-                  borderWidth: 0.5,
-                  width: 365,
-                  maxHeight: 200,
-                  height: "auto",
-                  backgroundColor: "#fff",
-                },
-              ]}
-            >
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontBold,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Science Fair Scheduled for Next Week
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {" "}
-                  23 Jan 2026, 8:00 AM
-                </Text>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                    {
-                      letterSpacing: 0.2,
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  The annual school science fair will be held on March 15th in
-                  the auditorium. Students are encouraged to showcase their
-                  projects and innovations. Judges from local universities will
-                  be present
-                </Text>
-              </View>
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                utilityStyles.pSm,
-                utilityStyles.roundedXl,
-                lightModeStyles.borderColor,
-                utilityStyles.bgPrimary50,
-                {
-                  borderWidth: 0.5,
-                  width: 365,
-                  maxHeight: 200,
-                  height: "auto",
-                  backgroundColor: "#fff",
-                },
-              ]}
-            >
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontBold,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Science Fair Scheduled for Next Week
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  23 Jan 2026, 8:00 AM
-                </Text>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                    {
-                      letterSpacing: 0.2,
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  The annual school science fair will be held on March 15th in
-                  the auditorium. Students are encouraged to showcase their
-                  projects and innovations. Judges from local universities will
-                  be present
-                </Text>
-              </View>
-            </View>
-          </ScrollView>
-        </View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${label}, ${count}`}
+      style={({ pressed }) => [
+        styles.tab,
+        selected ? styles.tabSelected : styles.tabGhost,
+        pressed && !selected && styles.tabGhostPressed,
+      ]}
+    >
+      <Icon width={16} height={16} color={fg} />
+      <Text style={[styles.tabText, { color: fg }]}>{label}</Text>
+      <View style={[styles.count, selected ? styles.countSelected : styles.countGhost]}>
+        <Text style={[styles.countText, { color: selected ? "#ffffff" : c.light.colorTextSecondary }]}>{count}</Text>
       </View>
-    </>
+    </Pressable>
+  );
+}
+
+/**
+ * Announcements with category tabs ("All" selected by default). Tapping a
+ * card expands it and marks it as read.
+ */
+function Announcement({ items = mockAnnouncements, categories = announcementCategories }) {
+  const now = useNow(60000);
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.min(Math.round(screenWidth * 0.82), 360);
+  const [category, setCategory] = useState("all");
+  const [expandedId, setExpandedId] = useState(null);
+  const [readIds, setReadIds] = useState(() => new Set());
+
+  const list = useMemo(
+    () =>
+      items
+        .map((a) => ({ ...a, read: a.read || readIds.has(a.id) }))
+        .sort((a, b) => new Date(b.posted_at) - new Date(a.posted_at)),
+    [items, readIds],
+  );
+  const counts = useMemo(() => {
+    const out = { all: list.length };
+    list.forEach((a) => (out[a.category] = (out[a.category] ?? 0) + 1));
+    return out;
+  }, [list]);
+  const visible = category === "all" ? list : list.filter((a) => a.category === category);
+  const unread = list.filter((a) => !a.read).length;
+
+  // A new tab starts from its first card.
+  const listRef = useRef(null);
+  useEffect(() => {
+    listRef.current?.scrollTo({ x: 0, animated: false });
+  }, [category]);
+
+  const toggle = (id) => {
+    setExpandedId((cur) => (cur === id ? null : id));
+    setReadIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  };
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader
+        title="Announcements"
+        caption={unread ? `${unread} unread` : "You're all caught up"}
+      />
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabs}
+        accessibilityRole="tablist"
+      >
+        {categories.map((cat) => (
+          <CategoryTab
+            key={cat.id}
+            id={cat.id}
+            label={cat.label}
+            count={counts[cat.id] ?? 0}
+            selected={category === cat.id}
+            onPress={() => {
+              setCategory(cat.id);
+              setExpandedId(null);
+            }}
+          />
+        ))}
+      </ScrollView>
+
+      {visible.length ? (
+        <ScrollView
+          ref={listRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={cardWidth + 12}
+          decelerationRate="fast"
+          contentContainerStyle={{ columnGap: 12, paddingRight: 20, alignItems: "flex-start" }}
+        >
+          {visible.map((a) => (
+            <AnnouncementCard
+              key={a.id}
+              announcement={a}
+              width={cardWidth}
+              now={now}
+              expanded={expandedId === a.id}
+              onPress={() => toggle(a.id)}
+            />
+          ))}
+        </ScrollView>
+      ) : (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>Nothing here yet</Text>
+          <Text style={styles.emptyText}>
+            There are no {categoryStyle(category).label.toLowerCase()} announcements right now.
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
 export default Announcement;
 
 const styles = StyleSheet.create({
-  tabContainer: {
-    ...utilityStyles.flexRow,
-    ...utilityStyles.gMd,
-    ...utilityStyles.alignCenter,
-    ...utilityStyles.justifyCenter,
-    ...utilityStyles.pSm,
-    ...lightModeStyles.bgPrimary,
-    ...utilityStyles.roundedCircle,
-    width: "auto",
-    maxWidth: 120,
+  section: { gap: 12 },
+  tabs: { columnGap: 8, paddingRight: 20 },
+  tab: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 40,
+    paddingLeft: 14,
+    paddingRight: 8,
+    borderRadius: 999,
   },
-  tabText: {
-    ...utilityStyles.textMd,
-    ...utilityStyles.fontMedium,
-  },
-  tabContainerActive: {
-    ...lightModeStyles.bgPrimary,
-  },
-  tabContainerInActive: {
-    ...utilityStyles.bgPrimary50,
+  tabSelected: { backgroundColor: c.light.colorPrimary },
+  tabGhost: { backgroundColor: "transparent" },
+  tabGhostPressed: { backgroundColor: c.primary[50] },
+  tabText: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },
+  count: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  countSelected: { backgroundColor: "rgba(255,255,255,0.25)" },
+  countGhost: { backgroundColor: "#e8eef2" },
+  countText: { fontFamily: "Poppins_600SemiBold", fontSize: 11 },
+  empty: {
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colorPrimitives.primary[100],
+    borderStyle: "dashed",
+    borderColor: c.light.colorBorder,
+    backgroundColor: "#ffffff",
   },
-  tabTextActive: {
-    ...lightModeStyles.colorOnPrimary,
-  },
-  tabTextInActive: {
-    ...utilityStyles.colorPrimary400,
-  },
+  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
+  emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.light.colorTextMuted },
 });
