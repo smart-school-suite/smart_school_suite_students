@@ -1,6 +1,5 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Star } from "../../assets/icons/Star";
-import { UserLine } from "../../assets/icons/UserLine";
 import { colorPrimitives } from "../../constants/theme";
 import Avatar from "../ui/Avatar";
 import { CourseCode, CourseTypePills, lecturerInitials } from "./courseParts";
@@ -41,26 +40,24 @@ export default function CourseCard({ course, onPress }) {
 
       <View style={styles.footer}>
         {lecturer ? (
-          <Avatar
-            sources={lecturer.avatar ? [lecturer.avatar] : []}
-            initials={lecturerInitials(lecturer.name)}
-            size={36}
-            accessibilityLabel={lecturer.name}
-          />
-        ) : (
-          <View style={styles.noLecturer}>
-            <UserLine width={18} height={18} color={c.light.colorTextMuted} />
-          </View>
-        )}
-        <View style={styles.people}>
-          <Text style={lecturer ? styles.lecturer : styles.lecturerPending} numberOfLines={1}>
-            {lecturer ? lecturer.name : "Lecturer not assigned"}
-            {others > 0 ? <Text style={styles.more}>{`  +${others}`}</Text> : null}
-          </Text>
-          <Text style={styles.role} numberOfLines={1}>
-            {lecturer ? "Course lecturer" : "To be announced"}
-          </Text>
-        </View>
+          <>
+            <Avatar
+              sources={lecturer.avatar ? [lecturer.avatar] : []}
+              initials={lecturerInitials(lecturer.name)}
+              size={36}
+              accessibilityLabel={lecturer.name}
+            />
+            <View style={styles.people}>
+              <Text style={styles.lecturer} numberOfLines={1}>
+                {lecturer.name}
+                {others > 0 ? <Text style={styles.more}>{`  +${others}`}</Text> : null}
+              </Text>
+              <Text style={styles.role} numberOfLines={1}>
+                Course lecturer
+              </Text>
+            </View>
+          </>
+        ) : null}
         <View style={styles.credits}>
           <Star width={14} height={14} color={c.primary[700]} />
           <Text style={styles.creditsText}>
@@ -88,20 +85,8 @@ const styles = StyleSheet.create({
   description: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.light.colorBorder },
   footer: { flexDirection: "row", alignItems: "center", gap: 10 },
-  noLecturer: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.light.colorSurface,
-    borderWidth: 1,
-    borderColor: c.light.colorBorder,
-    borderStyle: "dashed",
-  },
   people: { flex: 1, minWidth: 0 },
   lecturer: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorTextPrimary },
-  lecturerPending: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   more: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
   role: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
   credits: {
