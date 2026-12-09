@@ -7,7 +7,7 @@ import CourseCard from "../../components/course/CourseCard";
 import SectionHeader from "../../components/home/SectionHeader";
 import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
 import FilterTab from "../../components/ui/FilterTab";
-import { QueryError } from "../../components/ui/QueryState";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { colorPrimitives } from "../../constants/theme";
 import { useStudentCourses } from "../../hooks/api/course/useStudentCourses";
 import { fromSemesterCourses, toSemesterTabs } from "../../utils/courseData";
@@ -85,12 +85,10 @@ function CourseScreen() {
             ))}
           </>
         ) : (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No courses yet</Text>
-            <Text style={styles.emptyText}>
-              Courses for your specialty and level will appear here once they are set up.
-            </Text>
-          </View>
+          <EmptyState
+            title="No courses yet"
+            message="Your courses will appear here once your school sets them up."
+          />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -107,17 +105,4 @@ const styles = StyleSheet.create({
   tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
   tabs: { columnGap: 8, paddingHorizontal: 20 },
   group: { gap: 12 },
-  empty: {
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 28,
-    paddingHorizontal: 24,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: c.light.colorBorder,
-    backgroundColor: "#ffffff",
-  },
-  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.light.colorTextMuted },
 });

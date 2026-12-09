@@ -12,6 +12,16 @@ export const safeJsonParse = (value, fallback = null) => {
   }
 };
 
+// The { title, description, path } the API sends with its own errors.
+const structuredError = (data) => {
+  const errors = data?.errors;
+  if (!errors || typeof errors !== "object" || Array.isArray(errors)) return null;
+  const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const title = text(errors.title);
+  const description = text(errors.description);
+  return title || description ? { title, description } : null;
+};
+
 // Turns an axios error into a message that can be shown to the user.
 export const getApiErrorMessage = (
   error,
@@ -29,6 +39,9 @@ export const getApiErrorMessage = (
 
   const data = error.response?.data;
   if (data && typeof data === "object") {
+    // Our own errors: { message, errors: { title, description, path } }
+    const structured = structuredError(data);
+    if (structured?.description) return structured.description;
     // Laravel validation errors: { errors: { field: ["message"] } }
     if (data.errors && typeof data.errors === "object") {
       const first = Object.values(data.errors).flat().find(Boolean);
@@ -44,3 +57,23 @@ export const getApiErrorMessage = (
 
 export const isValidEmail = (email) =>
   typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+// Everything an error screen needs: what went wrong, in words, and which
+// kind of failure it was ("offline", "notFound" or "server").
+export const describeApiError = (error) => {
+  if (error && error.response === undefined) {
+    return {
+      kind: "offline",
+      title: error.code === "ECONNABORTED" ? "This is taking too long" : "You seem to be offline",
+      message: getApiErrorMessage(error),
+    };
+  }
+
+  const status = error?.response?.status;
+  const structured = structuredError(error?.response?.data);
+  return {
+    kind: status === 404 ? "notFound" : "server",
+    title: structured?.title ?? (status === 404 ? "Nothing here" : "Something went wrong"),
+    message: getApiErrorMessage(error, "We could not load this information."),
+  };
+};
