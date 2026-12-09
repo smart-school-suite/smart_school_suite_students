@@ -104,37 +104,6 @@ function HomeScreen() {
                   utilityStyles.gSm,
                 ]}
               >
-<<<<<<< HEAD
-                    <Pressable
-                      style={[
-                        utilityStyles.relative,
-                        utilityStyles.flexCol,
-                        utilityStyles.alignCenter,
-                        { width: 40, height: 40 },
-                      ]}
-                      onPress={() => router.push("notification/Notification")}
-                    >
-                      <View
-                        style={[
-                          utilityStyles.absolute,
-                          utilityStyles.bgSuccess400,
-                          {
-                            width: 10,
-                            height: 10,
-                            zIndex: 999,
-                            top: 0,
-                            right: 10,
-                            borderRadius: 999,
-                          },
-                        ]}
-                      ></View>
-                      <BellLine
-                        width={24}
-                        height={24}
-                        color={colorPrimitives.light.colorTextPrimary}
-                      />
-                    </Pressable>
-=======
                 <Pressable
                   style={[
                     utilityStyles.relative,
@@ -164,7 +133,6 @@ function HomeScreen() {
                     color={colorPrimitives.light.colorTextPrimary}
                   />
                 </Pressable>
->>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
                 <Pressable
                   style={[
                     utilityStyles.relative,
