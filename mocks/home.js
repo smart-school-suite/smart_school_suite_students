@@ -2,7 +2,6 @@
 // responses (the `data` of each endpoint), so wiring the API in only means
 // replacing these constants with the fetched data. utils/homeData.js turns
 // them into what the screen shows.
-import { toDateKey } from "../utils/schedule";
 
 // ── Timetable ──────────────────────────────────────────────────────────────
 // GET semester-timetable/version/{versionId}/slots
@@ -196,35 +195,5 @@ export const studentAnnouncementsResponse = [
 ];
 
 // ── Exams ──────────────────────────────────────────────────────────────────
-// GET exams/student/{studentId}/exams-all  (ExamService::getAllExamsByStudentId)
-const daysFromToday = (d) => {
-  const date = new Date();
-  date.setDate(date.getDate() + d);
-  return toDateKey(date);
-};
-
-export const studentExamsResponse = [
-  {
-    semester: "First Semester",
-    semesterId: "sem-1",
-    exams: [
-      {
-        exam_name: "First Semester Examination",
-        exam_id: "exam-mock-1",
-        level_id: "lvl-200",
-        level_name: "Level 200",
-        specialty_id: "spec-swe",
-        specialty_name: "Software Engineering",
-        description:
-          "Written exams for all first semester courses. Bring your student ID card and exam pass; candidates arriving 30 minutes late will not be admitted.",
-        exam_type_id: "type-exam",
-        student_batch_id: "batch-2025",
-        timetable_created: true,
-        result_released: false,
-        start_date: daysFromToday(6),
-        end_date: daysFromToday(17),
-        result_message: null,
-      },
-    ],
-  },
-];
+// The exams-all response lives with the Exams screen's mocks.
+export { studentExamsResponse } from "./exams";

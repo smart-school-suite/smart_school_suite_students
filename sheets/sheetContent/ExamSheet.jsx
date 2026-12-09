@@ -8,7 +8,9 @@ import { ExamScoreLine } from "../../assets/icons/ExamScoreLine";
 import { Level } from "../../assets/icons/Level";
 import { Scale } from "../../assets/icons/Scale";
 import { examStatus } from "../../components/card/Exam";
+import Pill from "../../components/home/Pill";
 import { colorPrimitives } from "../../constants/theme";
+import { examDisplayName, examKind } from "../../utils/examData";
 import { formatDate } from "../../utils/functions";
 import { fromDateKey } from "../../utils/schedule";
 
@@ -56,6 +58,7 @@ function ExamSheet(props) {
   };
   const examId = exam.exam_id;
   const status = examStatus(exam.start_date, exam.end_date);
+  const kind = examKind(exam.exam_name);
   const subtitle = [exam.specialty_name, exam.level_name].filter(Boolean).join(" · ");
   const length = examLength(exam.start_date, exam.end_date);
   // Older payloads do not say; let the timetable screen decide then.
@@ -79,16 +82,19 @@ function ExamSheet(props) {
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
       <ScrollView style={{ maxHeight: 640 }}>
         <View style={styles.content}>
-          {status ? (
-            <View style={[styles.pill, { backgroundColor: status.backgroundColor }]}>
-              <ClockLine width={14} height={14} color={status.color} />
-              <Text style={[styles.pillText, { color: status.color }]}>{status.label}</Text>
-            </View>
-          ) : null}
+          <View style={styles.tags}>
+            <Pill label={kind.label} color={kind.color} backgroundColor={kind.backgroundColor} />
+            {status ? (
+              <View style={[styles.pill, { backgroundColor: status.backgroundColor }]}>
+                <ClockLine width={14} height={14} color={status.color} />
+                <Text style={[styles.pillText, { color: status.color }]}>{status.label}</Text>
+              </View>
+            ) : null}
+          </View>
 
           <View style={{ gap: 4 }}>
             <Text style={styles.title} accessibilityRole="header">
-              {exam.exam_name ?? "Exam"}
+              {examDisplayName(exam.exam_name)}
             </Text>
             {subtitle ? (
               <View style={styles.inline}>
@@ -155,6 +161,7 @@ function ExamSheet(props) {
 export default ExamSheet;
 
 const styles = StyleSheet.create({
+  tags: { flexDirection: "row", alignItems: "center", gap: 8 },
   container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
   handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 12, gap: 14 },
