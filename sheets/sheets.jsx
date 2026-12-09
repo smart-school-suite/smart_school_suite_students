@@ -3,7 +3,9 @@ import AnnouncementSheet from "./sheetContent/AnnouncementSheet";
 import CourseSheet from "./sheetContent/CourseSheet";
 import ExamActionSheet from "./sheetContent/ExamActionSheet";
 import ExamSheet from './sheetContent/ExamSheet';
+import ResitSheet from "./sheetContent/ResitSheet";
 registerSheet('exam-action-sheet', ExamActionSheet)
 registerSheet('exam-sheet', ExamSheet);
 registerSheet('course-sheet',CourseSheet)
 registerSheet('announcement-sheet', AnnouncementSheet);
+registerSheet('resit-sheet', ResitSheet);
