@@ -20,26 +20,26 @@ const teachers = {
 };
 
 const courses = {
-  SWE201: { course_id: "c-swe201", course_code: "SWE201", course_title: "Data Structures & Algorithms", course_types: ["theory", "practical"] },
-  MAT203: { course_id: "c-mat203", course_code: "MAT203", course_title: "Discrete Mathematics", course_types: ["theory"] },
-  SWE205: { course_id: "c-swe205", course_code: "SWE205", course_title: "Object-Oriented Programming", course_types: ["practical"] },
-  SWE207: { course_id: "c-swe207", course_code: "SWE207", course_title: "Database Systems", course_types: ["theory", "practical"] },
-  ENG201: { course_id: "c-eng201", course_code: "ENG201", course_title: "Technical Writing", course_types: ["theory"] },
-  SWE209: { course_id: "c-swe209", course_code: "SWE209", course_title: "Computer Networks", course_types: ["theory"] },
-  SWE211: { course_id: "c-swe211", course_code: "SWE211", course_title: "Operating Systems", course_types: ["theory", "practical"] },
-  SWE213: { course_id: "c-swe213", course_code: "SWE213", course_title: "Software Engineering Project", course_types: ["practical"] },
-  GEN201: { course_id: "c-gen201", course_code: "GEN201", course_title: "Entrepreneurship", course_types: ["theory"] },
+  SWE201: { course_id: "c-swe201", course_code: "SWE201", course_title: "Data Structures & Algorithms", course_types: ["Theoritical", "Practical"] },
+  MAT203: { course_id: "c-mat203", course_code: "MAT203", course_title: "Discrete Mathematics", course_types: ["Theoritical"] },
+  SWE205: { course_id: "c-swe205", course_code: "SWE205", course_title: "Object-Oriented Programming", course_types: ["Practical"] },
+  SWE207: { course_id: "c-swe207", course_code: "SWE207", course_title: "Database Systems", course_types: ["Theoritical", "Practical"] },
+  ENG201: { course_id: "c-eng201", course_code: "ENG201", course_title: "Technical Writing", course_types: ["Theoritical"] },
+  SWE209: { course_id: "c-swe209", course_code: "SWE209", course_title: "Computer Networks", course_types: ["Theoritical"] },
+  SWE211: { course_id: "c-swe211", course_code: "SWE211", course_title: "Operating Systems", course_types: ["Theoritical", "Practical"] },
+  SWE213: { course_id: "c-swe213", course_code: "SWE213", course_title: "Software Engineering Project", course_types: ["Practical"] },
+  GEN201: { course_id: "c-gen201", course_code: "GEN201", course_title: "Entrepreneurship", course_types: ["Theoritical"] },
 };
 
 const halls = {
-  amphi250: { hall_id: "h-amphi250", hall_name: "Amphi 250", hall_types: ["lecture"], hall_location: "Main Block, Ground Floor" },
-  amphi300: { hall_id: "h-amphi300", hall_name: "Amphi 300", hall_types: ["lecture"], hall_location: "Main Block, First Floor" },
-  hall1: { hall_id: "h-hall1", hall_name: "Hall 1", hall_types: ["lecture"], hall_location: "Block B" },
-  hall3: { hall_id: "h-hall3", hall_name: "Hall 3", hall_types: ["lecture"], hall_location: "Block B" },
-  room104: { hall_id: "h-room104", hall_name: "Room 104", hall_types: ["lecture"], hall_location: "Block C, First Floor" },
-  labA1: { hall_id: "h-laba1", hall_name: "Lab A1", hall_types: ["laboratory"], hall_location: "ICT Centre" },
-  labB2: { hall_id: "h-labb2", hall_name: "Lab B2", hall_types: ["laboratory"], hall_location: "ICT Centre" },
-  innovation: { hall_id: "h-innov", hall_name: "Innovation Lab", hall_types: ["laboratory"], hall_location: "ICT Centre, Second Floor" },
+  amphi250: { hall_id: "h-amphi250", hall_name: "Amphi 250", hall_types: ["Lecture Hall"], hall_location: "Main Block, Ground Floor" },
+  amphi300: { hall_id: "h-amphi300", hall_name: "Amphi 300", hall_types: ["Lecture Hall"], hall_location: "Main Block, First Floor" },
+  hall1: { hall_id: "h-hall1", hall_name: "Hall 1", hall_types: ["Lecture Hall"], hall_location: "Block B" },
+  hall3: { hall_id: "h-hall3", hall_name: "Hall 3", hall_types: ["Lecture Hall"], hall_location: "Block B" },
+  room104: { hall_id: "h-room104", hall_name: "Room 104", hall_types: ["Lecture Hall"], hall_location: "Block C, First Floor" },
+  labA1: { hall_id: "h-laba1", hall_name: "Lab A1", hall_types: ["Practical Hall"], hall_location: "ICT Centre" },
+  labB2: { hall_id: "h-labb2", hall_name: "Lab B2", hall_types: ["Practical Hall"], hall_location: "ICT Centre" },
+  innovation: { hall_id: "h-innov", hall_name: "Innovation Lab", hall_types: ["Practical Hall"], hall_location: "ICT Centre, Second Floor" },
 };
 
 let slotId = 0;
