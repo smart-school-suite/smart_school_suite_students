@@ -2,20 +2,15 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Star } from "../../assets/icons/Star";
 import { UserLine } from "../../assets/icons/UserLine";
 import { colorPrimitives } from "../../constants/theme";
-import { formatDuration } from "../../utils/schedule";
 import Avatar from "../ui/Avatar";
 import { CourseCode, CourseTypePills, lecturerInitials } from "./courseParts";
 
 const c = colorPrimitives;
 
-/** One course: code, type, title, a short description, lecturer and load. */
+/** One course: code, type, title, a short description, lecturer and credits. */
 export default function CourseCard({ course, onPress }) {
   const lecturer = course.lecturers[0];
   const others = course.lecturers.length - 1;
-  const lectures = course.sessions.length;
-  const load = lectures
-    ? `${lectures} lecture${lectures === 1 ? "" : "s"} · ${formatDuration(course.weeklyMinutes)} a week`
-    : "Not on the timetable yet";
 
   return (
     <Pressable
@@ -59,11 +54,11 @@ export default function CourseCard({ course, onPress }) {
         )}
         <View style={styles.people}>
           <Text style={lecturer ? styles.lecturer : styles.lecturerPending} numberOfLines={1}>
-            {lecturer ? lecturer.name : "Lecturer not assigned yet"}
+            {lecturer ? lecturer.name : "Lecturer not assigned"}
             {others > 0 ? <Text style={styles.more}>{`  +${others}`}</Text> : null}
           </Text>
-          <Text style={styles.load} numberOfLines={1}>
-            {load}
+          <Text style={styles.role} numberOfLines={1}>
+            {lecturer ? "Course lecturer" : "To be announced"}
           </Text>
         </View>
         <View style={styles.credits}>
@@ -108,7 +103,7 @@ const styles = StyleSheet.create({
   lecturer: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorTextPrimary },
   lecturerPending: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   more: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  load: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
+  role: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
   credits: {
     flexDirection: "row",
     alignItems: "center",

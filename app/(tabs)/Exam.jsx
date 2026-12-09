@@ -1,310 +1,105 @@
-import React, { useState } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { ExamCard, ExamResultCard } from "../../components/card/Exam";
-import {
-  ExamListSkeleton,
-  ExamScreenTabSkeleton,
-} from "../../components/skeleton/ExamScreenSkeleton";
-import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
-import { useGetExamBySemester } from "../../hooks/api/exam/useGetExamBySemester";
-import { useGetSemesters } from "../../hooks/api/semester/useGetSemesters";
-import { EmptyState, QueryError } from "../../components/ui/QueryState";
-import { asArray } from "../../utils/safe";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
-function ExamScreen() {
-  const authUser = useSelector((state) => state.auth.user);
-  const { data: semesters, isLoading: isSemesterLoading } = useGetSemesters();
-  const [tab, setTab] = useState({
-    id: "all",
-    title: "all",
-    count: 0,
-  });
+import SectionHeader from "../../components/home/SectionHeader";
+import FilterTab from "../../components/ui/FilterTab";
+import { colorPrimitives } from "../../constants/theme";
+import { studentExamsResponse } from "../../mocks/exams";
+import { toExamGroups, toExamTabs } from "../../utils/examData";
+import { getAcademicLine } from "../../utils/student";
+
+const c = colorPrimitives;
+
+// Until the API is wired in, the mock stands in for its response.
+const MOCK_GROUPS = toExamGroups(studentExamsResponse);
+
+function ExamScreen({ groups = MOCK_GROUPS }) {
+  const user = useSelector((state) => state.auth.user);
+  const academicLine = getAcademicLine(user);
+  const tabs = useMemo(() => toExamTabs(groups), [groups]);
+  const [tab, setTab] = useState("all");
+  const visible = tab === "all" ? groups : groups.filter((g) => g.semesterId === tab);
+
   return (
-    <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          utilityStyles.gMd,
-          {
-            backgroundColor: "#fff",
-          },
-        ]}
-      >
-        <ScrollView>
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
-            <Text
-              style={[
-                utilityStyles.text4Xl,
-                utilityStyles.fontBold,
-                lightModeStyles.textLight,
-              ]}
-            >
-              Exams
-            </Text>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.title} accessibilityRole="header">
+            Exams
+          </Text>
+          {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
+        </View>
+
+        {groups.length ? (
+          <>
             <ScrollView
-              horizontal={true}
-              contentContainerStyle={{
-                columnGap: 12,
-              }}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabsScroller}
+              contentContainerStyle={styles.tabs}
+              accessibilityRole="tablist"
             >
-              {isSemesterLoading ? (
-                <ExamScreenTabSkeleton />
-              ) : (
-                <>
-                  <Pressable
-                    style={[
-                      styles.tabContainer,
-                      tab.id === "all"
-                        ? styles.tabContainerActive
-                        : styles.tabContainerInActive,
-                    ]}
-                    onPress={() => {
-                      setTab((prev) => ({
-                        ...prev,
-                        count: 0,
-                        id: "all",
-                        title: "All",
-                      }));
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.tabText,
-                        tab.id === "all"
-                          ? styles.tabTextActive
-                          : styles.tabTextInActive,
-                      ]}
-                    >
-                      All
-                    </Text>
-                  </Pressable>
-                  {asArray(semesters?.data).map((items) => (
-                    <Pressable
-                      style={[
-                        styles.tabContainer,
-                        tab.id === items.id
-                          ? styles.tabContainerActive
-                          : styles.tabContainerInActive,
-                      ]}
-                      key={items.id}
-                      onPress={() => {
-                        setTab((prev) => ({
-                          ...prev,
-                          count: items.count,
-                          id: items.id,
-                          title: items.name,
-                        }));
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.tabText,
-                          tab.id === items.id
-                            ? styles.tabTextActive
-                            : styles.tabTextInActive,
-                        ]}
-                      >
-                        {items.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </>
-              )}
+              {tabs.map((t) => (
+                <FilterTab key={t.id} label={t.label} count={t.count} selected={tab === t.id} onPress={() => setTab(t.id)} />
+              ))}
             </ScrollView>
-            {tab.id === "all" ? (
-              <AllExams studentId={authUser?.id} />
-            ) : (
-              <DynamicExams semesterId={tab.id} studentId={authUser?.id} />
-            )}
+
+            {visible.map((group) => (
+              <View key={group.semesterId} style={styles.group}>
+                <SectionHeader
+                  title={group.semester}
+                  caption={`${group.exams.length} ${group.exams.length === 1 ? "exam" : "exams"}`}
+                />
+                {group.exams.map((exam) => (
+                  <View key={exam.exam_id} style={styles.examBlock}>
+                    {exam.result_released ? (
+                      <ExamResultCard
+                        result_title={exam.result_message?.title}
+                        result_message={exam.result_message?.body}
+                        exam_id={exam.exam_id}
+                      />
+                    ) : null}
+                    <ExamCard {...exam} />
+                  </View>
+                ))}
+              </View>
+            ))}
+          </>
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>No exams yet</Text>
+            <Text style={styles.emptyText}>Exams for your specialty and level will appear here once they are scheduled.</Text>
           </View>
-        </ScrollView>
-      </SafeAreaView>
-    </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 export default ExamScreen;
 
-function AllExams({ studentId }) {
-  const {
-    data: allExams,
-    isLoading: isAllExamLoading,
-    isError,
-    error,
-    refetch,
-  } = useGetAllExams(studentId);
-  const semesters = asArray(allExams?.data);
-  return (
-    <>
-      {isAllExamLoading ? (
-        <ExamListSkeleton />
-      ) : isError ? (
-        <QueryError error={error} onRetry={refetch} />
-      ) : semesters.length === 0 ? (
-        <EmptyState message="No exams scheduled yet." />
-      ) : (
-        <>
-          {semesters.map((semester, semesterIndex) => {
-            return (
-              <View
-                style={[utilityStyles.flexCol, utilityStyles.gSm]}
-                key={semester?.semesterId ?? semesterIndex}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textLg,
-                    utilityStyles.fontSemiBold,
-                    lightModeStyles.textLight,
-                    utilityStyles.textCapitalize,
-                  ]}
-                >
-                  {semester?.semester}
-                </Text>
-                {asArray(semester?.exams).map((exam, examIndex) => (
-                  <React.Fragment key={exam?.exam_id ?? examIndex}>
-                    {Boolean(exam?.result_released) && (
-                  <ExamResultCard
-                    result_title={exam?.result_message?.title}
-                    result_message={exam?.result_message?.body}
-                    exam_id={exam?.exam_id}
-                  />
-                )}
-                    <ExamCard
-                      exam_name={exam?.exam_name}
-                      specialty_name={exam?.specialty_name}
-                      level_name={exam?.level_name}
-                      description={exam?.description}
-                      start_date={exam?.start_date}
-                      end_date={exam?.end_date}
-                      exam_id={exam?.exam_id}
-                    />
-                  </React.Fragment>
-                ))}
-              </View>
-            );
-          })}
-        </>
-      )}
-    </>
-  );
-}
-
-function DynamicExams({ studentId, semesterId }) {
-  const {
-    data: examData,
-    isLoading: isExamDataLoading,
-    isError,
-    error,
-    refetch,
-  } = useGetExamBySemester(studentId, semesterId);
-  const notFoundImage = require("../../assets/images/maskot/404.png");
-  const exams = asArray(examData?.data?.exams);
-  return (
-    <>
-      {isExamDataLoading ? (
-        <ExamListSkeleton />
-      ) : isError ? (
-        <QueryError error={error} onRetry={refetch} />
-      ) : exams.length > 0 ? (
-        <>
-          <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-            <Text
-              style={[
-                utilityStyles.textLg,
-                utilityStyles.fontSemiBold,
-                lightModeStyles.textLight,
-                utilityStyles.textCapitalize,
-              ]}
-            >
-              {examData?.data?.semester}
-            </Text>
-            {exams.map((exam, examIndex) => (
-              <React.Fragment key={exam?.exam_id ?? examIndex}>
-                {Boolean(exam?.result_released) && (
-                  <ExamResultCard
-                    result_title={exam?.result_message?.title}
-                    result_message={exam?.result_message?.body}
-                    exam_id={exam?.exam_id}
-                  />
-                )}
-                 <ExamCard
-                  exam_name={exam?.exam_name}
-                  specialty_name={exam?.specialty_name}
-                  level_name={exam?.level_name}
-                  description={exam?.description}
-                  start_date={exam?.start_date}
-                  end_date={exam?.end_date}
-                  exam_id={exam?.exam_id}
-                />
-              </React.Fragment>
-            ))}
-          </View>
-        </>
-      ) : (
-        <>
-          <View
-            style={[
-              utilityStyles.flexCol,
-              utilityStyles.justifyCenter,
-              utilityStyles.alignCenter,
-              { height: 500 },
-            ]}
-          >
-            <Image
-              source={notFoundImage}
-              style={{ width: 250, height: 250, resizeMode: "cover" }}
-            />
-          </View>
-        </>
-      )}
-    </>
-  );
-}
 const styles = StyleSheet.create({
-  tabContainer: {
-    ...utilityStyles.roundedCircle,
-    ...utilityStyles.flexCol,
-    ...utilityStyles.alignCenter,
-    ...utilityStyles.justifyCenter,
-    paddingHorizontal: 18,
-    minWidth: 55,
-    width: "auto",
-    maxWidth: 400,
-    height: 48,
+  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+  scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
+  header: { gap: 2 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextSecondary },
+  tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
+  tabs: { columnGap: 8, paddingHorizontal: 20 },
+  group: { gap: 12 },
+  examBlock: { gap: 8 },
+  empty: {
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: c.light.colorBorder,
+    backgroundColor: "#ffffff",
   },
-    tabText: {
-    ...utilityStyles.textMd,
-    ...utilityStyles.textCenter,
-    ...utilityStyles.fontRegular,
-    ...utilityStyles.textCapitalize
-  },
-  tabContainerActive: {
-    ...lightModeStyles.bgPrimary,
-  },
-  tabContainerInActive: {
-    ...utilityStyles.bgPrimary100,
-  },
-  tabTextActive: {
-    ...lightModeStyles.colorOnPrimary,
-  },
-  tabTextInActive: {
-    ...lightModeStyles.colorPrimary,
-  },
+  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
+  emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.light.colorTextMuted },
 });

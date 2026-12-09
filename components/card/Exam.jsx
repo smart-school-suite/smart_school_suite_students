@@ -9,9 +9,9 @@ import { Dash } from "../../assets/icons/Dash";
 import { Level } from "../../assets/icons/Level";
 import { Option } from "../../assets/icons/Option";
 import { colorPrimitives } from "../../constants/theme";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
+import { examDisplayName, examKind } from "../../utils/examData";
 import { formatDate, getTimeLeftToStart } from "../../utils/functions";
+import Pill from "../home/Pill";
 // Where the exam stands today, for the status pill.
 export function examStatus(startDate, endDate) {
   const toDate = (d) => {
@@ -35,10 +35,12 @@ export function examStatus(startDate, endDate) {
 
 export function ExamCard(props) {
   const status = examStatus(props.start_date, props.end_date);
+  const kind = examKind(props.exam_name);
+  const name = examDisplayName(props.exam_name);
   const subtitle = [props.specialty_name, props.level_name].filter(Boolean).join(" · ");
   const payload = {
     examId: props.exam_id,
-    examName: props.exam_name,
+    examName: name,
     specialtyName: props.specialty_name,
     levelName: props.level_name,
     description: props.description,
@@ -59,14 +61,15 @@ export function ExamCard(props) {
       style={({ pressed }) => [examStyles.card, pressed && { opacity: 0.92 }]}
     >
       <View style={examStyles.topRow}>
-        {status ? (
-          <View style={[examStyles.pill, { backgroundColor: status.backgroundColor }]}>
-            <ClockLine width={14} height={14} color={status.color} />
-            <Text style={[examStyles.pillText, { color: status.color }]}>{status.label}</Text>
-          </View>
-        ) : (
-          <View />
-        )}
+        <View style={examStyles.tags}>
+          <Pill label={kind.label} color={kind.color} backgroundColor={kind.backgroundColor} />
+          {status ? (
+            <View style={[examStyles.pill, { backgroundColor: status.backgroundColor }]}>
+              <ClockLine width={14} height={14} color={status.color} />
+              <Text style={[examStyles.pillText, { color: status.color }]}>{status.label}</Text>
+            </View>
+          ) : null}
+        </View>
         <Pressable
           hitSlop={10}
           accessibilityRole="button"
@@ -80,7 +83,7 @@ export function ExamCard(props) {
 
       <View style={{ gap: 4 }}>
         <Text style={examStyles.title} numberOfLines={2}>
-          {props.exam_name}
+          {name}
         </Text>
         {subtitle ? (
           <View style={examStyles.inline}>
@@ -114,7 +117,7 @@ export function ExamCard(props) {
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={`Open ${props.exam_name ?? "exam"}`}
+          accessibilityLabel={`Open ${name}`}
           style={examStyles.openBtn}
           onPress={open}
         >
@@ -136,6 +139,7 @@ const examStyles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
+  tags: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, flexWrap: "wrap" },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   pill: {
     flexDirection: "row",
@@ -185,89 +189,56 @@ const examStyles = StyleSheet.create({
   },
 });
 
+/** "Results are out" banner shown above an exam whose results were released. */
 export function ExamResultCard(props) {
   const router = useRouter();
+  const open = () => {
+    if (props?.exam_id) router.push(`/exam/exam-result/${encodeURIComponent(props.exam_id)}`);
+  };
   return (
-    <>
-      <View
-        style={[
-          utilityStyles.flexCol,
-          utilityStyles.pSm,
-          utilityStyles.roundedXl,
-          lightModeStyles.borderColor,
-          utilityStyles.gSm,
-          { borderWidth: 0.5 },
-        ]}
-      >
-        <View
-          style={[
-            utilityStyles.flexRow,
-            utilityStyles.alignCenter,
-            utilityStyles.gSm,
-          ]}
-        >
-          <View>
-            <Announcement
-              color={colorPrimitives.light.colorTextPrimary}
-              width={24}
-              height={24}
-            />
-          </View>
-          <Text
-            style={[
-              utilityStyles.textMd,
-              utilityStyles.fontSemiBold,
-              lightModeStyles.textLight,
-            ]}
-          >
-            {props.result_title}
-          </Text>
+    <View style={resultStyles.card}>
+      <View style={resultStyles.row}>
+        <View style={resultStyles.icon}>
+          <Announcement color={colorPrimitives.primary[700]} width={20} height={20} />
         </View>
-        <View>
-          <Text
-            style={[
-              utilityStyles.textMd,
-              utilityStyles.fontMedium,
-              lightModeStyles.textLight,
-              {
-                letterSpacing: 0.2,
-                lineHeight: 20,
-              },
-            ]}
-          >
-            {props.result_message}
-          </Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={resultStyles.title}>{examDisplayName(props.result_title ?? "Results are out")}</Text>
+          {props.result_message ? <Text style={resultStyles.body}>{props.result_message}</Text> : null}
         </View>
-        <TouchableOpacity
-          style={[
-            lightModeStyles.bgPrimary,
-            utilityStyles.w100,
-            utilityStyles.roundedCircle,
-            utilityStyles.flexCol,
-            utilityStyles.alignCenter,
-            utilityStyles.justifyCenter,
-            {
-              height: 50,
-              padding: 12,
-            },
-          ]}
-          onPress={() => {
-            if (props?.exam_id) {
-              router.push(`/exam/exam-result/${encodeURIComponent(props.exam_id)}`);
-            }
-          }}
-        >
-          <Text
-            style={[
-              utilityStyles.textSm,
-              utilityStyles.fontMedium,
-              lightModeStyles.colorOnPrimary,
-            ]}
-          >
-            View Results
-          </Text>
-        </TouchableOpacity>
       </View>
-    </>
+      <TouchableOpacity style={resultStyles.button} accessibilityRole="button" onPress={open}>
+        <Text style={resultStyles.buttonText}>View results</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
+
+const resultStyles = StyleSheet.create({
+  card: {
+    gap: 12,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: colorPrimitives.primary[50],
+    borderWidth: 1,
+    borderColor: colorPrimitives.primary[100],
+  },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffff",
+  },
+  title: { fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 22, color: colorPrimitives.light.colorTextPrimary },
+  body: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: colorPrimitives.light.colorTextSecondary },
+  button: {
+    height: 46,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colorPrimitives.light.colorPrimary,
+  },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: "#ffffff" },
+});

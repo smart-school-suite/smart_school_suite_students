@@ -1,5 +1,6 @@
 // Turns backend responses (see mocks/courses.js for their shapes) into what
 // the Courses screen shows. Every function tolerates missing or partial data.
+import { TAG_COLORS } from "./tagColors";
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -14,39 +15,24 @@ export const semesterLabel = (name) => {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Unassigned semester";
 };
 
-/** "#abc" / "#aabbcc" -> relative luminance (0 dark … 1 light), null if unreadable. */
-const luminance = (hex) => {
-  let h = String(hex ?? "").replace("#", "").trim();
-  if (h.length === 3) h = h.split("").map((x) => x + x).join("");
-  if (!/^[0-9a-f]{6}$/i.test(h)) return null;
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const v = parseInt(h.slice(i, i + 2), 16) / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
 // The seeded type names include a typo ("Theoritical"); show it spelled correctly.
 const TYPE_LABELS = { "theoritical.course": "Theoretical", "practical.course": "Practical" };
 
-/**
- * A course type from the API -> { id, label, color, backgroundColor }.
- * Uses the type's own two colours, with the darker one as the text so the
- * label stays readable whichever way round they were saved.
- */
+// Course types are plain information, so they use the soft tag colours.
+const TYPE_COLORS = { "theoritical.course": TAG_COLORS.indigo, "practical.course": TAG_COLORS.fuchsia };
+const OTHER_COLORS = [TAG_COLORS.violet, TAG_COLORS.slate];
+
+/** A course type from the API -> { id, label, description, color, backgroundColor }. */
 export function toCourseType(type) {
   if (!type) return null;
-  let color = type.text_color ?? type.color_text ?? null;
-  let backgroundColor = type.background_color ?? null;
-  const lc = luminance(color);
-  const lb = luminance(backgroundColor);
-  if (lc !== null && lb !== null && lc > lb) [color, backgroundColor] = [backgroundColor, color];
+  const key = type.key ?? type.name ?? "";
+  const hash = [...String(key)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  const colors = TYPE_COLORS[key] ?? OTHER_COLORS[hash % OTHER_COLORS.length];
   return {
-    id: type.id ?? type.key ?? type.name,
-    label: TYPE_LABELS[type.key] ?? type.name ?? "Course",
+    id: type.id ?? key,
+    label: TYPE_LABELS[key] ?? type.name ?? "Course",
     description: type.description ?? null,
-    color: color ?? "#036aa1",
-    backgroundColor: backgroundColor ?? "#e0f2fe",
+    ...colors,
   };
 }
 
@@ -71,9 +57,9 @@ const sessionsFor = (courseId, timetable) =>
 
 /**
  * Student courses (grouped by semester) + course details + semester timetable
- * -> [{ semesterId, semester, isCurrent, credits, courses: Course[] }].
+ * -> [{ semesterId, semester, credits, courses: Course[] }].
  *
- * A semester is "current" when the timetable has lectures for its courses.
+ * Lecturers come from the semester timetable, the only place the API has them.
  */
 export function toCourseGroups(groups, detailsById = {}, timetable = null) {
   return (Array.isArray(groups) ? groups : [])
@@ -104,14 +90,11 @@ export function toCourseGroups(groups, detailsById = {}, timetable = null) {
             level: spec?.level?.name ?? null,
             department: spec?.department?.department_name ?? null,
             lecturers,
-            sessions,
-            weeklyMinutes: sessions.reduce((sum, s) => sum + s.minutes, 0),
           };
         });
       return {
         semesterId: group?.semesterId ?? `semester-${gi}`,
         semester: semesterLabel(group?.semester),
-        isCurrent: courses.some((c) => c.sessions.length),
         credits: courses.reduce((sum, c) => sum + c.credit, 0),
         courses,
       };
@@ -133,18 +116,3 @@ export function toSemesterTabs(semesters, groups) {
     .map((g) => ({ id: g.semesterId, label: g.semester, count: g.courses.length }));
   return [{ id: "all", label: "All", count: total }, ...known, ...extra];
 }
-
-/** "monday" -> "Monday" */
-export const dayLabel = (day) => {
-  const d = String(day ?? "");
-  return d ? d.charAt(0).toUpperCase() + d.slice(1) : "";
-};
-
-/** "13:00" -> "1:00 PM" */
-export const clockLabel = (hhmm) => {
-  const mins = toMinutes(hhmm);
-  if (mins === null) return "";
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-};
