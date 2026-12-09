@@ -12,8 +12,11 @@ const toLocalDateString = (date) => {
 
 const MAX_DAYS = 120;
 
-function ScrollCalendar({ startDate, endDate, onSelect }) {
-  const [selectedDate, setSelectedDate] = useState(null);
+// Pass `value` to control the selected day from the parent (optional).
+function ScrollCalendar({ startDate, endDate, onSelect, value }) {
+  const [internalDate, setSelectedDate] = useState(null);
+  const selectedDate = value ?? internalDate;
+  const scrollRef = useRef(null);
   const [days, setDays] = useState([]);
   // Keeps the latest callback without re-running the effect on every render.
   const onSelectRef = useRef(onSelect);
@@ -77,6 +80,12 @@ function ScrollCalendar({ startDate, endDate, onSelect }) {
     onSelectRef.current?.(initial);
   }, [startDate, endDate]);
 
+  // Keep the selected day in view when it is changed from outside.
+  useEffect(() => {
+    const index = days.findIndex((d) => d.value === selectedDate);
+    if (index >= 0) scrollRef.current?.scrollTo({ x: Math.max(0, index - 2) * 53, animated: true });
+  }, [selectedDate, days]);
+
   const handleSelect = (value) => {
     setSelectedDate(value);
     onSelect?.(value);
@@ -84,6 +93,7 @@ function ScrollCalendar({ startDate, endDate, onSelect }) {
 
   return (
     <ScrollView
+      ref={scrollRef}
       horizontal
       contentContainerStyle={{ columnGap: 8, height: 55 }}
       showsHorizontalScrollIndicator={false}
@@ -99,6 +109,9 @@ function ScrollCalendar({ startDate, endDate, onSelect }) {
               isActive ? styles.tabContainerActive : styles.tabContainerInactive,
             ]}
             onPress={() => handleSelect(item.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={`${item.monthLabel} ${item.dayNumber}`}
           >
             <Text
               style={[

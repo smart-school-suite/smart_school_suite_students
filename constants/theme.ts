@@ -2,6 +2,9 @@ export const colorPrimitives = {
   light: {
     colorPrimary: '#0ea7e9',
     colorTextPrimary: '#075a85',
+    // Supporting text: metadata, descriptions, captions.
+    colorTextSecondary: '#4f6f85',
+    colorTextMuted: '#8197a6',
     colorSurface: '#fafafa',
     colorBackground: '#f9f9f9',
     colorBorder: '#e0e0e0',
