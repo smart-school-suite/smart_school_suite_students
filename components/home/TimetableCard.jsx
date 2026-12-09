@@ -90,7 +90,7 @@ export default function TimetableCard({ item, width, isToday = true }) {
           trackColor: c.primary[100],
         }}
         title={`Starts ${formatCountdown(item.msToStart)}`}
-        caption={`Head to ${item.hall}`}
+        caption={`Head to ${item.hall_name}`}
         color={c.primary[700]}
       />
     );
@@ -117,7 +117,7 @@ export default function TimetableCard({ item, width, isToday = true }) {
     <View
       style={[styles.card, v.card, { width }]}
       accessible
-      accessibilityLabel={`${item.course_title}, ${item.course_code}. ${pill.label}. ${timeRange} in ${item.hall} with ${item.lecturer}.`}
+      accessibilityLabel={`${item.course_title}, ${item.course_code}. ${pill.label}. ${timeRange} in ${item.hall_name} with ${item.teacher_name}.`}
     >
       <View style={styles.topRow}>
         <Pill {...pill} />
@@ -138,13 +138,13 @@ export default function TimetableCard({ item, width, isToday = true }) {
         <View style={[styles.inline, { flexShrink: 1 }]}>
           <UserLine width={15} height={15} color={v.text} />
           <Text style={[styles.meta, { color: v.text }]} numberOfLines={1}>
-            {item.lecturer}
+            {item.teacher_name}
           </Text>
         </View>
         <View style={[styles.inline, { flexShrink: 0, maxWidth: "45%" }]}>
           <Location width={15} height={15} color={v.text} />
           <Text style={[styles.meta, { color: v.text }]} numberOfLines={1}>
-            {item.hall}
+            {item.hall_name}
           </Text>
         </View>
       </View>

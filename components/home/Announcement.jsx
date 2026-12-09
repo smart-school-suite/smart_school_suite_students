@@ -1,38 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { colorPrimitives } from "../../constants/theme";
 import { useNow } from "../../hooks/useNow";
-import { announcementCategories, announcements as mockAnnouncements } from "../../mocks/home";
+import { announcementLabelsResponse, studentAnnouncementsResponse } from "../../mocks/home";
+import { toAnnouncements, toAnnouncementTabs } from "../../utils/homeData";
+import FilterTab from "../ui/FilterTab";
 import AnnouncementCard from "./AnnouncementCard";
 import { categoryStyle } from "./announcementStyles";
 import SectionHeader from "./SectionHeader";
 
 const c = colorPrimitives;
 
-/** Category tab: primary + white when selected, ghost otherwise. */
+/** Category tab with the category's icon (filled when selected). */
 function CategoryTab({ id, label, count, selected, onPress }) {
   const { Line, Filled } = categoryStyle(id);
   const Icon = selected ? Filled : Line;
-  const fg = selected ? "#ffffff" : c.light.colorTextSecondary;
   return (
-    <Pressable
+    <FilterTab
+      label={label}
+      count={count}
+      selected={selected}
       onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${label}, ${count}`}
-      style={({ pressed }) => [
-        styles.tab,
-        selected ? styles.tabSelected : styles.tabGhost,
-        pressed && !selected && styles.tabGhostPressed,
-      ]}
-    >
-      <Icon width={16} height={16} color={fg} />
-      <Text style={[styles.tabText, { color: fg }]}>{label}</Text>
-      <View style={[styles.count, selected ? styles.countSelected : styles.countGhost]}>
-        <Text style={[styles.countText, { color: selected ? "#ffffff" : c.light.colorTextSecondary }]}>{count}</Text>
-      </View>
-    </Pressable>
+      renderIcon={(color) => <Icon width={16} height={16} color={color} />}
+    />
   );
 }
 
@@ -40,7 +31,11 @@ function CategoryTab({ id, label, count, selected, onPress }) {
  * Announcements with category tabs ("All" selected by default). Tapping a
  * card opens a bottom sheet with all its details and marks it as read.
  */
-function Announcement({ items = mockAnnouncements, categories = announcementCategories }) {
+// Until the API is wired in, the mocks stand in for its responses.
+const MOCK_ITEMS = toAnnouncements(studentAnnouncementsResponse);
+const MOCK_TABS = toAnnouncementTabs(announcementLabelsResponse);
+
+function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
   const now = useNow(60000);
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = Math.min(Math.round(screenWidth * 0.82), 360);
@@ -50,17 +45,17 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
   const list = useMemo(
     () =>
       items
-        .map((a) => ({ ...a, read: a.read || readIds.has(a.id) }))
-        .sort((a, b) => new Date(b.posted_at) - new Date(a.posted_at)),
+        .map((a) => ({ ...a, seen: a.seen || readIds.has(a.id) }))
+        .sort((a, b) => new Date(b.published_at) - new Date(a.published_at)),
     [items, readIds],
   );
   const counts = useMemo(() => {
     const out = { all: list.length };
-    list.forEach((a) => (out[a.category] = (out[a.category] ?? 0) + 1));
+    list.forEach((a) => (out[a.label] = (out[a.label] ?? 0) + 1));
     return out;
   }, [list]);
-  const visible = category === "all" ? list : list.filter((a) => a.category === category);
-  const unread = list.filter((a) => !a.read).length;
+  const visible = category === "all" ? list : list.filter((a) => a.label === category);
+  const unread = list.filter((a) => !a.seen).length;
 
   // A new tab starts from its first card.
   const listRef = useRef(null);
@@ -71,7 +66,7 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
   // Opening an announcement shows all its details and marks it read.
   const open = (announcement) => {
     setReadIds((prev) => (prev.has(announcement.id) ? prev : new Set(prev).add(announcement.id)));
-    SheetManager.show("announcement-sheet", { payload: { ...announcement, read: true } });
+    SheetManager.show("announcement-sheet", { payload: { ...announcement, seen: true } });
   };
 
   return (
@@ -87,11 +82,11 @@ function Announcement({ items = mockAnnouncements, categories = announcementCate
         contentContainerStyle={styles.tabs}
         accessibilityRole="tablist"
       >
-        {categories.map((cat) => (
+        {tabs.map((cat) => (
           <CategoryTab
             key={cat.id}
             id={cat.id}
-            label={cat.label}
+            label={categoryStyle(cat.id).label}
             count={counts[cat.id] ?? 0}
             selected={category === cat.id}
             onPress={() => {
@@ -136,23 +131,6 @@ export default Announcement;
 const styles = StyleSheet.create({
   section: { gap: 12 },
   tabs: { columnGap: 8, paddingRight: 20 },
-  tab: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 40,
-    paddingLeft: 14,
-    paddingRight: 8,
-    borderRadius: 999,
-  },
-  tabSelected: { backgroundColor: c.light.colorPrimary, borderWidth: 1, borderColor: c.light.colorPrimary },
-  tabGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: c.light.colorBorder },
-  tabGhostPressed: { backgroundColor: c.primary[50] },
-  tabText: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },
-  count: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  countSelected: { backgroundColor: "rgba(255,255,255,0.25)" },
-  countGhost: { backgroundColor: "#e8eef2" },
-  countText: { fontFamily: "Poppins_600SemiBold", fontSize: 11 },
   empty: {
     alignItems: "center",
     gap: 4,

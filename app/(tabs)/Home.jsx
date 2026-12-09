@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Image,
   RefreshControl,
@@ -22,11 +22,16 @@ import SectionHeader from "../../components/home/SectionHeader";
 import { colorPrimitives } from "../../constants/theme";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
-import { upcomingExam, weeklyTimetable } from "../../mocks/home";
+import { semesterTimetableResponse, studentExamsResponse } from "../../mocks/home";
+import { pickUpcomingExam, toWeeklyTimetable } from "../../utils/homeData";
+
+// Until the API is wired in, the mocks stand in for its responses.
+const weeklyTimetable = toWeeklyTimetable(semesterTimetableResponse);
 function HomeScreen() {
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
   const { getAuthenticatedUser } = useAuth();
+  const upcomingExam = useMemo(() => pickUpcomingExam(studentExamsResponse), []);
   const [refreshing, setRefreshing] = useState(false);
   // Pull down to reload the student's details (name, avatar, tuition owed).
   const onRefresh = useCallback(async () => {
@@ -69,14 +74,17 @@ function HomeScreen() {
             <HomeHeader user={authUser} />
             <LiveTimetable timetable={weeklyTimetable} />
             <Announcement />
-            <View style={{ gap: 12 }}>
-              <SectionHeader
-                title="Upcoming exam"
-                actionLabel="See all"
-                onAction={() => router.push("/Exam")}
-              />
-              <ExamCard {...upcomingExam} onPress={() => router.push("/Exam")} />
-            </View>
+            {upcomingExam ? (
+              <View style={{ gap: 12 }}>
+                <SectionHeader
+                  title="Upcoming exam"
+                  actionLabel="See all"
+                  onAction={() => router.push("/Exam")}
+                />
+                {/* Tapping the card opens the exam details drawer. */}
+                <ExamCard {...upcomingExam} />
+              </View>
+            ) : null}
             <View
               style={[
                 utilityStyles.flexCol,

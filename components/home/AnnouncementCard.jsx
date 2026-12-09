@@ -1,19 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colorPrimitives } from "../../constants/theme";
 import { timeAgo } from "../../utils/schedule";
-import { authorInitials, categoryStyle } from "./announcementStyles";
+import { authorInitials, labelStyle } from "./announcementStyles";
 import Pill from "./Pill";
 
 const c = colorPrimitives.light;
 
 /**
- * One announcement. Tapping it calls `onPress` (Home opens the details sheet
+ * One announcement (from utils/homeData toAnnouncements). Tapping it calls `onPress` (Home opens the details sheet
  * and marks it read). Unread announcements carry a dot next to the time.
  */
 export default function AnnouncementCard({ announcement, width, now, onPress }) {
-  const cat = categoryStyle(announcement.category);
+  const cat = labelStyle(announcement.label, announcement.labelColor);
   const Icon = cat.Filled;
-  const unread = !announcement.read;
+  const unread = !announcement.seen;
 
   return (
     <Pressable
@@ -37,7 +37,7 @@ export default function AnnouncementCard({ announcement, width, now, onPress }) 
         />
         <View style={styles.timeWrap}>
           {unread ? <View style={styles.unreadDot} /> : null}
-          <Text style={[styles.time, unread && styles.timeUnread]}>{timeAgo(announcement.posted_at, now)}</Text>
+          <Text style={[styles.time, unread && styles.timeUnread]}>{timeAgo(announcement.published_at, now)}</Text>
         </View>
       </View>
 
@@ -45,18 +45,23 @@ export default function AnnouncementCard({ announcement, width, now, onPress }) 
         {announcement.title}
       </Text>
       <Text style={styles.body} numberOfLines={3}>
-        {announcement.body}
+        {announcement.content}
       </Text>
 
       <View style={styles.footer}>
-        <View style={styles.author}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{authorInitials(announcement.author)}</Text>
+        {/* Who it comes from: the announcement's category (e.g. Registry). */}
+        {announcement.category ? (
+          <View style={styles.author}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{authorInitials(announcement.category)}</Text>
+            </View>
+            <Text style={styles.authorName} numberOfLines={1}>
+              {announcement.category}
+            </Text>
           </View>
-          <Text style={styles.authorName} numberOfLines={1}>
-            {announcement.author}
-          </Text>
-        </View>
+        ) : (
+          <View />
+        )}
         <Text style={styles.more}>Read more</Text>
       </View>
     </Pressable>

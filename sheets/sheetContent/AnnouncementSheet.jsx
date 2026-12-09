@@ -2,11 +2,10 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
-import { UserLine } from "../../assets/icons/UserLine";
-import { authorInitials, categoryStyle } from "../../components/home/announcementStyles";
+import { authorInitials, labelStyle } from "../../components/home/announcementStyles";
 import Pill from "../../components/home/Pill";
 import { colorPrimitives } from "../../constants/theme";
-import { fromDateKey, timeAgo } from "../../utils/schedule";
+import { timeAgo } from "../../utils/schedule";
 
 const c = colorPrimitives;
 
@@ -18,8 +17,8 @@ const formatPosted = (value) => {
   return `${date}, ${time}`;
 };
 
-const formatDeadline = (value) => {
-  const d = fromDateKey(value) ?? (value ? new Date(value) : null);
+const formatDay = (value) => {
+  const d = value ? new Date(value) : null;
   if (!d || isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
@@ -40,10 +39,11 @@ function DetailRow({ icon, label, value }) {
 export default function AnnouncementSheet(props) {
   const insets = useSafeAreaInsets();
   const a = props?.payload ?? {};
-  const cat = categoryStyle(a.category);
+  const cat = labelStyle(a.label, a.labelColor);
   const Icon = cat.Filled;
-  const posted = formatPosted(a.posted_at);
-  const deadline = formatDeadline(a.deadline);
+  const posted = formatPosted(a.published_at);
+  const expires = formatDay(a.expires_at);
+  const tags = Array.isArray(a.tags) ? a.tags : [];
   const iconColor = c.primary[700];
 
   return (
@@ -62,7 +62,7 @@ export default function AnnouncementSheet(props) {
               backgroundColor={cat.backgroundColor}
               icon={<Icon width={14} height={14} color={cat.color} />}
             />
-            <Text style={styles.ago}>{timeAgo(a.posted_at, new Date())}</Text>
+            <Text style={styles.ago}>{timeAgo(a.published_at, new Date())}</Text>
           </View>
 
           <Text style={styles.title} accessibilityRole="header">
@@ -70,33 +70,40 @@ export default function AnnouncementSheet(props) {
           </Text>
 
           <View style={styles.author}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{authorInitials(a.author)}</Text>
-            </View>
+            {a.category ? (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{authorInitials(a.category)}</Text>
+              </View>
+            ) : null}
             <View style={{ flexShrink: 1 }}>
-              <Text style={styles.authorName}>{a.author}</Text>
-              {posted ? <Text style={styles.authorMeta}>Posted {posted}</Text> : null}
+              {a.category ? <Text style={styles.authorName}>{a.category}</Text> : null}
+              {posted ? <Text style={styles.authorMeta}>Published {posted}</Text> : null}
             </View>
           </View>
 
           <View style={styles.divider} />
 
           <Text style={styles.body} selectable>
-            {a.body}
+            {a.content}
           </Text>
 
-          {a.audience || deadline ? (
+          {tags.length ? (
+            <View style={styles.tags}>
+              {tags.map((t) => (
+                <View key={t} style={styles.tag}>
+                  <Text style={styles.tagText}>#{t}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {expires ? (
             <View style={styles.details}>
-              {a.audience ? (
-                <DetailRow icon={<UserLine width={18} height={18} color={iconColor} />} label="For" value={a.audience} />
-              ) : null}
-              {deadline ? (
-                <DetailRow
-                  icon={<CalendarLine width={18} height={18} color={iconColor} />}
-                  label="Deadline"
-                  value={deadline}
-                />
-              ) : null}
+              <DetailRow
+                icon={<CalendarLine width={18} height={18} color={iconColor} />}
+                label="Visible until"
+                value={expires}
+              />
             </View>
           ) : null}
         </View>
@@ -144,6 +151,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: c.light.colorBorder,
   },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tag: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: c.primary[50] },
+  tagText: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.primary[700] },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   detailIcon: {
     width: 36,

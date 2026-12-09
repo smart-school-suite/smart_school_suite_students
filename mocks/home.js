@@ -1,140 +1,230 @@
-// Realistic placeholder data for the Home screen, used until these sections
-// are wired to the API. Shapes mirror what the backend returns so swapping in
-// real data only means replacing the import.
+// Placeholder data for the Home screen, shaped exactly like the backend
+// responses (the `data` of each endpoint), so wiring the API in only means
+// replacing these constants with the fetched data. utils/homeData.js turns
+// them into what the screen shows.
 import { toDateKey } from "../utils/schedule";
 
-const course = (id, course_code, course_title, lecturer, hall, start_time, end_time) => ({
-  id,
-  course_code,
-  course_title,
-  lecturer,
-  hall,
-  start_time,
-  end_time,
-});
+// ── Timetable ──────────────────────────────────────────────────────────────
+// GET semester-timetable/version/{versionId}/slots
+// (SemesterTimetableVersionService::getTimetableSlotsVersionId)
 
-/** Weekly timetable for Software Engineering, Level 200 — keyed by weekday (0 = Sunday). */
-export const weeklyTimetable = {
-  1: [
-    course("mon-1", "SWE201", "Data Structures & Algorithms", "Dr. Ngono Marie", "Amphi 250", "07:30", "09:30"),
-    course("mon-2", "MAT203", "Discrete Mathematics", "Prof. Tchamba Paul", "Hall 3", "10:00", "12:00"),
-    course("mon-3", "SWE205", "Object-Oriented Programming", "Mr. Fon Emmanuel", "Lab B2", "13:00", "16:00"),
-  ],
-  2: [
-    course("tue-1", "SWE207", "Database Systems", "Dr. Abena Grace", "Amphi 300", "08:00", "10:00"),
-    course("tue-2", "ENG201", "Technical Writing", "Mrs. Eyong Sandrine", "Room 104", "10:30", "12:00"),
-    course("tue-3", "SWE209", "Computer Networks", "Dr. Mbarga Alain", "Hall 1", "14:00", "16:00"),
-  ],
-  3: [
-    course("wed-1", "SWE201", "Data Structures & Algorithms", "Dr. Ngono Marie", "Lab B2", "07:30", "09:30"),
-    course("wed-2", "SWE211", "Operating Systems", "Prof. Kamga Joseph", "Amphi 250", "10:00", "12:00"),
-    course("wed-3", "MAT203", "Discrete Mathematics", "Prof. Tchamba Paul", "Hall 3", "13:00", "15:00"),
-    course("wed-4", "SWE213", "Software Engineering Project", "Dr. Nkemelu Ruth", "Innovation Lab", "15:30", "17:30"),
-  ],
-  4: [
-    course("thu-1", "SWE207", "Database Systems", "Dr. Abena Grace", "Lab A1", "07:30", "10:30"),
-    course("thu-2", "SWE209", "Computer Networks", "Dr. Mbarga Alain", "Hall 1", "11:00", "13:00"),
-    course("thu-3", "GEN201", "Entrepreneurship", "Mr. Atangana Luc", "Amphi 300", "14:00", "16:00"),
-  ],
-  5: [
-    course("fri-1", "SWE211", "Operating Systems", "Prof. Kamga Joseph", "Lab B2", "08:00", "11:00"),
-    course("fri-2", "SWE205", "Object-Oriented Programming", "Mr. Fon Emmanuel", "Lab B2", "12:00", "14:00"),
-  ],
-  6: [course("sat-1", "SWE213", "Software Engineering Project", "Dr. Nkemelu Ruth", "Innovation Lab", "09:00", "12:00")],
+const teachers = {
+  ngono: { teacher_id: "t-ngono", teacher_name: "Dr. Ngono Marie" },
+  tchamba: { teacher_id: "t-tchamba", teacher_name: "Prof. Tchamba Paul" },
+  fon: { teacher_id: "t-fon", teacher_name: "Mr. Fon Emmanuel" },
+  abena: { teacher_id: "t-abena", teacher_name: "Dr. Abena Grace" },
+  eyong: { teacher_id: "t-eyong", teacher_name: "Mrs. Eyong Sandrine" },
+  mbarga: { teacher_id: "t-mbarga", teacher_name: "Dr. Mbarga Alain" },
+  kamga: { teacher_id: "t-kamga", teacher_name: "Prof. Kamga Joseph" },
+  nkemelu: { teacher_id: "t-nkemelu", teacher_name: "Dr. Nkemelu Ruth" },
+  atangana: { teacher_id: "t-atangana", teacher_name: "Mr. Atangana Luc" },
 };
 
+const courses = {
+  SWE201: { course_id: "c-swe201", course_code: "SWE201", course_title: "Data Structures & Algorithms", course_types: ["theory", "practical"] },
+  MAT203: { course_id: "c-mat203", course_code: "MAT203", course_title: "Discrete Mathematics", course_types: ["theory"] },
+  SWE205: { course_id: "c-swe205", course_code: "SWE205", course_title: "Object-Oriented Programming", course_types: ["practical"] },
+  SWE207: { course_id: "c-swe207", course_code: "SWE207", course_title: "Database Systems", course_types: ["theory", "practical"] },
+  ENG201: { course_id: "c-eng201", course_code: "ENG201", course_title: "Technical Writing", course_types: ["theory"] },
+  SWE209: { course_id: "c-swe209", course_code: "SWE209", course_title: "Computer Networks", course_types: ["theory"] },
+  SWE211: { course_id: "c-swe211", course_code: "SWE211", course_title: "Operating Systems", course_types: ["theory", "practical"] },
+  SWE213: { course_id: "c-swe213", course_code: "SWE213", course_title: "Software Engineering Project", course_types: ["practical"] },
+  GEN201: { course_id: "c-gen201", course_code: "GEN201", course_title: "Entrepreneurship", course_types: ["theory"] },
+};
+
+const halls = {
+  amphi250: { hall_id: "h-amphi250", hall_name: "Amphi 250", hall_types: ["lecture"], hall_location: "Main Block, Ground Floor" },
+  amphi300: { hall_id: "h-amphi300", hall_name: "Amphi 300", hall_types: ["lecture"], hall_location: "Main Block, First Floor" },
+  hall1: { hall_id: "h-hall1", hall_name: "Hall 1", hall_types: ["lecture"], hall_location: "Block B" },
+  hall3: { hall_id: "h-hall3", hall_name: "Hall 3", hall_types: ["lecture"], hall_location: "Block B" },
+  room104: { hall_id: "h-room104", hall_name: "Room 104", hall_types: ["lecture"], hall_location: "Block C, First Floor" },
+  labA1: { hall_id: "h-laba1", hall_name: "Lab A1", hall_types: ["laboratory"], hall_location: "ICT Centre" },
+  labB2: { hall_id: "h-labb2", hall_name: "Lab B2", hall_types: ["laboratory"], hall_location: "ICT Centre" },
+  innovation: { hall_id: "h-innov", hall_name: "Innovation Lab", hall_types: ["laboratory"], hall_location: "ICT Centre, Second Floor" },
+};
+
+let slotId = 0;
+const slot = (day, start_time, end_time, code, teacher, hall) => ({
+  id: `slot-${++slotId}`,
+  day,
+  start_time,
+  end_time,
+  break: false,
+  ...teachers[teacher],
+  teacher_avatar: null,
+  ...courses[code],
+  ...halls[hall],
+});
+const breakSlot = (day, start_time, end_time) => ({
+  id: `slot-${++slotId}`,
+  day,
+  start_time,
+  end_time,
+  break: true,
+  teacher_id: null,
+  teacher_name: null,
+  teacher_avatar: null,
+  course_id: null,
+  course_title: null,
+  course_code: null,
+  course_types: [],
+  hall_id: null,
+  hall_name: null,
+  hall_types: [],
+  hall_location: null,
+});
+
+export const semesterTimetableResponse = {
+  version: { id: "ver-1", version_number: 3, label: "Version 3", scheduler_status: "completed" },
+  timetable: [
+    {
+      day: "monday",
+      slots: [
+        slot("monday", "07:30", "09:30", "SWE201", "ngono", "amphi250"),
+        slot("monday", "10:00", "12:00", "MAT203", "tchamba", "hall3"),
+        breakSlot("monday", "12:00", "13:00"),
+        slot("monday", "13:00", "16:00", "SWE205", "fon", "labB2"),
+      ],
+    },
+    {
+      day: "tuesday",
+      slots: [
+        slot("tuesday", "08:00", "10:00", "SWE207", "abena", "amphi300"),
+        slot("tuesday", "10:30", "12:00", "ENG201", "eyong", "room104"),
+        breakSlot("tuesday", "12:00", "13:00"),
+        slot("tuesday", "14:00", "16:00", "SWE209", "mbarga", "hall1"),
+      ],
+    },
+    {
+      day: "wednesday",
+      slots: [
+        slot("wednesday", "07:30", "09:30", "SWE201", "ngono", "labB2"),
+        slot("wednesday", "10:00", "12:00", "SWE211", "kamga", "amphi250"),
+        breakSlot("wednesday", "12:00", "13:00"),
+        slot("wednesday", "13:00", "15:00", "MAT203", "tchamba", "hall3"),
+        slot("wednesday", "15:30", "17:30", "SWE213", "nkemelu", "innovation"),
+      ],
+    },
+    {
+      day: "thursday",
+      slots: [
+        slot("thursday", "07:30", "10:30", "SWE207", "abena", "labA1"),
+        slot("thursday", "11:00", "13:00", "SWE209", "mbarga", "hall1"),
+        slot("thursday", "14:00", "16:00", "GEN201", "atangana", "amphi300"),
+      ],
+    },
+    {
+      day: "friday",
+      slots: [
+        slot("friday", "08:00", "11:00", "SWE211", "kamga", "labB2"),
+        slot("friday", "12:00", "14:00", "SWE205", "fon", "labB2"),
+      ],
+    },
+    {
+      day: "saturday",
+      slots: [slot("saturday", "09:00", "12:00", "SWE213", "nkemelu", "innovation")],
+    },
+  ],
+};
+
+// ── Announcements ──────────────────────────────────────────────────────────
+// GET announcement-label/  (labels table, as seeded by AnnouncementSeeder)
+export const announcementLabelsResponse = [
+  { id: "lbl-all", name: "all", icon: "mage:dashboard-fill", color: { color_light: "#e0f2fe", color_thick: "#0ea7e9" }, status: true },
+  { id: "lbl-urgent", name: "urgent", icon: "fluent:alert-urgent-24-filled", color: { color_light: "#fbe6e5", color_thick: "#d9534f" }, status: true },
+  { id: "lbl-important", name: "important", icon: "fluent:important-20-filled", color: { color_light: "#fcf1d8", color_thick: "#e6751a" }, status: true },
+  { id: "lbl-info", name: "info", icon: "material-symbols:info-rounded", color: { color_light: "#dfe5ff", color_thick: "#4345ff" }, status: true },
+];
+
+const label = (name) => announcementLabelsResponse.find((l) => l.name === name);
+const categories = {
+  registry: { id: "cat-registry", name: "Registry", description: null, status: "active" },
+  academics: { id: "cat-academics", name: "Academics", description: null, status: "active" },
+  library: { id: "cat-library", name: "Library", description: null, status: "active" },
+  facilities: { id: "cat-facilities", name: "Facilities", description: null, status: "active" },
+  careers: { id: "cat-careers", name: "Career Services", description: null, status: "active" },
+};
+const tag = (name) => ({ id: `tag-${name.toLowerCase().replace(/\W+/g, "-")}`, name, status: true });
+
 const hoursAgo = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+const inDays = (from, d) => new Date(new Date(from).getTime() + d * 86400 * 1000).toISOString();
+
+// One row per announcement the student received: the recipient record
+// (seen_at) with its announcement, category and label loaded.
+const received = (n, labelName, category, title, content, tags, publishedHoursAgo, seen) => {
+  const published_at = hoursAgo(publishedHoursAgo);
+  return {
+    id: `rcp-${n}`,
+    announcement_id: `ann-${n}`,
+    seen_at: seen ? hoursAgo(publishedHoursAgo - 0.5) : null,
+    announcement: {
+      id: `ann-${n}`,
+      title,
+      content,
+      status: "active",
+      published_at,
+      expires_at: inDays(published_at, 7), // the backend sets publish + 7 days
+      category_id: categories[category].id,
+      label_id: label(labelName).id,
+      tags: tags.map(tag),
+      audience: { school_wide: true },
+      announcement_category: categories[category],
+      announcement_label: label(labelName),
+    },
+  };
+};
+
+export const studentAnnouncementsResponse = [
+  received(1, "urgent", "registry", "Second semester registration closes this Friday",
+    "Complete your course registration and pay the outstanding tuition balance before Friday at 5:00 PM. Late registrations will attract a 10,000 FCFA penalty and may not be accepted.",
+    ["Registration", "Fees"], 1.5, false),
+  received(2, "important", "academics", "Venue change: Discrete Mathematics moves to Hall 3",
+    "Starting this week, all Discrete Mathematics (MAT203) lectures will hold in Hall 3 instead of Amphi 300 because of ongoing renovation works.",
+    ["Timetable"], 5, false),
+  received(3, "info", "library", "Library opens until 10 PM during exam period",
+    "To support revision, the central library will extend its opening hours to 10:00 PM from Monday to Saturday until the end of the first semester exams.",
+    ["Library", "Exams"], 26, true),
+  received(4, "urgent", "facilities", "Water supply interruption on Thursday morning",
+    "Maintenance on the main pipeline will interrupt water supply across campus on Thursday between 8:00 AM and 12:00 PM. Hostels will be supplied by tanker.",
+    ["Campus"], 30, true),
+  received(5, "important", "academics", "CA marks for Database Systems are now available",
+    "Continuous assessment marks for SWE207 have been published. Review them in the Exams tab and report any discrepancy to your lecturer within 72 hours.",
+    ["Results", "SWE207"], 50, true),
+  received(6, "info", "careers", "Career fair with MTN, Orange and Andela",
+    "Meet recruiters and learn about internship opportunities at the annual career fair in the Main Auditorium. Bring a printed CV and your student ID card.",
+    ["Careers", "Internships"], 76, true),
+];
+
+// ── Exams ──────────────────────────────────────────────────────────────────
+// GET exams/student/{studentId}/exams-all  (ExamService::getAllExamsByStudentId)
 const daysFromToday = (d) => {
   const date = new Date();
   date.setDate(date.getDate() + d);
   return toDateKey(date);
 };
 
-/** Announcement categories, in tab order. `all` is the default tab. */
-export const announcementCategories = [
-  { id: "all", label: "All" },
-  { id: "urgent", label: "Urgent" },
-  { id: "important", label: "Important" },
-  { id: "info", label: "General" },
-];
-
-export const announcements = [
+export const studentExamsResponse = [
   {
-    id: "an-1",
-    category: "urgent",
-    title: "Second semester registration closes this Friday",
-    body: "Complete your course registration and pay the outstanding tuition balance before Friday at 5:00 PM. Late registrations will attract a 10,000 FCFA penalty and may not be accepted.",
-    author: "Registrar's Office",
-    posted_at: hoursAgo(1.5),
-    audience: "All Level 200 students",
-    deadline: daysFromToday(2),
-    read: false,
-  },
-  {
-    id: "an-2",
-    category: "important",
-    title: "Venue change: Discrete Mathematics moves to Hall 3",
-    body: "Starting this week, all Discrete Mathematics (MAT203) lectures will hold in Hall 3 instead of Amphi 300 because of ongoing renovation works.",
-    author: "Department of Software Engineering",
-    posted_at: hoursAgo(5),
-    audience: "Software Engineering · Level 200",
-    deadline: null,
-    read: false,
-  },
-  {
-    id: "an-3",
-    category: "info",
-    title: "Library opens until 10 PM during exam period",
-    body: "To support revision, the central library will extend its opening hours to 10:00 PM from Monday to Saturday until the end of the first semester exams.",
-    author: "University Library",
-    posted_at: hoursAgo(26),
-    audience: "All students",
-    deadline: null,
-    read: true,
-  },
-  {
-    id: "an-4",
-    category: "urgent",
-    title: "Water supply interruption on Thursday morning",
-    body: "Maintenance on the main pipeline will interrupt water supply across campus on Thursday between 8:00 AM and 12:00 PM. Hostels will be supplied by tanker.",
-    author: "Facilities Management",
-    posted_at: hoursAgo(30),
-    audience: "All students and hostel residents",
-    deadline: daysFromToday(1),
-    read: true,
-  },
-  {
-    id: "an-5",
-    category: "important",
-    title: "CA marks for Database Systems are now available",
-    body: "Continuous assessment marks for SWE207 have been published. Review them in the Exams tab and report any discrepancy to your lecturer within 72 hours.",
-    author: "Dr. Abena Grace",
-    posted_at: hoursAgo(50),
-    audience: "SWE207 · Database Systems students",
-    deadline: daysFromToday(3),
-    read: true,
-  },
-  {
-    id: "an-6",
-    category: "info",
-    title: "Career fair with MTN, Orange and Andela",
-    body: "Meet recruiters and learn about internship opportunities at the annual career fair in the Main Auditorium. Bring a printed CV and your student ID card.",
-    author: "Career Services",
-    posted_at: hoursAgo(76),
-    audience: "Level 200 and above",
-    deadline: daysFromToday(9),
-    read: true,
+    semester: "First Semester",
+    semesterId: "sem-1",
+    exams: [
+      {
+        exam_name: "First Semester Examination",
+        exam_id: "exam-mock-1",
+        level_id: "lvl-200",
+        level_name: "Level 200",
+        specialty_id: "spec-swe",
+        specialty_name: "Software Engineering",
+        description:
+          "Written exams for all first semester courses. Bring your student ID card and exam pass; candidates arriving 30 minutes late will not be admitted.",
+        exam_type_id: "type-exam",
+        student_batch_id: "batch-2025",
+        timetable_created: true,
+        result_released: false,
+        start_date: daysFromToday(6),
+        end_date: daysFromToday(17),
+        result_message: null,
+      },
+    ],
   },
 ];
-
-/** The next exam, in the same shape as the exams API. */
-export const upcomingExam = {
-  exam_id: "exam-mock-1",
-  exam_name: "First Semester Examination",
-  specialty_name: "Software Engineering",
-  level_name: "Level 200",
-  description:
-    "Written exams for all first semester courses. Bring your student ID card and exam pass; candidates arriving 30 minutes late will not be admitted.",
-  start_date: daysFromToday(6),
-  end_date: daysFromToday(17),
-};
