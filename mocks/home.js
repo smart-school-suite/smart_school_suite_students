@@ -66,6 +66,8 @@ export const announcements = [
     body: "Complete your course registration and pay the outstanding tuition balance before Friday at 5:00 PM. Late registrations will attract a 10,000 FCFA penalty and may not be accepted.",
     author: "Registrar's Office",
     posted_at: hoursAgo(1.5),
+    audience: "All Level 200 students",
+    deadline: daysFromToday(2),
     read: false,
   },
   {
@@ -75,6 +77,8 @@ export const announcements = [
     body: "Starting this week, all Discrete Mathematics (MAT203) lectures will hold in Hall 3 instead of Amphi 300 because of ongoing renovation works.",
     author: "Department of Software Engineering",
     posted_at: hoursAgo(5),
+    audience: "Software Engineering · Level 200",
+    deadline: null,
     read: false,
   },
   {
@@ -84,6 +88,8 @@ export const announcements = [
     body: "To support revision, the central library will extend its opening hours to 10:00 PM from Monday to Saturday until the end of the first semester exams.",
     author: "University Library",
     posted_at: hoursAgo(26),
+    audience: "All students",
+    deadline: null,
     read: true,
   },
   {
@@ -93,6 +99,8 @@ export const announcements = [
     body: "Maintenance on the main pipeline will interrupt water supply across campus on Thursday between 8:00 AM and 12:00 PM. Hostels will be supplied by tanker.",
     author: "Facilities Management",
     posted_at: hoursAgo(30),
+    audience: "All students and hostel residents",
+    deadline: daysFromToday(1),
     read: true,
   },
   {
@@ -102,6 +110,8 @@ export const announcements = [
     body: "Continuous assessment marks for SWE207 have been published. Review them in the Exams tab and report any discrepancy to your lecturer within 72 hours.",
     author: "Dr. Abena Grace",
     posted_at: hoursAgo(50),
+    audience: "SWE207 · Database Systems students",
+    deadline: daysFromToday(3),
     read: true,
   },
   {
@@ -111,6 +121,8 @@ export const announcements = [
     body: "Meet recruiters and learn about internship opportunities at the annual career fair in the Main Auditorium. Bring a printed CV and your student ID card.",
     author: "Career Services",
     posted_at: hoursAgo(76),
+    audience: "Level 200 and above",
+    deadline: daysFromToday(9),
     read: true,
   },
 ];

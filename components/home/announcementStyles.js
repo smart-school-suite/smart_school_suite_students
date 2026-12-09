@@ -22,3 +22,13 @@ export const CATEGORY_STYLES = {
 };
 
 export const categoryStyle = (id) => CATEGORY_STYLES[id] ?? CATEGORY_STYLES.info;
+
+/** "Dr. Abena Grace" -> "AG", "Registrar's Office" -> "RO" */
+export const authorInitials = (name = "") =>
+  String(name)
+    .replace(/^(Dr|Prof|Mr|Mrs|Ms)\.?\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");

@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   button: { position: 'relative' },
   indicator: {
     position: 'absolute',
-    bottom: -3,
+    bottom: 6,
     alignSelf: 'center',
     width: 44,
     height: 4,
