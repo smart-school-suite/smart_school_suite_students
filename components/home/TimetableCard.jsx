@@ -76,7 +76,7 @@ export default function TimetableCard({ item, width, isToday = true }) {
           trackColor: red[100],
         }}
         title={`Ends ${formatCountdown(item.msToEnd)}`}
-        caption={`${Math.round(item.progress * 100)}% of the class done`}
+        caption={`${Math.round(item.progress * 100)}% of the lecture done`}
         color={red[700]}
       />
     );
