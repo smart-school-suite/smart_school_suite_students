@@ -1,39 +1,51 @@
-import { Image, Pressable, Text, View } from "react-native";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
-import { getApiErrorMessage } from "../../utils/safe";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { colorPrimitives } from "../../constants/theme";
+import { describeApiError } from "../../utils/safe";
 
-const notFoundImage = require("../../assets/images/maskot/404.png");
+const c = colorPrimitives.light;
 
-// Shown when a request fails, with a way to try again.
-export function QueryError({ error, onRetry, message }) {
-  const text = message ?? getApiErrorMessage(error, "We could not load this information.");
+// The mascot, a little book, in the pose that fits the moment.
+const MASCOT = {
+  error: require("../../assets/images/maskot/error.png"),
+  notFound: require("../../assets/images/maskot/404.png"),
+  sad: require("../../assets/images/maskot/sad.png"),
+  happy: require("../../assets/images/maskot/happy.png"),
+};
+
+// Which pose each kind of failure gets.
+const MASCOT_FOR_ERROR = { offline: "sad", notFound: "notFound", server: "error" };
+
+function Mascot({ pose }) {
   return (
-    <View
-      style={[
-        utilityStyles.flexCol,
-        utilityStyles.alignCenter,
-        utilityStyles.justifyCenter,
-        utilityStyles.gMd,
-        { paddingVertical: 40, paddingHorizontal: 12 },
-      ]}
-    >
-      <Text style={[utilityStyles.fontMedium, lightModeStyles.textLight, utilityStyles.textCenter]}>
-        {text}
-      </Text>
+    <Image
+      source={MASCOT[pose] ?? MASCOT.sad}
+      style={styles.mascot}
+      accessibilityIgnoresInvertColors
+      accessible={false}
+    />
+  );
+}
+
+// Shown when a request fails: the mascot, what went wrong and a way to try again.
+export function QueryError({ error, onRetry, title, message }) {
+  const described = describeApiError(error);
+  const heading = title ?? described.title;
+  const body = message ?? described.message;
+
+  return (
+    <View style={styles.container} accessibilityRole="alert">
+      <Mascot pose={MASCOT_FOR_ERROR[described.kind]} />
+      <View style={styles.copy}>
+        <Text style={styles.title}>{heading}</Text>
+        {body && body !== heading ? <Text style={styles.message}>{body}</Text> : null}
+      </View>
       {typeof onRetry === "function" ? (
         <Pressable
           onPress={() => onRetry()}
           accessibilityRole="button"
-          style={[
-            lightModeStyles.bgPrimary,
-            utilityStyles.roundedCircle,
-            { paddingHorizontal: 24, paddingVertical: 12 },
-          ]}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
-          <Text style={[lightModeStyles.colorOnPrimary, utilityStyles.fontSemiBold, utilityStyles.textSm]}>
-            Try Again
-          </Text>
+          <Text style={styles.buttonText}>Try Again</Text>
         </Pressable>
       ) : null}
     </View>
@@ -41,21 +53,49 @@ export function QueryError({ error, onRetry, message }) {
 }
 
 // Shown when a request succeeded but returned nothing.
-export function EmptyState({ message = "Nothing to show yet." }) {
+export function EmptyState({ title, message = "Nothing to show yet.", mascot = "sad" }) {
   return (
-    <View
-      style={[
-        utilityStyles.flexCol,
-        utilityStyles.alignCenter,
-        utilityStyles.justifyCenter,
-        utilityStyles.gSm,
-        { paddingVertical: 24 },
-      ]}
-    >
-      <Image source={notFoundImage} style={{ width: 200, height: 200, resizeMode: "contain" }} />
-      <Text style={[utilityStyles.fontMedium, lightModeStyles.textLight, utilityStyles.textCenter]}>
-        {message}
-      </Text>
+    <View style={styles.container}>
+      <Mascot pose={mascot} />
+      <View style={styles.copy}>
+        {title ? <Text style={styles.title}>{title}</Text> : null}
+        <Text style={title ? styles.message : styles.title}>{message}</Text>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+  },
+  // The artwork is 2:3.
+  mascot: { width: 132, height: 198, resizeMode: "contain" },
+  copy: { alignItems: "center", gap: 4, maxWidth: 320 },
+  title: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 17,
+    lineHeight: 24,
+    textAlign: "center",
+    color: c.colorTextPrimary,
+  },
+  message: {
+    fontFamily: "Poppins_400Regular",
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: "center",
+    color: c.colorTextMuted,
+  },
+  button: {
+    backgroundColor: c.colorPrimary,
+    borderRadius: 999,
+    paddingHorizontal: 28,
+    paddingVertical: 12,
+  },
+  buttonPressed: { opacity: 0.85 },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.colorOnPrimary },
+});
