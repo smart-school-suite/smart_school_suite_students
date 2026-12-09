@@ -66,3 +66,22 @@ export const colorPrimitives = {
     colorBorder: '#2c2c2c',
   },
 } 
+// Colors used by the Expo template helpers (useThemeColor, ThemedText, ThemedView).
+export const Colors = {
+  light: {
+    text: colorPrimitives.light.colorTextPrimary,
+    background: colorPrimitives.light.colorBackground,
+    tint: colorPrimitives.light.colorPrimary,
+    icon: colorPrimitives.light.tabBarInactiveColor,
+    tabIconDefault: colorPrimitives.light.tabBarInactiveColor,
+    tabIconSelected: colorPrimitives.light.tabBarActiveColor,
+  },
+  dark: {
+    text: colorPrimitives.dark.colorTextPrimary,
+    background: colorPrimitives.dark.colorBackground,
+    tint: colorPrimitives.dark.colorPrimary,
+    icon: "#9BA1A6",
+    tabIconDefault: "#9BA1A6",
+    tabIconSelected: colorPrimitives.dark.colorPrimary,
+  },
+};

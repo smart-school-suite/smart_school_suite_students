@@ -15,28 +15,49 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import { SheetProvider } from 'react-native-actions-sheet';
+import { SheetProvider } from "react-native-actions-sheet";
 import "react-native-reanimated";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import AppContent from "../app/appContent";
+import ErrorFallback from "../components/ErrorFallback";
 import { AuthProvider } from "../context/authContext";
-import '../sheets/sheets';
+import "../sheets/sheets";
 import { persistor, store } from "../store/reduxStore";
+
 export const unstable_settings = {
   anchor: "(tabs)",
 };
-SplashScreen.preventAutoHideAsync();
-export default function RootLayout() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 1000 * 60 * 5,
-        refetchOnWindowFocus: true,
+
+// Any render error below this layout shows a recoverable screen instead of
+// closing the app.
+export function ErrorBoundary(props) {
+  return <ErrorFallback {...props} />;
+}
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Created once: building it inside the component dropped the whole cache on
+// every re-render of the root layout.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5,
+      refetchOnWindowFocus: true,
+      // Do not retry requests the server rejected (401, 403, 404, 422...).
+      retry: (failureCount, error) => {
+        const status = error?.response?.status;
+        if (status && status >= 400 && status < 500) return false;
+        return failureCount < 2;
       },
-      mutations: {},
     },
-  });
+    mutations: {
+      retry: false,
+    },
+  },
+});
+
+export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [loaded, error] = useFonts({
     Poppins_300Light,
@@ -48,7 +69,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (loaded || error) {
-      SplashScreen.hideAsync();
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [loaded, error]);
 
@@ -56,20 +77,20 @@ export default function RootLayout() {
     return null;
   }
   return (
-    <SheetProvider>
-      <Provider store={store}>
+    <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
-        <AuthProvider>
-          <QueryClientProvider client={queryClient}>
-            <ThemeProvider
-              value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-            >
-            <AppContent />
-            </ThemeProvider>
-          </QueryClientProvider>
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <SheetProvider>
+              <ThemeProvider
+                value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+              >
+                <AppContent />
+              </ThemeProvider>
+            </SheetProvider>
+          </AuthProvider>
+        </QueryClientProvider>
       </PersistGate>
     </Provider>
-    </SheetProvider>
   );
 }

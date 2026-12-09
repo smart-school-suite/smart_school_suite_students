@@ -2,8 +2,7 @@ export const formatDateAndCalculateAge = (dateString) => {
     const birthday = new Date(dateString);
 
     if (isNaN(birthday.getTime())) {
-        console.error("Invalid date format provided:", dateString);
-        return "Error: Invalid date format. Please use YYYY-MM-DD.";
+        return "-";
     }
 
     const dateOptions = {
@@ -30,13 +29,16 @@ export const formatDateAndCalculateAge = (dateString) => {
 
 export function formatDate(dateString, showWeekday = false) {
   if (!dateString || typeof dateString !== 'string') {
-    return 'Invalid Date';
+    return '-';
   }
 
-  const date = new Date(`${dateString}T00:00:00Z`);
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString);
+  const date = isDateOnly
+    ? new Date(`${dateString}T00:00:00Z`)
+    : new Date(dateString);
 
   if (isNaN(date.getTime())) {
-    return 'Invalid Date';
+    return '-';
   }
 
   let formatterOptions = {
@@ -47,6 +49,11 @@ export function formatDate(dateString, showWeekday = false) {
 
   if (showWeekday) {
     formatterOptions.weekday = 'short';
+  }
+  // A plain date is stored at UTC midnight: format it in UTC so it does not
+  // shift to the previous day west of Greenwich.
+  if (isDateOnly) {
+    formatterOptions.timeZone = 'UTC';
   }
 
   const formatter = new Intl.DateTimeFormat('en-GB', formatterOptions);
@@ -74,10 +81,21 @@ export const getTimeLeftToStart = (startDate) => {
   return "Starting now";
 };
 
+// Accepts "HH:MM" or "HH:MM:SS".
+const toTimeWithSeconds = (time) => {
+  if (typeof time !== "string") return null;
+  const parts = time.trim().split(":");
+  if (parts.length < 2) return null;
+  const [h, m, sec = "00"] = parts;
+  return `${h.padStart(2, "0")}:${m.padStart(2, "0")}:${sec.padStart(2, "0")}`;
+};
+
 export const getEventStatus = (date, start_time, end_time) => {
   const now = new Date();
-  const startDateTime = new Date(`${date}T${start_time}:00`);
-  const endDateTime = new Date(`${date}T${end_time}:00`);
+  const start = toTimeWithSeconds(start_time);
+  const end = toTimeWithSeconds(end_time);
+  const startDateTime = new Date(date && start ? `${date}T${start}` : NaN);
+  const endDateTime = new Date(date && end ? `${date}T${end}` : NaN);
   const nowMs = now.getTime();
   const startMs = startDateTime.getTime();
   const endMs = endDateTime.getTime();
@@ -86,6 +104,10 @@ export const getEventStatus = (date, start_time, end_time) => {
     inProgress: false,
     completed: false,
   };
+  if (isNaN(startMs) || isNaN(endMs)) {
+    status.upcoming = true;
+    return status;
+  }
   if (nowMs > endMs) {
     status.completed = true;
   }

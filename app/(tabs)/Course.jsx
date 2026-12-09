@@ -21,6 +21,8 @@ import { colorPrimitives } from "../../constants/theme";
 import { useGetAllCourses } from "../../hooks/api/course/useGetAllCourses";
 import { useGetCoursesBySemester } from "../../hooks/api/course/useGetCoursesBySemester";
 import { useGetSemesters } from "../../hooks/api/semester/useGetSemesters";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
+import { asArray } from "../../utils/safe";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 function CourseScreen() {
@@ -73,7 +75,7 @@ function CourseScreen() {
                   <Pressable
                     style={[
                       styles.tabContainer,
-                      tab.id == "all"
+                      tab.id === "all"
                         ? styles.tabContainerActive
                         : styles.tabContainerInActive,
                     ]}
@@ -89,7 +91,7 @@ function CourseScreen() {
                     <Text
                       style={[
                         styles.tabText,
-                        tab.id == "all"
+                        tab.id === "all"
                           ? styles.tabTextActive
                           : styles.tabTextInActive,
                       ]}
@@ -97,11 +99,11 @@ function CourseScreen() {
                       All
                     </Text>
                   </Pressable>
-                  {semesters.data.map((items) => (
+                  {asArray(semesters?.data).map((items) => (
                     <Pressable
                       style={[
                         styles.tabContainer,
-                        tab.id == items.id
+                        tab.id === items.id
                           ? styles.tabContainerActive
                           : styles.tabContainerInActive,
                       ]}
@@ -118,7 +120,7 @@ function CourseScreen() {
                       <Text
                         style={[
                           styles.tabText,
-                          tab.id == items.id
+                          tab.id === items.id
                             ? styles.tabTextActive
                             : styles.tabTextInActive,
                         ]}
@@ -130,6 +132,7 @@ function CourseScreen() {
                 </>
               )}
             </ScrollView>
+<<<<<<< HEAD
             {tab.id == "all" ? (
               <AllCourses studentId={authUser.id} userImage={userImage} />
             ) : (
@@ -139,6 +142,14 @@ function CourseScreen() {
                 userImage={userImage}
               />
             )}
+=======
+            {
+               tab.id === "all" ? 
+               <AllCourses  studentId={authUser?.id} userImage={userImage}/> 
+               : 
+               <DynamicCourses tab={tab} studentId={authUser?.id} userImage={userImage} />
+            }
+>>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -147,6 +158,7 @@ function CourseScreen() {
 }
 export default CourseScreen;
 
+<<<<<<< HEAD
 function AllCourses({ studentId, userImage }) {
   const { data: allCourses, isLoading: isAllCoursesLoading } =
     useGetAllCourses(studentId);
@@ -186,19 +198,84 @@ function AllCourses({ studentId, userImage }) {
       )}
     </>
   );
+=======
+function AllCourses({ studentId, userImage }){
+  const {
+    data: allCourses,
+    isLoading: isAllCoursesLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetAllCourses(studentId);
+  const semesters = asArray(allCourses?.data);
+   return (
+     <>
+      {isAllCoursesLoading ? (
+              <CourseListSkeleteon />
+            ) : isError ? (
+              <QueryError error={error} onRetry={refetch} />
+            ) : semesters.length === 0 ? (
+              <EmptyState message="No courses found." />
+            ) : (
+              <>
+                {semesters.map((items, index) => (
+                  <View
+                    style={[utilityStyles.flexCol, utilityStyles.gSm]}
+                    key={items?.semesterId ?? index}
+                  >
+                    <View>
+                      <Text
+                        style={[
+                          lightModeStyles.textLight,
+                          utilityStyles.textMd,
+                          utilityStyles.fontSemiBold,
+                        ]}
+                      >
+                        {items?.semester}
+                      </Text>
+                    </View>
+                    {asArray(items?.courses).map((course, courseIndex) => (
+                      <CourseCard
+                        data={course}
+                        userImage={userImage}
+                        key={course?.id ?? courseIndex}
+                      />
+                    ))}
+                  </View>
+                ))}
+              </>
+            )}
+     </>
+   )
+>>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
 }
 function DynamicCourses({ tab, studentId, userImage }) {
-  const { data: courses, isLoading: isCoursesLoading } =
-    useGetCoursesBySemester(studentId, tab?.id);
+  const {
+    data: courses,
+    isLoading: isCoursesLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetCoursesBySemester(studentId, tab?.id);
+  const courseList = asArray(courses?.data);
   return (
     <>
       <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
         {isCoursesLoading ? (
           <CourseListSkeleteon />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : courseList.length === 0 ? (
+          <EmptyState message="No courses for this semester." />
         ) : (
           <>
+<<<<<<< HEAD
             {courses?.data.map((course) => (
               <CourseCard data={course} userImage={userImage} key={course.id} />
+=======
+            {courseList.map((course, index) => (
+              <CourseCard data={course} userImage={userImage} key={course?.id ?? index}/>
+>>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
             ))}
           </>
         )}
@@ -372,7 +449,7 @@ function CourseCard({ data, userImage }) {
                   utilityStyles.fontMedium,
                 ]}
               >
-                Bachelor's Degree
+                Bachelor&apos;s Degree
               </Text>
             </View>
           </View>

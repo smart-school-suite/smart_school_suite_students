@@ -11,6 +11,17 @@ import { Level } from "../../assets/icons/Level";
 import { formatDate, getTimeLeftToStart } from "../../utils/functions";
 function ExamSheet(props) {
   const router = useRouter();
+  const examId = props?.payload?.examId;
+  // Close the sheet first so it does not stay on top of the next screen.
+  const openExamPage = async (section) => {
+    if (!examId) return;
+    try {
+      await SheetManager.hide(props.sheetId);
+    } catch {
+      // The sheet may already be closed.
+    }
+    router.push(`/exam/${section}/${encodeURIComponent(examId)}`);
+  };
   return (
     <>
       <ActionSheet
@@ -163,8 +174,7 @@ function ExamSheet(props) {
                   { height: 58 },
                 ]}
                 onPress={() => {
-                  SheetManager.hide("exam-sheet")
-                  router.push(`/exam/exam-timetable/${props?.payload?.examId}`);
+                  openExamPage("exam-timetable");
                 }}
               >
                 <Text
@@ -174,7 +184,7 @@ function ExamSheet(props) {
                     lightModeStyles.colorOnPrimary,
                   ]}
                 >
-                  View Timetable
+                  View Timetable{" "}
                 </Text>
               </TouchableOpacity>
             </View>

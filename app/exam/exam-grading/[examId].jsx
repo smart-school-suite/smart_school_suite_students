@@ -15,10 +15,23 @@ import { colorPrimitives } from "../../../constants/theme";
 import { useGetExamGradeScale } from "../../../hooks/api/exam/useGetExamGradeScale";
 import { lightModeStyles } from "../../../styles/theme/light";
 import { utilityStyles } from "../../../styles/utility";
+import { EmptyState, QueryError } from "../../../components/ui/QueryState";
+import { asArray } from "../../../utils/safe";
 function ExamGradingScreen() {
    const router = useRouter();
     const { examId } = useLocalSearchParams();
-  const { data:examGradeScale, isLoading:isExamGradeScaleLoading } = useGetExamGradeScale(examId);
+  const {
+    data: examGradeScale,
+    isLoading: isExamGradeScaleLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetExamGradeScale(examId);
+  const gradeScaleSlots = asArray(examGradeScale?.data?.grade_scale);
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/Exam");
+  };
   return (
     <>
       <SafeAreaView
@@ -40,7 +53,7 @@ function ExamGradingScreen() {
               { paddingInline: 20, paddingTop: 10 },
             ]}
           >
-            <Pressable onPress={() => router.push("/Exam")}>
+            <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Go back">
               <Back
                 width={24}
                 height={24}
@@ -75,6 +88,10 @@ function ExamGradingScreen() {
                 />
               ))
                
+                ) : isError ? (
+                   <QueryError error={error} onRetry={refetch} />
+                ) : gradeScaleSlots.length === 0 ? (
+                   <EmptyState message="No grade scale has been set for this exam yet." />
                 ) : (
                    <>
                     <Text style={[
@@ -85,13 +102,19 @@ function ExamGradingScreen() {
                 {examGradeScale?.data?.exam?.exam_name} Grade Scale
             </Text>
                    {
+<<<<<<< HEAD
                      examGradeScale?.data?.exam?.exam_type == "ca" ? (
                            examGradeScale?.data?.grade_scale.map((gradeScaleSlot) => (
                                <CaGradeScaleCard key={gradeScaleSlot?.id} gradeScaleSlot={gradeScaleSlot}/>
+=======
+                     examGradeScale?.data?.exam?.type === "ca" ? (
+                           gradeScaleSlots.map((gradeScaleSlot, index) => (
+                               <CaGradeScaleCard key={gradeScaleSlot?.id ?? index} gradeScaleSlot={gradeScaleSlot}/>
+>>>>>>> 979b166da9cc8eefaf648eea27609f5c11f4de82
                            ))
                      ) : (
-                        examGradeScale?.data?.grade_scale.map((gradeScaleSlot) => (
-                               <ExamGradeScaleCard key={gradeScaleSlot?.id} gradeScaleSlot={gradeScaleSlot}/>
+                        gradeScaleSlots.map((gradeScaleSlot, index) => (
+                               <ExamGradeScaleCard key={gradeScaleSlot?.id ?? index} gradeScaleSlot={gradeScaleSlot}/>
                            ))
                      )
                    }
@@ -137,7 +160,7 @@ function CaGradeScaleCard(props) {
             >
               {gradeScale?.grade}
             </Text>
-            {gradeScale?.grade_status == "passed" ? (
+            {gradeScale?.grade_status === "passed" ? (
               <View
                 style={[
                   utilityStyles.flexRow,
@@ -261,7 +284,7 @@ function CaGradeScaleCard(props) {
             { marginTop: "auto" },
           ]}
         >
-          {gradeScale?.grade_status == "passed" ? (
+          {gradeScale?.grade_status === "passed" ? (
             <View
               style={[
                 utilityStyles.flexRow,
@@ -358,7 +381,7 @@ function ExamGradeScaleCard(props) {
             >
               {gradeScale?.grade}
             </Text>
-            {gradeScale?.grade_status == "passed" ? (
+            {gradeScale?.grade_status === "passed" ? (
               <View
                 style={[
                   utilityStyles.flexRow,
@@ -482,7 +505,7 @@ function ExamGradeScaleCard(props) {
             { marginTop: "auto" },
           ]}
         >
-          {gradeScale?.grade_status == "failed" ? (
+          {gradeScale?.grade_status === "failed" ? (
             <View
               style={[
                 utilityStyles.flexRow,

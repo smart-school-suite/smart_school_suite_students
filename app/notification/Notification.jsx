@@ -31,7 +31,11 @@ function NotificationScreen() {
               { paddingInline: 20, paddingTop: 10 },
             ]}
           >
-            <Pressable onPress={() => router.push("/Home")}>
+            <Pressable
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/Home"))}
+              hitSlop={12}
+              accessibilityLabel="Go back"
+            >
               <Back
                 width={24}
                 height={24}
