@@ -2,7 +2,7 @@ import axiosInstance from "../axios/authAxios";
 
 export const getExamResults = async (studentId, examId) => {
   const response = await axiosInstance.get(
-    `exam-results/exams/${examId}/students/${studentId}/results`
+    `exam-results/exams/${encodeURIComponent(examId)}/students/${encodeURIComponent(studentId)}/results`
   );
   return response.data;
 };

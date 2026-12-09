@@ -91,7 +91,7 @@ export function ExamCard(props) {
                   lightModeStyles.textLight,
                 ]}
               >
-                {`${props.specialty_name}, ${props.level_name}`}
+                {[props.specialty_name, props.level_name].filter(Boolean).join(", ")}
               </Text>
             </View>
           </View>
@@ -286,7 +286,9 @@ export function ExamResultCard(props) {
             },
           ]}
           onPress={() => {
-            router.push(`/exam/exam-result/${props?.exam_id}`);
+            if (props?.exam_id) {
+              router.push(`/exam/exam-result/${encodeURIComponent(props.exam_id)}`);
+            }
           }}
         >
           <Text

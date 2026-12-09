@@ -23,13 +23,23 @@ import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetail
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 import { formatDateAndCalculateAge } from "../../utils/functions";
+import { QueryError } from "../../components/ui/QueryState";
 function ProfileScreen() {
   const userImage = require("../../assets/images/user.jpg");
   const authUser = useSelector((state) => state.auth.user);
-  const { data: profileDetails, isLoading: isProfileDetailsLoading } =
-    useGetProfileDetail(authUser.id);
+  const {
+    data: profileDetails,
+    isLoading: isProfileDetailsLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetProfileDetail(authUser?.id);
   const router = useRouter();
-  console.log(profileDetails?.data);
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/Home");
+  };
   return (
     <>
       <SafeAreaView
@@ -56,7 +66,7 @@ function ProfileScreen() {
                 utilityStyles.justifyBetween,
               ]}
             >
-              <Pressable onPress={() => router.push("/Home")}>
+              <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Go back">
                 <Back
                   width={24}
                   height={24}
@@ -84,6 +94,8 @@ function ProfileScreen() {
 
             {isProfileDetailsLoading ? (
               <ProfileSkeleton />
+            ) : isError ? (
+              <QueryError error={error} onRetry={refetch} />
             ) : (
               <>
                 <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
@@ -887,7 +899,7 @@ function ProfileScreen() {
                                 lightModeStyles.textLight,
                               ]}
                             >
-                              {profileDetails.data.DOB
+                              {profileDetails?.data?.DOB
                                 ? formatDateAndCalculateAge(
                                     profileDetails?.data?.DOB
                                   )

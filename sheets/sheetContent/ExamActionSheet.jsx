@@ -4,11 +4,22 @@ import { lightModeStyles } from "@/styles/theme/light";
 import { utilityStyles } from "@/styles/utility";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import ActionSheet from "react-native-actions-sheet";
+import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { Download } from "../../assets/icons/Download";
 import { Scale } from "../../assets/icons/Scale";
 function ExamActionSheet(props) {
   const router = useRouter();
+  const examId = props?.payload?.examId;
+  // Close the sheet first so it does not stay on top of the next screen.
+  const openExamPage = async (section) => {
+    if (!examId) return;
+    try {
+      await SheetManager.hide(props.sheetId);
+    } catch {
+      // The sheet may already be closed.
+    }
+    router.push(`/exam/${section}/${encodeURIComponent(examId)}`);
+  };
   return (
     <>
       <ActionSheet
@@ -101,7 +112,7 @@ function ExamActionSheet(props) {
               { height: 50 },
             ]}
             onPress={() => {
-              router.push(`/exam/exam-timetable/${props?.payload?.examId}`);
+              openExamPage("exam-timetable");
             }}
           >
             <View>
@@ -140,7 +151,7 @@ function ExamActionSheet(props) {
               { height: 50 },
             ]}
             onPress={() => {
-              router.push(`/exam/exam-grading/${props?.payload?.examId}`);
+              openExamPage("exam-grading");
             }}
           >
             <View>

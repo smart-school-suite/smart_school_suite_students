@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AdditionalFeeFilled } from "../../assets/icons/AdditionalFeeFilled";
 import { Back } from "../../assets/icons/Back";
@@ -16,10 +16,36 @@ import { TrashFilled } from "../../assets/icons/TrashFilled";
 import { UserPlusFilled } from "../../assets/icons/UserPlusFilled";
 import { VersionFilled } from "../../assets/icons/Version";
 import { colorPrimitives } from "../../constants/theme";
+import { useAuth } from "../../context/authContext";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 function SettingScreen() {
   const router = useRouter();
+  const { handleLogout, loading } = useAuth();
+
+  const confirmLogout = () => {
+    // Alert.alert does nothing on react-native-web.
+    if (Platform.OS === "web") {
+      if (globalThis.confirm?.("Are you sure you want to sign out?")) handleLogout();
+      return;
+    }
+    Alert.alert("Logout", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Logout",
+        style: "destructive",
+        // Signing out flips the route guards back to the login screens.
+        onPress: () => {
+          handleLogout();
+        },
+      },
+    ]);
+  };
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/Home");
+  };
   return (
     <>
       <SafeAreaView
@@ -40,7 +66,9 @@ function SettingScreen() {
             ]}
           >
             <Pressable
-             onPress={() => router.push("/Home")}
+             onPress={goBack}
+             hitSlop={12}
+             accessibilityLabel="Go back"
             >
               <Back
                 width={24}
@@ -86,7 +114,7 @@ function SettingScreen() {
                     utilityStyles.alignCenter,
                     utilityStyles.gSm,
                   ]}
-                  onPress={() => router.push("setting/finances/TuitionFeeStructure")}
+                  onPress={() => router.push("/setting/finances/TuitionFeeStructure")}
                 >
                   <View style={[utilityStyles.w10]}>
                     
@@ -158,7 +186,7 @@ function SettingScreen() {
                     utilityStyles.alignCenter,
                     utilityStyles.gSm,
                   ]}
-                  onPress={() => router.push("setting/finances/AdditionalFee")}
+                  onPress={() => router.push("/setting/finances/AdditionalFee")}
                 >
                   <View style={[utilityStyles.w10]}>
                     <AdditionalFeeFilled
@@ -229,7 +257,7 @@ function SettingScreen() {
                     utilityStyles.alignCenter,
                     utilityStyles.gSm,
                   ]}
-                  onPress={() => router.push("setting/finances/RegistrationFee")}
+                  onPress={() => router.push("/setting/finances/RegistrationFee")}
                 >
                   <View style={[utilityStyles.w10]}>
                     <UserPlusFilled
@@ -300,7 +328,7 @@ function SettingScreen() {
                     utilityStyles.alignCenter,
                     utilityStyles.gSm,
                   ]}
-                  onPress={() => router.push("setting/finances/Transaction")}
+                  onPress={() => router.push("/setting/finances/Transaction")}
                 >
                   <View style={[utilityStyles.w10]}>
                     <TransactionFilled
@@ -386,7 +414,7 @@ function SettingScreen() {
                     utilityStyles.alignCenter,
                     utilityStyles.gSm,
                   ]}
-                  onPress={() => router.navigate("setting/election/ElectionResult")}
+                  onPress={() => router.navigate("/setting/election/ElectionResult")}
                 >
                   <View style={[utilityStyles.w10]}>
                     <ElectionFilled
@@ -457,7 +485,7 @@ function SettingScreen() {
                     utilityStyles.alignCenter,
                     utilityStyles.gSm,
                   ]}
-                  onPress={() => router.push("setting/election/Application")}
+                  onPress={() => router.push("/setting/election/Application")}
                 >
                   <View style={[utilityStyles.w10]}>
                     <FormFilled
@@ -826,8 +854,13 @@ function SettingScreen() {
                     ></View>
                   </View>
                 </View>
-                <View
+                <Pressable
+                  onPress={confirmLogout}
+                  disabled={loading.logout}
+                  accessibilityRole="button"
+                  accessibilityLabel="Logout"
                   style={[
+                    { opacity: loading.logout ? 0.5 : 1 },
                     utilityStyles.flexRow,
                     utilityStyles.w100,
                     utilityStyles.alignCenter,
@@ -896,7 +929,7 @@ function SettingScreen() {
                       }}
                     ></View>
                   </View>
-                </View>
+                </Pressable>
                 
                  <View
                   style={[

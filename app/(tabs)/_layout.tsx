@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import React from "react";
 
+import ErrorFallback from "@/components/ErrorFallback";
 import { HapticTab } from "@/components/haptic-tab";
 import { colorPrimitives } from "@/constants/theme";
 import { lightModeStyles } from "@/styles/theme/light";
@@ -15,6 +16,11 @@ import { HomeFilled } from "../../assets/icons/HomeFilled";
 import { HomeLine } from "../../assets/icons/HomeLine";
 import { ResitFilled } from "../../assets/icons/ResitFilled";
 import { ResitLine } from "../../assets/icons/ResitLine";
+// A crash inside one tab shows a retry screen instead of closing the app.
+export function ErrorBoundary(props: { error: Error; retry: () => Promise<void> }) {
+  return <ErrorFallback {...props} />;
+}
+
 export default function TabLayout() {
   return (
     <Tabs

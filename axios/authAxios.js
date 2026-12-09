@@ -1,50 +1,47 @@
-import axios from 'axios';
-import { secureStorage } from '../utils/securesStore';
+import axios from "axios";
+import { API_BASE_URL, API_TIMEOUT_MS } from "../constants/api";
+import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
 
 const axiosInstance = axios.create({
-  baseURL: 'http://172.20.10.4:8000/api/v1/', 
-  withCredentials: true,
-  withXSRFToken: true,
+  baseURL: API_BASE_URL,
+  timeout: API_TIMEOUT_MS,
 });
 
-// 💡 Ensure this is above interceptor
-const handleGetAuthCredentials = async () => {
-  const apiKey = await secureStorage.getItem("API-KEY");
-  const authToken = await secureStorage.getItem("AUTH-TOKEN");
-
-  return {
-    apiKey,
-    authToken
-  };
+// Set by the AuthProvider so an expired or revoked session logs the user out
+// instead of leaving every screen failing.
+let unauthorizedHandler = null;
+export const setUnauthorizedHandler = (handler) => {
+  unauthorizedHandler = handler;
 };
 
-axiosInstance.interceptors.request.use(
-  async (config) => {
-    const { apiKey, authToken } = await handleGetAuthCredentials();
+axiosInstance.interceptors.request.use(async (config) => {
+  const [apiKey, authToken] = await Promise.all([
+    secureStorage.getItem(STORAGE_KEYS.API_KEY),
+    secureStorage.getItem(STORAGE_KEYS.AUTH_TOKEN),
+  ]);
 
-    if (!config.headers) {
-      config.headers = {};
-    }
-
-    if (apiKey) {
-      config.headers["API-KEY"] = apiKey;
-    }
-
-    if (authToken) {
-      config.headers["Authorization"] = `Bearer ${authToken}`;
-    }
-
+  config.headers = config.headers ?? {};
+  if (apiKey) config.headers["API-KEY"] = apiKey;
+  if (authToken) config.headers["Authorization"] = `Bearer ${authToken}`;
+  config.headers["Accept"] = "application/json";
+  if (!config.headers["Content-Type"]) {
     config.headers["Content-Type"] = "application/json";
-    config.headers["Accept"] = "application/json";
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+  }
+  return config;
+});
 
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(error)
+  (error) => {
+    if (error?.response?.status === 401 && typeof unauthorizedHandler === "function") {
+      try {
+        unauthorizedHandler();
+      } catch (handlerError) {
+        console.warn("Unauthorized handler failed", handlerError);
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default axiosInstance;

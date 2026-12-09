@@ -16,26 +16,44 @@ import { useGetExamTimetable } from "../../../hooks/api/exam/useGetExamTimetable
 import { lightModeStyles } from "../../../styles/theme/light";
 import { utilityStyles } from "../../../styles/utility";
 import { formatDate, getEventStatus } from "../../../utils/functions";
+import { QueryError } from "../../../components/ui/QueryState";
+import { asArray } from "../../../utils/safe";
 function ExamTimetableScreen() {
   const { examId } = useLocalSearchParams();
   const authUser = useSelector((state) => state.auth.user);
   const notFoundImage = require("../../../assets/images/maskot/404.png");
-  const { data: examTimetable, isLoading: isExamTimetableLoading } =
-    useGetExamTimetable(authUser?.id, examId);
+  const {
+    data: examTimetable,
+    isLoading: isExamTimetableLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetExamTimetable(authUser?.id, examId);
   const router = useRouter();
   const [selectedDate, setSelectedDate] = useState("");
 
+  const slots = examTimetable?.data?.slots;
   const filteredSlots = useMemo(() => {
-    if (!examTimetable?.data?.slots) return [];
-
+    const allSlots = asArray(slots);
     if (!selectedDate) {
-      return examTimetable.data.slots;
+      return allSlots;
     }
+    return allSlots.filter((slot) => slot?.date === selectedDate);
+  }, [slots, selectedDate]);
 
-    return examTimetable.data.slots.filter(
-      (slot) => slot.date === selectedDate
-    );
-  }, [examTimetable?.data?.slots, selectedDate]);
+  // Start the calendar on the first exam day instead of today.
+  const { firstDate, lastDate } = useMemo(() => {
+    const dates = asArray(slots)
+      .map((slot) => slot?.date)
+      .filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date))
+      .sort();
+    return { firstDate: dates[0], lastDate: dates[dates.length - 1] };
+  }, [slots]);
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/Exam");
+  };
 
   return (
     <>
@@ -58,7 +76,7 @@ function ExamTimetableScreen() {
               { paddingInline: 20, paddingTop: 10 },
             ]}
           >
-            <Pressable onPress={() => router.push("/Exam")}>
+            <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Go back">
               <Back
                 width={24}
                 height={24}
@@ -105,13 +123,19 @@ function ExamTimetableScreen() {
                     
                   ]}
                 >
-                  {formatDate(selectedDate, true)}
+                  {selectedDate ? formatDate(selectedDate, true) : "All dates"}
                 </Text>
               </View>
             </View>
-            <ScrollCalendar onSelect={(value) => setSelectedDate(value)} />
+            <ScrollCalendar
+              startDate={firstDate}
+              endDate={lastDate}
+              onSelect={(value) => setSelectedDate(value)}
+            />
             {isExamTimetableLoading ? (
               <Skeleton colorMode={"light"} width={"100%"} height={150} />
+            ) : isError ? (
+              <QueryError error={error} onRetry={refetch} />
             ) : (
               <>
                 <View>
@@ -160,8 +184,8 @@ function ExamTimetableScreen() {
                     </Text>
                   </View>
                 ) : (
-                  filteredSlots.map((slot) => (
-                    <ExamTimetableCard scheduleData={slot} key={slot.id} />
+                  filteredSlots.map((slot, index) => (
+                    <ExamTimetableCard scheduleData={slot} key={slot?.id ?? index} />
                   ))
                 )}
               </>
@@ -175,12 +199,12 @@ function ExamTimetableScreen() {
 export default ExamTimetableScreen;
 
 function ExamTimetableCard(props) {
-  const scheduleData = props.scheduleData;
+  const scheduleData = props.scheduleData ?? {};
   const userImage = require("../../../assets/images/user.jpg");
   const slotTimeState = getEventStatus(
     scheduleData?.date,
-    scheduleData.start_time,
-    scheduleData.end_time
+    scheduleData?.start_time,
+    scheduleData?.end_time
   );
   return (
     <>
@@ -208,7 +232,7 @@ function ExamTimetableCard(props) {
                 lightModeStyles.textLight,
               ]}
             >
-              {scheduleData.start_time}
+              {scheduleData?.start_time}
             </Text>
             <DashLine color={colorPrimitives.light.colorTextPrimary} />
             <Text
@@ -218,7 +242,7 @@ function ExamTimetableCard(props) {
                 lightModeStyles.textLight,
               ]}
             >
-              {scheduleData.end_time}
+              {scheduleData?.end_time}
             </Text>
           </View>
           <View
@@ -269,7 +293,7 @@ function ExamTimetableCard(props) {
                       lightModeStyles.textLight,
                     ]}
                   >
-                    {scheduleData.course_title}
+                    {scheduleData?.course_title}
                   </Text>
                 </View>
                 {slotTimeState.completed ? (
@@ -302,7 +326,7 @@ function ExamTimetableCard(props) {
                       lightModeStyles.textLight,
                     ]}
                   >
-                    {scheduleData.course_credit}
+                    {scheduleData?.course_credit}
                   </Text>
                 </View>
                 <View>
@@ -333,7 +357,7 @@ function ExamTimetableCard(props) {
                       lightModeStyles.textLight,
                     ]}
                   >
-                    {scheduleData.course_code}
+                    {scheduleData?.course_code}
                   </Text>
                 </View>
               </View>
@@ -380,7 +404,7 @@ function ExamTimetableCard(props) {
                     lightModeStyles.textLight,
                   ]}
                 >
-                  {scheduleData.duration}
+                  {scheduleData?.duration}
                 </Text>
               </View>
             </View>

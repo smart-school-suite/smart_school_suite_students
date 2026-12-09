@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { lightModeStyles } from "../../../styles/theme/light";
 import { utilityStyles } from "../../../styles/utility";
@@ -10,12 +10,27 @@ const toLocalDateString = (date) => {
   return `${y}-${m}-${d}`;
 };
 
+const MAX_DAYS = 120;
+
 function ScrollCalendar({ startDate, endDate, onSelect }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [days, setDays] = useState([]);
+  // Keeps the latest callback without re-running the effect on every render.
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
 
   useEffect(() => {
-    const toDateObj = (d) => (d ? new Date(d) : null);
+    // "YYYY-MM-DD" is read as a local date (new Date() would read it as UTC).
+    const toDateObj = (d) => {
+      if (!d) return null;
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d));
+      const date = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(d);
+      return isNaN(date.getTime()) ? null : date;
+    };
 
     const providedStart = toDateObj(startDate);
     const providedEnd = toDateObj(endDate);
@@ -25,7 +40,7 @@ function ScrollCalendar({ startDate, endDate, onSelect }) {
 
     let rangeStart, rangeEnd;
 
-    if (providedStart && providedEnd) {
+    if (providedStart && providedEnd && providedStart <= providedEnd) {
       rangeStart = new Date(providedStart);
       rangeEnd = new Date(providedEnd);
     } else {
@@ -41,7 +56,8 @@ function ScrollCalendar({ startDate, endDate, onSelect }) {
     const temp = [];
     let current = new Date(rangeStart);
 
-    while (current <= rangeEnd) {
+    // Cap the range so bad dates can never build a huge list.
+    while (current <= rangeEnd && temp.length < MAX_DAYS) {
       const monthLabel = current.toLocaleDateString("en-US", { month: "short" });
       const dayNumber = current.getDate();
       const value = toLocalDateString(current);
@@ -58,7 +74,7 @@ function ScrollCalendar({ startDate, endDate, onSelect }) {
       : toLocalDateString(today);
 
     setSelectedDate(initial);
-    onSelect?.(initial);
+    onSelectRef.current?.(initial);
   }, [startDate, endDate]);
 
   const handleSelect = (value) => {
