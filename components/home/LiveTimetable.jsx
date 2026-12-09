@@ -77,11 +77,11 @@ export default function LiveTimetable({ timetable }) {
           accessibilityHint="Scrolls to this class"
           style={({ pressed }) => [styles.banner, ongoing ? styles.bannerLive : styles.bannerCalm, pressed && { opacity: 0.85 }]}
         >
-          {ongoing ? <LiveDot color="#ffffff" /> : null}
-          <Text style={[styles.bannerLabel, ongoing ? styles.onDark : styles.onLight]}>
-            {ongoing ? "Now" : next ? "Next" : "Done"}
+          {ongoing ? <LiveDot color={c.danger[500]} /> : null}
+          <Text style={[styles.bannerLabel, ongoing ? styles.liveLabel : styles.onLight]}>
+            {ongoing ? "Live" : next ? "Next" : "Done"}
           </Text>
-          <Text style={[styles.bannerText, ongoing ? styles.onDark : styles.onLight]} numberOfLines={1}>
+          <Text style={[styles.bannerText, ongoing ? styles.liveText : styles.onLight]} numberOfLines={1}>
             {ongoing
               ? `${ongoing.course_title} · ends ${formatCountdown(ongoing.msToEnd)}`
               : next
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 14,
   },
-  bannerLive: { backgroundColor: c.primary[700] },
+  bannerLive: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: c.danger[200] },
   bannerCalm: { backgroundColor: c.primary[50], borderWidth: 1, borderColor: c.primary[100] },
   bannerLabel: {
     fontFamily: "Poppins_700Bold",
@@ -134,7 +134,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   bannerText: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1 },
-  onDark: { color: "#ffffff" },
+  liveLabel: { color: c.danger[700] },
+  liveText: { color: c.light.colorTextPrimary },
   onLight: { color: c.primary[700] },
   empty: {
     alignItems: "center",
