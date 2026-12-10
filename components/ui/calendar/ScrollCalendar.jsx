@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colorPrimitives } from "../../../constants/theme";
 import { lightModeStyles } from "../../../styles/theme/light";
-import { utilityStyles } from "../../../styles/utility";
 
 const toLocalDateString = (date) => {
   const y = date.getFullYear();
@@ -13,7 +12,12 @@ const toLocalDateString = (date) => {
 };
 
 const MAX_DAYS = 120;
-const PITCH = 53; // card width 45 + gap 8
+// Cards are well over the 44pt / 48dp minimum touch target.
+const CARD_W = 56;
+const CARD_H = 72;
+const GAP = 10;
+const PITCH = CARD_W + GAP;
+const MAX_SCALE = 1.3;
 const c = colorPrimitives;
 
 // A light tick, like the Schedule wheel. No-op on web.
@@ -72,10 +76,11 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
     // Cap the range so bad dates can never build a huge list.
     while (current <= rangeEnd && temp.length < MAX_DAYS) {
       const monthLabel = current.toLocaleDateString("en-US", { month: "short" });
+      const weekday = current.toLocaleDateString("en-US", { weekday: "short" });
       const dayNumber = current.getDate();
       const value = toLocalDateString(current);
 
-      temp.push({ monthLabel, dayNumber, value, isToday: current.getTime() === today.getTime(), date: new Date(current) });
+      temp.push({ monthLabel, weekday, dayNumber, value, isToday: current.getTime() === today.getTime(), date: new Date(current) });
       current.setDate(current.getDate() + 1);
     }
 
@@ -93,7 +98,7 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
   // Keep the selected day in view when it is changed from outside.
   useEffect(() => {
     const index = days.findIndex((d) => d.value === selectedDate);
-    if (index >= 0) scrollRef.current?.scrollTo({ x: Math.max(0, index - 2) * 53, animated: true });
+    if (index >= 0) scrollRef.current?.scrollTo({ x: Math.max(0, index - 2) * PITCH, animated: true });
   }, [selectedDate, days]);
 
   // Tick once each time a day passes the left edge while the user scrolls
@@ -117,7 +122,8 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
     <ScrollView
       ref={scrollRef}
       horizontal
-      contentContainerStyle={{ columnGap: 8, height: 55 }}
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ columnGap: GAP, height: CARD_H }}
       showsHorizontalScrollIndicator={false}
       onScroll={handleScroll}
       scrollEventThrottle={16}
@@ -127,38 +133,46 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
       {days.map((item) => {
         const isActive = selectedDate === item.value;
         const busy = hasLectures?.(item.date) ?? false;
+        const tint = !isActive && item.isToday ? styles.todayText : null;
 
         return (
           <Pressable
             key={item.value}
-            style={[
-              styles.tabContainer,
-              isActive ? styles.tabContainerActive : styles.tabContainerInactive,
+            style={({ pressed }) => [
+              styles.card,
+              isActive ? styles.cardActive : styles.cardInactive,
               !isActive && item.isToday && styles.today,
+              pressed && !isActive && styles.pressed,
             ]}
             onPress={() => handleSelect(item.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: isActive }}
-            accessibilityLabel={`${item.monthLabel} ${item.dayNumber}${busy ? ", has lectures" : ""}`}
+            accessibilityLabel={`${item.isToday ? "Today, " : ""}${item.date.toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}${busy ? ", has lectures" : ""}`}
           >
             <Text
-              style={[
-                utilityStyles.fontMedium,
-                utilityStyles.textXs,
-                isActive ? styles.tabTextActive : styles.tabTextInactive,
-              ]}
+              style={[styles.weekday, isActive && styles.onPrimary, tint]}
+              maxFontSizeMultiplier={MAX_SCALE}
+              numberOfLines={1}
             >
-              {item.monthLabel}
+              {item.weekday}
             </Text>
-
             <Text
-              style={[
-                utilityStyles.textXs,
-                utilityStyles.fontBold,
-                isActive ? styles.tabTextActive : styles.tabTextInactive,
-              ]}
+              style={[styles.date, isActive && styles.onPrimary, tint]}
+              maxFontSizeMultiplier={MAX_SCALE}
+              numberOfLines={1}
             >
               {item.dayNumber}
+            </Text>
+            <Text
+              style={[styles.month, isActive && styles.onPrimaryMuted]}
+              maxFontSizeMultiplier={MAX_SCALE}
+              numberOfLines={1}
+            >
+              {item.monthLabel}
             </Text>
             <View style={[styles.dot, busy && (isActive ? styles.dotOnPrimary : styles.dotBusy)]} />
           </Pressable>
@@ -169,34 +183,26 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
 }
 
 const styles = StyleSheet.create({
-  tabContainer: {
-    ...utilityStyles.flexCol,
+  card: {
+    width: CARD_W,
+    height: CARD_H,
+    borderRadius: 18,
+    alignItems: "center",
     justifyContent: "center",
-    rowGap: 2,
-    ...lightModeStyles.bgPrimary,
-    ...utilityStyles.alignCenter,
-    ...utilityStyles.roundedXl,
-    width: 45,
-    height: 55,
   },
-  tabContainerActive: {
-    ...lightModeStyles.bgPrimary,
-  },
-  tabContainerInactive: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: c.light.colorBorder,
-  },
+  cardActive: { ...lightModeStyles.bgPrimary },
+  cardInactive: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: c.light.colorBorder },
   today: { borderColor: c.light.colorPrimary },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  pressed: { backgroundColor: c.light.colorSurface, transform: [{ scale: 0.96 }] },
+  weekday: { fontFamily: "Poppins_500Medium", fontSize: 11, lineHeight: 15, color: c.light.colorTextMuted },
+  date: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 24, color: c.light.colorTextPrimary },
+  month: { fontFamily: "Poppins_500Medium", fontSize: 10, lineHeight: 13, color: c.light.colorTextMuted },
+  todayText: { color: c.light.colorPrimary },
+  onPrimary: { color: "#ffffff" },
+  onPrimaryMuted: { color: "rgba(255,255,255,0.8)" },
+  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 3 },
   dotBusy: { backgroundColor: c.light.colorPrimary },
   dotOnPrimary: { backgroundColor: "#ffffff" },
-  tabTextActive: {
-    ...lightModeStyles.colorOnPrimary,
-  },
-  tabTextInactive: {
-    ...lightModeStyles.textLight,
-  },
 });
 
 export default ScrollCalendar;

@@ -66,7 +66,7 @@ export default function LiveTimetable({ timetable }) {
         onAction={() => setDateKey(toDateKey(new Date()))}
       />
 
-      <View style={{ height: 55 }}>
+      <View style={{ height: 72 }}>
         <ScrollCalendar
           value={dateKey}
           onSelect={setDateKey}
