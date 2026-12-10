@@ -125,7 +125,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 14,
   },
-  bannerLive: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: c.danger[200] },
+  // Normal border: the red Live dot and label already say it's happening.
+  bannerLive: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: c.light.colorBorder },
   bannerCalm: { backgroundColor: c.primary[50], borderWidth: 1, borderColor: c.primary[100] },
   bannerLabel: {
     fontFamily: "Poppins_700Bold",
