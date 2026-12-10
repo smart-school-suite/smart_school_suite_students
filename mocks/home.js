@@ -73,6 +73,32 @@ const breakSlot = (day, start_time, end_time) => ({
   hall_location: null,
 });
 
+// GET school-semester/{schoolSemesterId} (SchoolSemesterService::getSchoolSemesterDetail):
+// the semester this timetable belongs to. Its dates bound the Schedule's
+// calendar. Kept relative to today so the demo always sits mid-semester.
+const dayKey = (offsetDays) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export const schoolSemesterResponse = {
+  id: "school-sem-1",
+  start_date: dayKey(-5),
+  end_date: dayKey(57),
+  school_year_id: "sy-swe-2",
+  semester_id: "first",
+  timetable_published: true,
+  school_branch_id: "branch-1",
+  semester: { id: "first", name: "First Semester", count: 1, program_name: "FIS" },
+  school_year: {
+    id: "sy-swe-2",
+    start_date: dayKey(-100),
+    end_date: dayKey(230),
+    specialty: { id: "swe", specialty_name: "Software Engineering", level: { id: "lvl-2", name: "Level 200", level: 200 } },
+  },
+};
+
 export const semesterTimetableResponse = {
   version: { id: "ver-1", version_number: 3, label: "Version 3", scheduler_status: "completed" },
   timetable: [

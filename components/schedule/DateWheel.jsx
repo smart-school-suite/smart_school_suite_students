@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { FlagLine } from "../../assets/icons/FlagLine";
 import { colorPrimitives } from "../../constants/theme";
 import { compareDay } from "../../utils/schedule";
 
@@ -35,6 +36,11 @@ const FLING = 0.28;
 // Slower than this (px/s) and letting go is not a fling.
 const MIN_FLING = 350;
 const SPRING = { damping: 28, stiffness: 210, mass: 1 };
+// Past the first or last day the wheel only gives this fraction of the drag.
+const RUBBER = 0.3;
+// Stand-ins for "no limit" that worklets can compare against.
+const NO_MIN = -1e6;
+const NO_MAX = 1e6;
 
 const DAY_MS = 86400000;
 const startOfDay = (date) => {
@@ -72,8 +78,9 @@ const Track = memo(function Track({ width }) {
  * One day on the wheel. Only its position, tilt and the cross-fade between
  * its plain face and its selected face animate, all on the UI thread.
  */
-const Day = memo(function Day({ index, offset, half, weekday, date, isToday, busy }) {
-  const position = useAnimatedStyle(() => {
+/** Where a slot sits on the curve, how much it tilts, shrinks and fades. */
+function useSlotPosition(index, offset, half) {
+  return useAnimatedStyle(() => {
     const x = index * ITEM - offset.value;
     const distance = Math.abs(x) / ITEM;
     if (Math.abs(x) > half + ITEM) return { opacity: 0, transform: [{ translateX: x }] };
@@ -88,6 +95,10 @@ const Day = memo(function Day({ index, offset, half, weekday, date, isToday, bus
       ],
     };
   });
+}
+
+const Day = memo(function Day({ index, offset, half, weekday, date, isToday, busy }) {
+  const position = useSlotPosition(index, offset, half);
   // The plain face fades out as the day reaches the middle, where the
   // selected face (white on the fixed blue highlight) fades in.
   const plain = useAnimatedStyle(() => ({ opacity: Math.min(Math.abs(index * ITEM - offset.value) / ITEM, 1) }));
@@ -118,21 +129,50 @@ const Day = memo(function Day({ index, offset, half, weekday, date, isToday, bus
   );
 });
 
+/** Marks the first or last day of the semester: the wheel stops here. */
+const Cap = memo(function Cap({ index, offset, half, label, date }) {
+  const position = useSlotPosition(index, offset, half);
+  return (
+    <Animated.View style={[styles.slot, position]} pointerEvents="none">
+      <View style={[styles.card, styles.capCard]}>
+        <FlagLine width={15} height={15} color={c.light.colorTextMuted} />
+        <Text style={styles.capLabel} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={styles.capDate} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1} adjustsFontSizeToFit>
+          {date}
+        </Text>
+      </View>
+    </Animated.View>
+  );
+});
+
 /**
  * A curved wheel of days: drag, fling or tap to pick a date. The day in the
  * middle is the selected one; days further out dip down the curve, tilt and
  * fade. A dot under a day means it has lectures; today is outlined.
+ * Given `minDate` / `maxDate` (the semester), it stops there: a flag card
+ * marks each end and dragging past it only stretches a little.
  *
  * Built for speed: a fixed handful of day slots is reused as the wheel turns
  * (no list, nothing mounted mid-scroll), and the drag, fling and snap run on
  * the UI thread. React only hears about it when a new day reaches the middle
  * (to relabel the one slot that wrapped around) and when the wheel settles.
  */
-export default function DateWheel({ selected, onSelect, now, hasLectures }) {
+export default function DateWheel({ selected, onSelect, now, hasLectures, minDate, maxDate }) {
   const [width, setWidth] = useState(0);
   // Day 0 is today at mount; the wheel runs on in both directions.
   const [origin] = useState(() => startOfDay(new Date()));
-  const selectedIndex = daysBetween(origin, selected);
+  const minIndex = minDate ? daysBetween(origin, minDate) : NO_MIN;
+  const maxIndex = maxDate ? Math.max(minIndex, daysBetween(origin, maxDate)) : NO_MAX;
+  const clampIndex = useCallback(
+    (i) => {
+      "worklet";
+      return Math.max(minIndex, Math.min(maxIndex, i));
+    },
+    [minIndex, maxIndex],
+  );
+  const selectedIndex = clampIndex(daysBetween(origin, selected));
 
   const offset = useSharedValue(selectedIndex * ITEM);
   const dragStart = useSharedValue(0);
@@ -155,7 +195,7 @@ export default function DateWheel({ selected, onSelect, now, hasLectures }) {
 
   // A new day in the middle: relabel the slot that wrapped round, and tick.
   useAnimatedReaction(
-    () => Math.round(offset.value / ITEM),
+    () => clampIndex(Math.round(offset.value / ITEM)),
     (index, previous) => {
       if (previous !== null && index !== previous) scheduleOnRN(onCenterChange, index);
     },
@@ -176,8 +216,9 @@ export default function DateWheel({ selected, onSelect, now, hasLectures }) {
   }, [selectedIndex, offset]);
 
   const { gesture, step } = useMemo(() => {
-    const settleOn = (target, velocity = 0) => {
+    const settleOn = (wanted, velocity = 0) => {
       "worklet";
+      const target = clampIndex(wanted);
       offset.value = withSpring(target * ITEM, { ...SPRING, velocity }, (finished) => {
         if (finished) scheduleOnRN(commit, target);
       });
@@ -191,7 +232,11 @@ export default function DateWheel({ selected, onSelect, now, hasLectures }) {
         dragStart.value = offset.value;
       })
       .onUpdate((e) => {
-        offset.value = dragStart.value - e.translationX;
+        // Beyond the semester's ends the wheel resists, like a rubber band.
+        const raw = dragStart.value - e.translationX;
+        const low = minIndex * ITEM;
+        const high = maxIndex * ITEM;
+        offset.value = raw < low ? low - (low - raw) * RUBBER : raw > high ? high + (raw - high) * RUBBER : raw;
       })
       .onEnd((e) => {
         // Only a real fling carries the wheel on; a slow drag lands where it is.
@@ -212,13 +257,19 @@ export default function DateWheel({ selected, onSelect, now, hasLectures }) {
     return {
       gesture: Gesture.Race(pan, tap),
       step: (by) => {
-        const target = Math.round(offset.value / ITEM) + by;
+        const target = clampIndex(Math.round(offset.value / ITEM) + by);
         offset.value = withTiming(target * ITEM, { duration: 220 }, (finished) => {
           if (finished) scheduleOnRN(commit, target);
         });
       },
     };
-  }, [offset, dragStart, commit, width]);
+  }, [offset, dragStart, commit, width, clampIndex, minIndex, maxIndex]);
+
+  // The blue highlight steps aside while the wheel is pulled past an end.
+  const highlightStyle = useAnimatedStyle(() => {
+    const over = Math.max(minIndex * ITEM - offset.value, offset.value - maxIndex * ITEM, 0);
+    return { opacity: 1 - Math.min(over / (ITEM * 0.6), 1) };
+  });
 
   // The days in view plus a few either side, each in a slot keyed by its
   // place in a ring: moving one day on re-renders a single slot.
@@ -227,11 +278,27 @@ export default function DateWheel({ selected, onSelect, now, hasLectures }) {
   const ring = reach * 2 + 1;
   const days = [];
   if (width) {
-    for (let i = center - reach; i <= center + reach; i++) {
+    const capDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    for (let i = Math.max(center - reach, minIndex - 1); i <= Math.min(center + reach, maxIndex + 1); i++) {
+      const key = ((i % ring) + ring) % ring;
+      if (i === minIndex - 1 || i === maxIndex + 1) {
+        const first = i === minIndex - 1;
+        days.push(
+          <Cap
+            key={key}
+            index={i}
+            offset={offset}
+            half={half}
+            label={first ? "Starts" : "Ends"}
+            date={capDate(first ? minDate : maxDate)}
+          />,
+        );
+        continue;
+      }
       const date = addDays(origin, i);
       days.push(
         <Day
-          key={((i % ring) + ring) % ring}
+          key={key}
           index={i}
           offset={offset}
           half={half}
@@ -260,7 +327,7 @@ export default function DateWheel({ selected, onSelect, now, hasLectures }) {
         {width ? (
           <>
             <Track width={width} />
-            <View style={[styles.highlight, { left: half - CARD_W / 2 }]} pointerEvents="none" />
+            <Animated.View style={[styles.highlight, { left: half - CARD_W / 2 }, highlightStyle]} pointerEvents="none" />
             <View style={[styles.stage, { left: half - ITEM / 2 }]} pointerEvents="none">
               {days}
             </View>
@@ -299,4 +366,7 @@ const styles = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
   dotBusy: { backgroundColor: c.light.colorPrimary },
   dotOnPrimary: { backgroundColor: "#ffffff" },
+  capCard: { borderWidth: 1, borderStyle: "dashed", borderColor: c.light.colorBorder, backgroundColor: c.light.colorSurface, paddingHorizontal: 3 },
+  capLabel: { fontFamily: "Poppins_500Medium", fontSize: 10, color: c.light.colorTextMuted },
+  capDate: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: c.light.colorTextSecondary },
 });
