@@ -13,7 +13,7 @@ import { useSelector } from "react-redux";
 import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { useNow } from "../../hooks/useNow";
 import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
-import { courseLectures, isLecture, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
+import { courseLectures, isLecture, toSchoolDays, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
 
 const c = colorPrimitives;
 
@@ -63,6 +63,7 @@ function ScheduleScreen() {
     [payload],
   );
   const week = useMemo(() => toWeekAgenda(payload?.timetable), [payload]);
+  const schoolDays = useMemo(() => toSchoolDays(payload?.timetable), [payload]);
 
   if (semester) {
     return (
@@ -70,6 +71,7 @@ function ScheduleScreen() {
         // A different semester starts the calendar afresh.
         key={payload.school_semester.id ?? "semester"}
         week={week}
+        schoolDays={schoolDays}
         semester={semester}
         published={Boolean(payload.timetable)}
         refreshing={isRefetching}
@@ -98,7 +100,7 @@ function ScheduleScreen() {
   );
 }
 
-function ScheduleView({ week, semester, published, refreshing, onRefresh }) {
+function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, onRefresh }) {
   const now = useNow(30000);
   // The timetable only runs during its semester, so the calendar does too.
   const [selected, setSelected] = useState(() => semester.clamp(new Date()));
@@ -111,15 +113,18 @@ function ScheduleView({ week, semester, published, refreshing, onRefresh }) {
   const isToday = compareDay(selected, now) === 0;
 
   // Lectures get a status (live / up next / done) for today; breaks and free
-  // periods (gaps in the day, or free slots) sit between them.
+  // periods (gaps in the day, or free slots) sit between them, and free
+  // periods fill the school day from its start to its end.
   const agenda = useMemo(() => {
     const daySlots = week[selected.getDay()] ?? [];
+    const hours = schoolDays[selected.getDay()];
+    const bounds = hours ? { start: atTime(selected, hours.start_time), end: atTime(selected, hours.end_time) } : null;
     const lectures = getDaySchedule(daySlots.filter(isLecture), selected, now);
     const others = daySlots
       .filter((s) => !isLecture(s))
       .map((s) => ({ ...s, start: atTime(selected, s.start_time), end: atTime(selected, s.end_time) }));
-    return withFreePeriods([...lectures, ...others]);
-  }, [week, selected, now]);
+    return withFreePeriods([...lectures, ...others], bounds);
+  }, [week, schoolDays, selected, now]);
 
   const lectures = agenda.filter(isLecture);
   const weekNumber = semester.weekOf(selected);

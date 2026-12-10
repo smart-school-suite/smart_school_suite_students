@@ -164,6 +164,12 @@ export const semesterTimetableResponse = {
       slots: [slot("saturday", "09:00", "12:00", "SWE213", "nkemelu", "innovation")],
     },
   ],
+  // From the operational period the timetable was generated with (the request
+  // payload stored with it), day exceptions applied.
+  school_days: [
+    ...["monday", "tuesday", "wednesday", "thursday", "friday"].map((day) => ({ day, start_time: "07:00", end_time: "17:00" })),
+    { day: "saturday", start_time: "07:00", end_time: "13:00" },
+  ],
 };
 
 // ── Announcements ──────────────────────────────────────────────────────────
