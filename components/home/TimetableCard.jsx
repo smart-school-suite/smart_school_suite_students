@@ -10,15 +10,17 @@ import Pill from "./Pill";
 
 const c = colorPrimitives;
 const red = c.danger;
+const fern = c.fern;
 
 // The "Up next" ring counts down the last hour before a class starts.
 const NEXT_WINDOW_MS = 60 * 60 * 1000;
 
-// Every card is white. A live class is marked in red (the desktop app's red
-// scale); the next one is outlined in primary; finished ones fade.
+// Every card is white. A live class keeps the normal border (red would feel
+// urgent): only its Live tag says so, and its countdown runs in calm fern
+// green. The next one is outlined in primary; finished ones fade.
 const VARIANTS = {
   ongoing: {
-    card: { borderColor: red[200], borderWidth: 1.5 },
+    card: { borderColor: c.light.colorBorder },
     title: c.light.colorTextPrimary,
     text: c.light.colorTextSecondary,
     pill: { label: "Live", color: red[700], backgroundColor: red[50], live: true },
@@ -72,12 +74,12 @@ export default function TimetableCard({ item, width, isToday = true }) {
         ring={{
           remaining: totalMs > 0 ? item.msToEnd / totalMs : 0,
           label: formatCompact(item.msToEnd),
-          color: red[500],
-          trackColor: red[100],
+          color: fern[500],
+          trackColor: fern[100],
         }}
         title={`Ends ${formatCountdown(item.msToEnd)}`}
         caption={`${Math.round(item.progress * 100)}% of the lecture done`}
-        color={red[700]}
+        color={fern[700]}
       />
     );
   } else if (item.status === "next" && isToday) {
