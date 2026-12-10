@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { CalendarCheckLine } from "../../assets/icons/CalendarCheckLine";
+import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { colorPrimitives } from "../../constants/theme";
 import { useNow } from "../../hooks/useNow";
-import { compareDay, formatCountdown, fromDateKey, getDaySchedule, toDateKey } from "../../utils/schedule";
+import { compareDay, fromDateKey, getDaySchedule, toDateKey } from "../../utils/schedule";
 import ScrollCalendar from "../ui/calendar/ScrollCalendar";
-import LiveDot from "./LiveDot";
 import SectionHeader from "./SectionHeader";
 import TimetableCard from "./TimetableCard";
 
@@ -74,25 +74,16 @@ export default function LiveTimetable({ timetable }) {
         />
       </View>
 
-      {isToday && items.length ? (
-        <Pressable
-          onPress={() => scrollToIndex(focusIndex)}
-          accessibilityRole="button"
-          accessibilityHint="Scrolls to this lecture"
-          style={({ pressed }) => [styles.banner, ongoing ? styles.bannerLive : styles.bannerCalm, pressed && { opacity: 0.85 }]}
-        >
-          {ongoing ? <LiveDot color={c.danger[500]} /> : null}
-          <Text style={[styles.bannerLabel, ongoing ? styles.liveLabel : styles.onLight]}>
-            {ongoing ? "Live" : next ? "Next" : "Done"}
+      {/* Only once the day is over: while a class is on or coming up, the
+          card itself says so, and a second "Live" strip read as two things
+          happening at once. */}
+      {isToday && items.length && !ongoing && !next ? (
+        <View style={styles.banner}>
+          <CheckFilled width={16} height={16} color={c.fern[600]} />
+          <Text style={styles.bannerText} numberOfLines={1}>
+            All lectures are over for today
           </Text>
-          <Text style={[styles.bannerText, ongoing ? styles.liveText : styles.onLight]} numberOfLines={1}>
-            {ongoing
-              ? `${ongoing.course_title} · ends ${formatCountdown(ongoing.msToEnd)}`
-              : next
-                ? `${next.course_title} · ${formatCountdown(next.msToStart)}`
-                : "All lectures are over for today"}
-          </Text>
-        </Pressable>
+        </View>
       ) : null}
 
       {items.length ? (
@@ -128,20 +119,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.fern[100],
+    backgroundColor: c.fern[50],
   },
-  // Normal border: the red Live dot and label already say it's happening.
-  bannerLive: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: c.light.colorBorder },
-  bannerCalm: { backgroundColor: c.primary[50], borderWidth: 1, borderColor: c.primary[100] },
-  bannerLabel: {
-    fontFamily: "Poppins_700Bold",
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  bannerText: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1 },
-  liveLabel: { color: c.danger[700] },
-  liveText: { color: c.light.colorTextPrimary },
-  onLight: { color: c.primary[700] },
+  bannerText: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1, color: c.fern[700] },
   empty: {
     alignItems: "center",
     gap: 6,
