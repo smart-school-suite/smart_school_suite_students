@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
@@ -79,9 +80,24 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
   const longDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const semesterSpan = semester.start ? `, ${longDate(semester.start)} to ${longDate(semester.end)}` : "";
 
+  // Only the lecture list scrolls; a hairline appears under the pinned top
+  // once lectures pass beneath it.
+  const listRef = useRef(null);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const dividerStyle = useAnimatedStyle(() => ({ opacity: Math.min(scrollY.value / 12, 1) }));
+
+  // A new day starts at the top of its list.
+  const dayKey = selected.toDateString();
+  useEffect(() => {
+    listRef.current?.scrollTo({ y: 0, animated: false });
+  }, [dayKey]);
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <View style={styles.top}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
             Schedule
@@ -127,9 +143,19 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
             </Pressable>
           ) : null}
         </View>
+        <Animated.View style={[styles.divider, dividerStyle]} />
+      </View>
 
+      <Animated.ScrollView
+        ref={listRef}
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
         {agenda.length ? (
-          <View style={styles.agenda} key={selected.toDateString()}>
+          <View style={styles.agenda} key={dayKey}>
             {agenda.map((item, i) =>
               item.break ? (
                 <BreakRow key={item.id} item={item} index={i} />
@@ -145,7 +171,7 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
             message="Nothing on the timetable. Enjoy the free time!"
           />
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
@@ -153,7 +179,10 @@ export default ScheduleScreen;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#ffffff" },
-  scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
+  top: { paddingHorizontal: 20, paddingTop: 10, gap: 16, backgroundColor: "#ffffff" },
+  divider: { height: 1, marginHorizontal: -20, backgroundColor: c.light.colorBorder },
+  list: { flex: 1 },
+  listContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: -14 },
   heading: { flex: 1, minWidth: 0, gap: 2 },
   title: { flexShrink: 0, fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
