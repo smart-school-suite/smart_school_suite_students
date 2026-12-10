@@ -1,17 +1,19 @@
 import * as Haptics from "expo-haptics";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-  Extrapolation,
-  interpolate,
-  interpolateColor,
+  cancelAnimation,
+  Easing,
   useAnimatedReaction,
-  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { FlagLine } from "../../assets/icons/FlagLine";
 import { colorPrimitives } from "../../constants/theme";
 import { compareDay } from "../../utils/schedule";
 
@@ -27,13 +29,31 @@ const RADIUS = 420;
 const HEIGHT = CARD_H + 56;
 // Text in the wheel may grow with the system font size, but only so far.
 const MAX_SCALE = 1.25;
+// Extra days kept ready on each side, so a fast fling never shows a gap.
+const BUFFER = 4;
+// How far a fling carries: velocity (px/s) times this many seconds.
+const FLING = 0.28;
+// Slower than this (px/s) and letting go is not a fling.
+const MIN_FLING = 350;
+const SPRING = { damping: 28, stiffness: 210, mass: 1 };
+// Past the first or last day the wheel only gives this fraction of the drag.
+const RUBBER = 0.3;
+// Stand-ins for "no limit" that worklets can compare against.
+const NO_MIN = -1e6;
+const NO_MAX = 1e6;
 
-const addDays = (date, n) => {
+const DAY_MS = 86400000;
+const startOfDay = (date) => {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
+  return d;
+};
+const addDays = (date, n) => {
+  const d = startOfDay(date);
   d.setDate(d.getDate() + n);
   return d;
 };
+const daysBetween = (from, to) => Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS);
 
 /** How far below the top of the circle a point `x` from its centre sits. */
 const arcDrop = (x) => {
@@ -42,9 +62,8 @@ const arcDrop = (x) => {
   return RADIUS - Math.sqrt(RADIUS * RADIUS - clamped * clamped);
 };
 
-/** The curve the days ride on, drawn behind them. */
-function Track({ width }) {
-  if (!width) return null;
+/** The curve the days ride on, drawn once behind them. */
+const Track = memo(function Track({ width }) {
   const half = width / 2;
   const points = [];
   for (let x = -half; x <= half; x += 8) points.push(`${(half + x).toFixed(1)},${(CARD_H / 2 + 6 + arcDrop(x)).toFixed(1)}`);
@@ -53,220 +72,301 @@ function Track({ width }) {
       <Path d={`M${points.join(" L")}`} stroke={c.primary[100]} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" fill="none" />
     </Svg>
   );
-}
+});
 
-const Day = memo(function Day({ date, index, scrollX, isToday, busy, onPress }) {
-  const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
-
-  const cardStyle = useAnimatedStyle(() => {
-    const offset = index * ITEM - scrollX.value;
-    const distance = offset / ITEM;
-    const angle = Math.asin(Math.max(-0.95, Math.min(0.95, offset / RADIUS)));
+/**
+ * One day on the wheel. Only its position, tilt and the cross-fade between
+ * its plain face and its selected face animate, all on the UI thread.
+ */
+/** Where a slot sits on the curve, how much it tilts, shrinks and fades. */
+function useSlotPosition(index, offset, half) {
+  return useAnimatedStyle(() => {
+    const x = index * ITEM - offset.value;
+    const distance = Math.abs(x) / ITEM;
+    if (Math.abs(x) > half + ITEM) return { opacity: 0, transform: [{ translateX: x }] };
+    const angle = Math.asin(Math.max(-0.95, Math.min(0.95, x / RADIUS)));
     return {
-      opacity: interpolate(Math.abs(distance), [0, 3, 6], [1, 0.75, 0.25], Extrapolation.CLAMP),
+      opacity: distance < 3 ? 1 - distance * 0.08 : Math.max(0.2, 0.76 - (distance - 3) * 0.18),
       transform: [
-        { translateY: arcDrop(offset) },
+        { translateX: x },
+        { translateY: arcDrop(x) },
         { rotate: `${angle}rad` },
-        { scale: interpolate(Math.abs(distance), [0, 1, 4], [1, 0.86, 0.74], Extrapolation.CLAMP) },
+        { scale: distance < 1 ? 1 - distance * 0.14 : Math.max(0.74, 0.86 - (distance - 1) * 0.04) },
       ],
-      backgroundColor: interpolateColor(Math.min(Math.abs(distance), 1), [0, 1], [c.light.colorPrimary, "#ffffff"]),
-      borderColor: interpolateColor(
-        Math.min(Math.abs(distance), 1),
-        [0, 1],
-        [c.light.colorPrimary, isToday ? c.light.colorPrimary : c.light.colorBorder],
-      ),
     };
   });
+}
 
-  const weekdayRest = isToday ? c.light.colorPrimary : c.light.colorTextMuted;
-  const dateRest = isToday ? c.light.colorPrimary : c.light.colorTextPrimary;
-  const weekdayStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(Math.min(Math.abs((index * ITEM - scrollX.value) / ITEM), 1), [0, 1], ["#ffffff", weekdayRest]),
-  }));
-  const dateStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(Math.min(Math.abs((index * ITEM - scrollX.value) / ITEM), 1), [0, 1], ["#ffffff", dateRest]),
-  }));
-  const dotStyle = useAnimatedStyle(() => ({
-    backgroundColor: busy
-      ? interpolateColor(Math.min(Math.abs((index * ITEM - scrollX.value) / ITEM), 1), [0, 1], ["#ffffff", c.light.colorPrimary])
-      : "transparent",
-  }));
+const Day = memo(function Day({ index, offset, half, weekday, date, isToday, busy }) {
+  const position = useSlotPosition(index, offset, half);
+  // The plain face fades out as the day reaches the middle, where the
+  // selected face (white on the fixed blue highlight) fades in.
+  const plain = useAnimatedStyle(() => ({ opacity: Math.min(Math.abs(index * ITEM - offset.value) / ITEM, 1) }));
+  const selected = useAnimatedStyle(() => ({ opacity: 1 - Math.min(Math.abs(index * ITEM - offset.value) / ITEM, 1) }));
 
+  const tint = isToday ? c.light.colorPrimary : null;
   return (
-    <Pressable
-      onPress={() => onPress(index)}
-      style={styles.slot}
-      accessibilityRole="button"
-      accessibilityLabel={`${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${isToday ? ", today" : ""}${busy ? "" : ", no lectures"}`}
-    >
-      <Animated.View style={[styles.card, cardStyle]}>
-        <Animated.Text style={[styles.weekday, weekdayStyle]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
+    <Animated.View style={[styles.slot, position]} pointerEvents="none">
+      <Animated.View style={[styles.card, styles.plainCard, isToday && styles.todayCard, plain]}>
+        <Text style={[styles.weekday, tint && { color: tint }]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
           {weekday}
-        </Animated.Text>
-        <Animated.Text style={[styles.date, dateStyle]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
-          {date.getDate()}
-        </Animated.Text>
-        <Animated.View style={[styles.dot, dotStyle]} />
+        </Text>
+        <Text style={[styles.date, tint && { color: tint }]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
+          {date}
+        </Text>
+        <View style={[styles.dot, busy && styles.dotBusy]} />
       </Animated.View>
-    </Pressable>
+      <Animated.View style={[styles.card, StyleSheet.absoluteFill, selected]}>
+        <Text style={[styles.weekday, styles.onPrimary]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
+          {weekday}
+        </Text>
+        <Text style={[styles.date, styles.onPrimary]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
+          {date}
+        </Text>
+        <View style={[styles.dot, busy && styles.dotOnPrimary]} />
+      </Animated.View>
+    </Animated.View>
+  );
+});
+
+/** Marks the first or last day of the semester: the wheel stops here. */
+const Cap = memo(function Cap({ index, offset, half, label, date }) {
+  const position = useSlotPosition(index, offset, half);
+  return (
+    <Animated.View style={[styles.slot, position]} pointerEvents="none">
+      <View style={[styles.card, styles.capCard]}>
+        <FlagLine width={15} height={15} color={c.light.colorTextMuted} />
+        <Text style={styles.capLabel} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={styles.capDate} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1} adjustsFontSizeToFit>
+          {date}
+        </Text>
+      </View>
+    </Animated.View>
   );
 });
 
 /**
- * A curved wheel of days: swipe or tap to pick a date. The day in the middle
- * is the selected one; days further out dip down the curve, tilt and fade.
- * A dot under a day means it has lectures; today is outlined.
+ * A curved wheel of days: drag, fling or tap to pick a date. The day in the
+ * middle is the selected one; days further out dip down the curve, tilt and
+ * fade. A dot under a day means it has lectures; today is outlined.
+ * Given `minDate` / `maxDate` (the semester), it stops there: a flag card
+ * marks each end and dragging past it only stretches a little.
  *
- * Covers `pastDays` before and `futureDays` after `now`.
+ * Built for speed: a fixed handful of day slots is reused as the wheel turns
+ * (no list, nothing mounted mid-scroll), and the drag, fling and snap run on
+ * the UI thread. React only hears about it when a new day reaches the middle
+ * (to relabel the one slot that wrapped around) and when the wheel settles.
  */
-export default function DateWheel({ selected, onSelect, now, hasLectures, pastDays = 180, futureDays = 365 }) {
-  const listRef = useRef(null);
+export default function DateWheel({ selected, onSelect, now, hasLectures, minDate, maxDate }) {
   const [width, setWidth] = useState(0);
-  const scrollX = useSharedValue(0);
-  const lastTick = useSharedValue(-1);
-  const settleTimer = useRef(null);
-
-  const origin = useMemo(() => addDays(now, -pastDays), [now.toDateString(), pastDays]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dates = useMemo(
-    () => Array.from({ length: pastDays + futureDays + 1 }, (_, i) => addDays(origin, i)),
-    [origin, pastDays, futureDays],
-  );
-  const indexOf = useCallback(
-    (date) => Math.max(0, Math.min(dates.length - 1, Math.round((addDays(date, 0) - origin) / 86400000))),
-    [dates.length, origin],
-  );
-  const selectedIndex = indexOf(selected);
-
-  // Keep the wheel on the selected day when it changes from outside (Today).
-  const scrolledTo = useRef(null);
-  useEffect(() => {
-    if (!width || scrolledTo.current === selectedIndex) return;
-    const first = scrolledTo.current === null;
-    scrolledTo.current = selectedIndex;
-    listRef.current?.scrollToOffset({ offset: selectedIndex * ITEM, animated: !first });
-    if (first) scrollX.value = selectedIndex * ITEM;
-  }, [selectedIndex, width, scrollX]);
-
-  const settle = useCallback(
-    (x) => {
-      const index = Math.max(0, Math.min(dates.length - 1, Math.round(x / ITEM)));
-      scrolledTo.current = index;
-      if (Math.abs(x - index * ITEM) > 1) listRef.current?.scrollToOffset({ offset: index * ITEM, animated: true });
-      if (index !== selectedIndex) onSelect(dates[index]);
+  // Day 0 is today at mount; the wheel runs on in both directions.
+  const [origin] = useState(() => startOfDay(new Date()));
+  const minIndex = minDate ? daysBetween(origin, minDate) : NO_MIN;
+  const maxIndex = maxDate ? Math.max(minIndex, daysBetween(origin, maxDate)) : NO_MAX;
+  const clampIndex = useCallback(
+    (i) => {
+      "worklet";
+      return Math.max(minIndex, Math.min(maxIndex, i));
     },
-    [dates, onSelect, selectedIndex],
+    [minIndex, maxIndex],
+  );
+  const selectedIndex = clampIndex(daysBetween(origin, selected));
+
+  const offset = useSharedValue(selectedIndex * ITEM);
+  const dragStart = useSharedValue(0);
+  const [center, setCenter] = useState(selectedIndex);
+  const committed = useRef(selectedIndex);
+
+  const commit = useCallback(
+    (index) => {
+      committed.current = index;
+      setCenter(index);
+      if (index !== daysBetween(origin, selected)) onSelect(addDays(origin, index));
+    },
+    [onSelect, origin, selected],
   );
 
-  const tick = useCallback(() => {
+  const onCenterChange = useCallback((index) => {
+    setCenter(index);
     if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
   }, []);
 
-  // A light tick each time a new day passes the middle.
+  // A new day in the middle: relabel the slot that wrapped round, and tick.
   useAnimatedReaction(
-    () => Math.round(scrollX.value / ITEM),
+    () => clampIndex(Math.round(offset.value / ITEM)),
     (index, previous) => {
-      if (previous !== null && index !== previous && index !== lastTick.value) {
-        lastTick.value = index;
-        scheduleOnRN(tick);
-      }
+      if (previous !== null && index !== previous) scheduleOnRN(onCenterChange, index);
     },
   );
 
-  // The web has no momentum events: settle once scrolling has stopped.
-  const onWebScroll = useCallback(
-    (x) => {
-      clearTimeout(settleTimer.current);
-      settleTimer.current = setTimeout(() => settle(x), 140);
-    },
-    [settle],
-  );
-  useEffect(() => () => clearTimeout(settleTimer.current), []);
+  // Glide to a day picked from outside the wheel (the Today button). Far
+  // jumps start a week away so the wheel doesn't spin through months.
+  useEffect(() => {
+    if (selectedIndex === committed.current) return;
+    committed.current = selectedIndex;
+    cancelAnimation(offset);
+    const from = Math.round(offset.value / ITEM);
+    if (Math.abs(selectedIndex - from) > 14) {
+      offset.value = (selectedIndex + (selectedIndex > from ? -7 : 7)) * ITEM;
+    }
+    offset.value = withTiming(selectedIndex * ITEM, { duration: 380, easing: Easing.out(Easing.cubic) });
+    setCenter(selectedIndex);
+  }, [selectedIndex, offset]);
 
-  const onScroll = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      scrollX.value = e.contentOffset.x;
-      if (Platform.OS === "web") scheduleOnRN(onWebScroll, e.contentOffset.x);
-    },
+  const { gesture, step } = useMemo(() => {
+    const settleOn = (wanted, velocity = 0) => {
+      "worklet";
+      const target = clampIndex(wanted);
+      offset.value = withSpring(target * ITEM, { ...SPRING, velocity }, (finished) => {
+        if (finished) scheduleOnRN(commit, target);
+      });
+    };
+
+    const pan = Gesture.Pan()
+      .activeOffsetX([-8, 8])
+      .failOffsetY([-12, 12])
+      .onBegin(() => {
+        cancelAnimation(offset);
+        dragStart.value = offset.value;
+      })
+      .onUpdate((e) => {
+        // Beyond the semester's ends the wheel resists, like a rubber band.
+        const raw = dragStart.value - e.translationX;
+        const low = minIndex * ITEM;
+        const high = maxIndex * ITEM;
+        offset.value = raw < low ? low - (low - raw) * RUBBER : raw > high ? high + (raw - high) * RUBBER : raw;
+      })
+      .onEnd((e) => {
+        // Only a real fling carries the wheel on; a slow drag lands where it is.
+        const velocity = Math.abs(e.velocityX) < MIN_FLING ? 0 : e.velocityX;
+        settleOn(Math.round((offset.value - velocity * FLING) / ITEM), -velocity);
+      })
+      .onFinalize((e, success) => {
+        // A touch that never became a drag still leaves the wheel on a day.
+        if (!success && offset.value % ITEM !== 0) settleOn(Math.round(offset.value / ITEM));
+      });
+
+    const tap = Gesture.Tap()
+      .maxDuration(300)
+      .onEnd((e) => {
+        settleOn(Math.round((offset.value + e.x - width / 2) / ITEM));
+      });
+
+    return {
+      gesture: Gesture.Race(pan, tap),
+      step: (by) => {
+        const target = clampIndex(Math.round(offset.value / ITEM) + by);
+        offset.value = withTiming(target * ITEM, { duration: 220 }, (finished) => {
+          if (finished) scheduleOnRN(commit, target);
+        });
+      },
+    };
+  }, [offset, dragStart, commit, width, clampIndex, minIndex, maxIndex]);
+
+  // The blue highlight steps aside while the wheel is pulled past an end.
+  const highlightStyle = useAnimatedStyle(() => {
+    const over = Math.max(minIndex * ITEM - offset.value, offset.value - maxIndex * ITEM, 0);
+    return { opacity: 1 - Math.min(over / (ITEM * 0.6), 1) };
   });
 
-  const onPressDay = useCallback(
-    (index) => {
-      scrolledTo.current = index;
-      listRef.current?.scrollToOffset({ offset: index * ITEM, animated: true });
-      if (index !== selectedIndex) onSelect(dates[index]);
-    },
-    [dates, onSelect, selectedIndex],
-  );
-
-  const renderItem = useCallback(
-    ({ item, index }) => (
-      <Day
-        date={item}
-        index={index}
-        scrollX={scrollX}
-        isToday={compareDay(item, now) === 0}
-        busy={hasLectures(item)}
-        onPress={onPressDay}
-      />
-    ),
-    [scrollX, now, hasLectures, onPressDay],
-  );
-
-  const side = Math.max(0, (width - ITEM) / 2);
+  // The days in view plus a few either side, each in a slot keyed by its
+  // place in a ring: moving one day on re-renders a single slot.
+  const half = width / 2;
+  const reach = Math.ceil(half / ITEM) + BUFFER;
+  const ring = reach * 2 + 1;
+  const days = [];
+  if (width) {
+    const capDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    for (let i = Math.max(center - reach, minIndex - 1); i <= Math.min(center + reach, maxIndex + 1); i++) {
+      const key = ((i % ring) + ring) % ring;
+      if (i === minIndex - 1 || i === maxIndex + 1) {
+        const first = i === minIndex - 1;
+        days.push(
+          <Cap
+            key={key}
+            index={i}
+            offset={offset}
+            half={half}
+            label={first ? "Starts" : "Ends"}
+            date={capDate(first ? minDate : maxDate)}
+          />,
+        );
+        continue;
+      }
+      const date = addDays(origin, i);
+      days.push(
+        <Day
+          key={key}
+          index={i}
+          offset={offset}
+          half={half}
+          weekday={date.toLocaleDateString("en-GB", { weekday: "short" })}
+          date={date.getDate()}
+          isToday={compareDay(date, now) === 0}
+          busy={hasLectures(date)}
+        />,
+      );
+    }
+  }
 
   return (
-    <View
-      style={styles.wrap}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      accessibilityRole="adjustable"
-      accessibilityLabel="Date"
-      accessibilityValue={{ text: selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) }}
-      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-      onAccessibilityAction={(e) => onPressDay(Math.max(0, Math.min(dates.length - 1, selectedIndex + (e.nativeEvent.actionName === "increment" ? 1 : -1))))}
-    >
-      <Track width={width} />
-      {width ? (
-        <Animated.FlatList
-          ref={listRef}
-          data={dates}
-          horizontal
-          keyExtractor={(d) => d.toDateString()}
-          renderItem={renderItem}
-          getItemLayout={(_, index) => ({ length: ITEM, offset: ITEM * index, index })}
-          initialScrollIndex={selectedIndex}
-          initialNumToRender={Math.ceil(width / ITEM) + 4}
-          windowSize={5}
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={ITEM}
-          decelerationRate="fast"
-          contentContainerStyle={{ paddingHorizontal: side }}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
-          onScrollEndDrag={(e) => {
-            // No momentum when the finger stops before letting go.
-            if (Math.abs(e.nativeEvent.velocity?.x ?? 1) < 0.05) settle(e.nativeEvent.contentOffset.x);
-          }}
-        />
-      ) : null}
-    </View>
+    <GestureDetector gesture={gesture}>
+      <View
+        style={styles.wrap}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Date"
+        accessibilityHint="Swipe left or right to choose a day"
+        accessibilityValue={{ text: selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) }}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}
+      >
+        {width ? (
+          <>
+            <Track width={width} />
+            <Animated.View style={[styles.highlight, { left: half - CARD_W / 2 }, highlightStyle]} pointerEvents="none" />
+            <View style={[styles.stage, { left: half - ITEM / 2 }]} pointerEvents="none">
+              {days}
+            </View>
+          </>
+        ) : null}
+      </View>
+    </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: HEIGHT, marginHorizontal: -20 },
-  slot: { width: ITEM, height: HEIGHT, alignItems: "center", paddingTop: 4 },
+  wrap: { height: HEIGHT, marginHorizontal: -20, overflow: "hidden" },
+  stage: { position: "absolute", top: 0, width: ITEM, height: HEIGHT },
+  highlight: {
+    position: "absolute",
+    top: 4,
+    width: CARD_W,
+    height: CARD_H,
+    borderRadius: 18,
+    backgroundColor: c.light.colorPrimary,
+  },
+  slot: { position: "absolute", top: 4, left: 0, width: ITEM, alignItems: "center" },
   card: {
     width: CARD_W,
-    minHeight: CARD_H,
+    height: CARD_H,
     borderRadius: 18,
-    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 1,
-    paddingVertical: 8,
   },
-  weekday: { fontFamily: "Poppins_500Medium", fontSize: 11 },
-  date: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 26 },
+  plainCard: { borderWidth: 1, borderColor: c.light.colorBorder, backgroundColor: "#ffffff" },
+  todayCard: { borderColor: c.light.colorPrimary },
+  weekday: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
+  date: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 26, color: c.light.colorTextPrimary },
+  onPrimary: { color: "#ffffff" },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
+  dotBusy: { backgroundColor: c.light.colorPrimary },
+  dotOnPrimary: { backgroundColor: "#ffffff" },
+  capCard: { borderWidth: 1, borderStyle: "dashed", borderColor: c.light.colorBorder, backgroundColor: c.light.colorSurface, paddingHorizontal: 3 },
+  capLabel: { fontFamily: "Poppins_500Medium", fontSize: 10, color: c.light.colorTextMuted },
+  capDate: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: c.light.colorTextSecondary },
 });

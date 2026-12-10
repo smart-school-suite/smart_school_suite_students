@@ -80,3 +80,38 @@ export const clockLabel = (hhmm) => {
   const m = mins % 60;
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
+
+const WEEK_MS = 7 * 86400000;
+const parseDay = (key) => {
+  const [y, m, d] = String(key ?? "").split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+};
+const titleCase = (s) => String(s ?? "").replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+/**
+ * School semester details -> { name, start, end, weeks, weekOf(date), clamp(date) }.
+ * Without usable dates the calendar is left unbounded (start/end null).
+ */
+export function toSemester(response) {
+  const start = parseDay(response?.start_date);
+  const end = parseDay(response?.end_date);
+  const bounded = start && end && start <= end;
+  const weekOf = (date) =>
+    bounded ? Math.floor((startOfWeek(date) - startOfWeek(start)) / WEEK_MS) + 1 : null;
+  return {
+    name: titleCase(response?.semester?.name) || "Semester",
+    start: bounded ? start : null,
+    end: bounded ? end : null,
+    weeks: bounded ? weekOf(end) : null,
+    weekOf,
+    /** The date, kept inside the semester. */
+    clamp: (date) => {
+      if (!bounded) return date;
+      if (date < start) return new Date(start);
+      if (date > new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59)) return new Date(end);
+      return date;
+    },
+    contains: (date) => !bounded || (date >= start && date <= new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59)),
+  };
+}
