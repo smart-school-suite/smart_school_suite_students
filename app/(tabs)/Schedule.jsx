@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useSelector } from "react-redux";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import DateWheel from "../../components/schedule/DateWheel";
 import { BreakRow, LectureRow } from "../../components/schedule/LectureRow";
@@ -13,7 +12,6 @@ import { useNow } from "../../hooks/useNow";
 import { schoolSemesterResponse, semesterTimetableResponse } from "../../mocks/home";
 import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
 import { courseLectures, toSemester, toWeekAgenda } from "../../utils/scheduleData";
-import { getAcademicLine } from "../../utils/student";
 
 const c = colorPrimitives;
 
@@ -29,8 +27,6 @@ const addDays = (date, n) => {
 
 function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
   const now = useNow(30000);
-  const user = useSelector((state) => state.auth.user);
-  const academicLine = getAcademicLine(user);
   // The timetable only runs during its semester, so the calendar does too.
   const [selected, setSelected] = useState(() => semester.clamp(new Date()));
   const goToday = () => setSelected(semester.clamp(new Date()));
@@ -78,7 +74,10 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
 
   const weekday = selected.toLocaleDateString("en-GB", { weekday: "long" });
   const longDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const semesterSpan = semester.start ? `, ${longDate(semester.start)} to ${longDate(semester.end)}` : "";
+  // The pill keeps the range short ("5 Dec – 5 Feb"); the month label under
+  // the wheel already says the year.
+  const shortDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const range = semester.start ? `${shortDate(semester.start)} – ${shortDate(semester.end)}` : null;
 
   // Only the lecture list scrolls; a hairline appears under the pinned top
   // once lectures pass beneath it.
@@ -102,15 +101,22 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
           <Text style={styles.title} accessibilityRole="header">
             Schedule
           </Text>
-          {/* Which semester's timetable this is. */}
-          <View style={styles.semesterPill} accessible accessibilityLabel={`${semester.name} timetable${semesterSpan}`}>
-            <CalendarLine width={16} height={16} color={c.light.colorTextPrimary} />
-            <Text style={styles.semesterText} numberOfLines={1}>
-              {semester.name}
-            </Text>
-          </View>
+          {/* When the semester runs. */}
+          {range ? (
+            <View
+              style={styles.semesterPill}
+              accessible
+              accessibilityLabel={`${semester.name} runs from ${longDate(semester.start)} to ${longDate(semester.end)}`}
+            >
+              <CalendarLine width={16} height={16} color={c.light.colorTextPrimary} />
+              <Text style={styles.semesterText} numberOfLines={1}>
+                {range}
+              </Text>
+            </View>
+          ) : null}
         </View>
-        {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
+        {/* Which semester's timetable this is. */}
+        <Text style={styles.subtitle}>{semester.name}</Text>
 
         <DateWheel
           selected={selected}

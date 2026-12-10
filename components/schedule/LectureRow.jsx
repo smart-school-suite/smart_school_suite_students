@@ -14,11 +14,13 @@ import Avatar from "../ui/Avatar";
 
 const c = colorPrimitives;
 const red = c.danger;
+const fern = c.fern;
 
-// Same language as Home's timetable: a live lecture is marked in red, the
-// next one in primary, finished ones fade.
+// A live lecture keeps the normal card and border (red would feel urgent);
+// only its Live tag says so, and its progress runs in calm fern green. The
+// next one is outlined in primary; finished ones fade.
 const STATUS = {
-  ongoing: { accent: red[500], border: red[200], pill: { label: "Live", color: red[700], backgroundColor: red[50], live: true } },
+  ongoing: { accent: fern[500], border: c.light.colorBorder, pill: { label: "Live", color: red[700], backgroundColor: red[50], live: true } },
   next: { accent: c.light.colorPrimary, border: c.primary[200], pill: { label: "Up next", color: c.primary[700], backgroundColor: c.primary[50] } },
   upcoming: { accent: c.light.colorTextMuted, border: c.light.colorBorder, pill: null },
   done: { accent: c.light.colorBorder, border: c.light.colorBorder, pill: { label: "Done", color: c.light.colorTextMuted, backgroundColor: c.light.colorSurface } },
@@ -60,7 +62,7 @@ function Dashes({ color }) {
 
 /** "Ends in 25 min" / "Starts in 40 min", only for today. */
 function Countdown({ item, status }) {
-  if (status === "ongoing") return <Text style={[styles.countdown, { color: red[700] }]}>Ends {formatCountdown(item.msToEnd)}</Text>;
+  if (status === "ongoing") return <Text style={[styles.countdown, { color: fern[700] }]}>Ends {formatCountdown(item.msToEnd)}</Text>;
   if (status === "next") return <Text style={[styles.countdown, { color: c.primary[700] }]}>Starts {formatCountdown(item.msToStart)}</Text>;
   return null;
 }
@@ -81,8 +83,8 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
   return (
     <Animated.View entering={entering(index)} style={styles.row}>
       <View style={styles.rail}>
-        <Time date={item.start} strong color={live ? red[600] : fg} />
-        <Dashes color={live ? red[200] : c.light.colorBorder} />
+        <Time date={item.start} strong color={fg} />
+        <Dashes color={live ? fern[200] : c.light.colorBorder} />
         <Time date={item.end} color={c.light.colorTextMuted} />
       </View>
 
@@ -93,7 +95,7 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
         accessibilityHint="Shows the lecture details"
         style={({ pressed }) => [
           styles.card,
-          { borderColor: v.border, borderWidth: live || status === "next" ? 1.5 : 1 },
+          { borderColor: v.border, borderWidth: status === "next" ? 1.5 : 1 },
           done && styles.cardDone,
           pressed && styles.cardPressed,
         ]}
@@ -232,8 +234,8 @@ const styles = StyleSheet.create({
   teacher: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1 },
   progressRow: { gap: 6 },
   countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
-  track: { height: 4, borderRadius: 2, backgroundColor: red[50], overflow: "hidden" },
-  fill: { height: 4, borderRadius: 2, backgroundColor: red[500] },
+  track: { height: 4, borderRadius: 2, backgroundColor: fern[100], overflow: "hidden" },
+  fill: { height: 4, borderRadius: 2, backgroundColor: fern[500] },
   break: {
     flex: 1,
     justifyContent: "center",

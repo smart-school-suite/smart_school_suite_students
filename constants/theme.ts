@@ -34,6 +34,16 @@ export const colorPrimitives = {
     500: '#34b433',
   },
 
+  // Fern green: calm progress (e.g. how far a live lecture has run), not a status.
+  fern: {
+    50: '#f2f8f0',
+    100: '#e1efdc',
+    200: '#c3dfb9',
+    500: '#4f9a3c',
+    600: '#3e7d2f',
+    700: '#336428',
+  },
+
   danger: {
     50: '#fff0f0',
     100: '#ffdddd',
