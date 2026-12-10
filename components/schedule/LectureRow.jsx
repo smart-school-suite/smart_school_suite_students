@@ -1,14 +1,16 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
+import { BookLine } from "../../assets/icons/BookLine";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { ClockLine } from "../../assets/icons/ClockLine";
+import { CupLine } from "../../assets/icons/CupLine";
 import { Hash } from "../../assets/icons/Hash";
 import { Location } from "../../assets/icons/Location";
 import { colorPrimitives } from "../../constants/theme";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
 import { TAG_COLORS } from "../../utils/tagColors";
-import { lecturerInitials } from "../course/courseParts";
+import { JointPill, lecturerInitials } from "../course/courseParts";
 import Pill from "../home/Pill";
 import Avatar from "../ui/Avatar";
 
@@ -91,7 +93,7 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
       <Pressable
         onPress={onPress}
         accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-        accessibilityLabel={`${item.course_title}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${item.teacher_name ? `, with ${item.teacher_name}` : ""}`}
+        accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${item.teacher_name ? `, with ${item.teacher_name}` : ""}`}
         accessibilityHint="Shows the lecture details"
         style={({ pressed }) => [
           styles.card,
@@ -106,6 +108,7 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
               <Pill key={t.id} label={t.label} color={done ? c.light.colorTextMuted : t.color} backgroundColor={done ? c.light.colorSurface : t.backgroundColor} />
             ))}
             {item.isLab ? <Pill label="Lab" color={TAG_COLORS.slate.color} backgroundColor={TAG_COLORS.slate.backgroundColor} /> : null}
+            {item.is_joint ? <JointPill /> : null}
           </View>
           {isToday && v.pill ? (
             <Pill
@@ -178,22 +181,86 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
   );
 }
 
-/** A break between lectures. */
-export function BreakRow({ item, index = 0 }) {
+// Breaks are a warm, solid card (time off); free periods a quiet dashed one
+// (no class, the time is the student's own).
+const GAP_TONES = {
+  break: {
+    title: "Break",
+    Icon: CupLine,
+    card: { backgroundColor: "#fff8ec", borderColor: "#fbe3bd", borderStyle: "solid" },
+    tile: "#fdecd0",
+    icon: "#b45309",
+    hint: null,
+  },
+  free: {
+    title: "Free period",
+    Icon: BookLine,
+    card: { backgroundColor: TAG_COLORS.slate.backgroundColor, borderColor: "#cbd5e1", borderStyle: "dashed" },
+    tile: "#eef2f6",
+    icon: TAG_COLORS.slate.color,
+    hint: "No class scheduled",
+  },
+};
+
+/** Where `now` sits against a break or free period: before, during or after. */
+const gapStatus = (item, now, isToday) => {
+  if (!isToday || !now) return "upcoming";
+  if (now >= item.end) return "done";
+  if (now >= item.start) return "ongoing";
+  return "upcoming";
+};
+
+/**
+ * A break or a free period between lectures: an icon, what it is, how long
+ * it lasts and when it ends. Today, the one under way says "Now" and counts
+ * down; those already over fade.
+ */
+function GapRow({ kind, item, index = 0, now, isToday }) {
+  const tone = GAP_TONES[kind];
+  const status = gapStatus(item, now, isToday);
+  const live = status === "ongoing";
+  const done = status === "done";
+  // Non-breaking spaces keep "until 1:00 PM" together when the line wraps.
+  const until = `until ${formatClock(item.end).replace(" ", " ")}`;
+  const detail = live ? `Ends ${formatCountdown(item.end - now)}` : `${formatDuration(item.minutes)} · ${until}`;
+
   return (
     <Animated.View entering={entering(index)} style={styles.row}>
       <View style={styles.rail}>
         <Time date={item.start} color={c.light.colorTextMuted} />
       </View>
-      <View style={styles.break}>
-        <Text style={styles.breakText} numberOfLines={2}>
-          Break · {formatDuration(item.minutes)}
-          <Text style={styles.breakTime}>{`  until ${formatClock(item.end)}`}</Text>
-        </Text>
+      <View
+        style={[styles.gap, tone.card, done && styles.gapDone]}
+        accessible
+        accessibilityLabel={`${tone.title}, ${formatDuration(item.minutes)}, ${formatClock(item.start)} to ${formatClock(item.end)}${live ? ", now" : ""}`}
+      >
+        <View style={[styles.gapTile, { backgroundColor: tone.tile }]}>
+          <tone.Icon width={20} height={20} color={tone.icon} />
+        </View>
+        <View style={styles.gapBody}>
+          <Text style={styles.gapTitle} numberOfLines={1}>
+            {tone.title}
+          </Text>
+          <Text style={[styles.gapDetail, live && { color: tone.icon }]} numberOfLines={2}>
+            {detail}
+          </Text>
+          {tone.hint && !live && !done ? (
+            <Text style={styles.gapHint} numberOfLines={1}>
+              {tone.hint}
+            </Text>
+          ) : null}
+        </View>
+        {live ? <Pill label="Now" color={tone.icon} backgroundColor="#ffffff" style={styles.status} /> : null}
       </View>
     </Animated.View>
   );
 }
+
+/** A break between lectures. */
+export const BreakRow = (props) => <GapRow kind="break" {...props} />;
+
+/** Time with no class: a gap between lectures, or a free slot. */
+export const FreeRow = (props) => <GapRow kind="free" {...props} />;
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 10 },
@@ -236,16 +303,22 @@ const styles = StyleSheet.create({
   countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
   track: { height: 4, borderRadius: 2, backgroundColor: fern[100], overflow: "hidden" },
   fill: { height: 4, borderRadius: 2, backgroundColor: fern[500] },
-  break: {
+  gap: {
     flex: 1,
-    justifyContent: "center",
-    paddingVertical: 10,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: c.light.colorBorder,
   },
-  breakText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorTextSecondary },
-  breakTime: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
+  gapDone: { opacity: 0.55 },
+  gapTile: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  gapBody: { flex: 1, minWidth: 0, gap: 1 },
+  gapTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
+  gapDetail: { fontFamily: "Poppins_500Medium", fontSize: 12, lineHeight: 17, color: c.light.colorTextSecondary },
+  gapHint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 17, color: c.light.colorTextMuted },
 });

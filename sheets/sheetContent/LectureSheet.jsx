@@ -3,10 +3,11 @@ import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-shee
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ClockLine } from "../../assets/icons/ClockLine";
 import { Location } from "../../assets/icons/Location";
-import { CourseCode, CourseTypePills, lecturerInitials } from "../../components/course/courseParts";
+import { CourseCodeRow, CourseTypePills, JointCourseCard, lecturerInitials } from "../../components/course/courseParts";
 import Avatar from "../../components/ui/Avatar";
 import { colorPrimitives } from "../../constants/theme";
 import { formatDuration } from "../../utils/schedule";
+import { toSharedWith } from "../../utils/courseData";
 import { clockLabel, dayLabel } from "../../utils/scheduleData";
 
 const c = colorPrimitives;
@@ -44,13 +45,14 @@ export default function LectureSheet(props) {
   const iconColor = c.primary[700];
   const time = `${clockLabel(l.start_time)} – ${clockLabel(l.end_time)}`;
   const hallKind = (l.hall_types ?? []).join(", ");
+  const sharedWith = toSharedWith(l.shared_specialties);
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
       <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.topRow}>
-            <CourseCode code={l.course_code} large />
+            <CourseCodeRow code={l.course_code} joint={l.is_joint} large />
             <CourseTypePills types={l.types} />
           </View>
 
@@ -79,6 +81,13 @@ export default function LectureSheet(props) {
               />
             ) : null}
           </View>
+
+          {l.is_joint ? (
+            <View style={styles.section}>
+              <SectionTitle>Joint course</SectionTitle>
+              <JointCourseCard sharedWith={sharedWith} />
+            </View>
+          ) : null}
 
           {l.teacher_name ? (
             <View style={styles.section}>

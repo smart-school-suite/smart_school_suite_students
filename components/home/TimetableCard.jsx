@@ -5,6 +5,7 @@ import { Location } from "../../assets/icons/Location";
 import { UserLine } from "../../assets/icons/UserLine";
 import { colorPrimitives } from "../../constants/theme";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
+import { JointPill } from "../course/courseParts";
 import Pill from "./Pill";
 
 const c = colorPrimitives;
@@ -130,11 +131,14 @@ export default function TimetableCard({ item, width, isToday = true }) {
     <View
       style={[styles.card, v.card, { width }]}
       accessible
-      accessibilityLabel={`${item.course_title}, ${item.course_code}. ${pill.label}. ${timeRange} in ${item.hall_name} with ${item.teacher_name}.`}
+      accessibilityLabel={`${item.course_title}, ${item.course_code}${item.is_joint ? ", joint course" : ""}. ${pill.label}. ${timeRange} in ${item.hall_name} with ${item.teacher_name}.`}
     >
       <View style={styles.topRow}>
         <Pill {...pill} />
-        <Text style={[styles.code, { color: v.text }]}>{item.course_code}</Text>
+        <View style={styles.codeRow}>
+          {item.is_joint ? <JointPill /> : null}
+          <Text style={[styles.code, { color: v.text }]}>{item.course_code}</Text>
+        </View>
       </View>
 
       <Text style={[styles.title, { color: v.title }]} numberOfLines={2}>
@@ -178,6 +182,7 @@ const styles = StyleSheet.create({
     minHeight: 214,
   },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  codeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   code: { fontFamily: "Poppins_600SemiBold", fontSize: 12, letterSpacing: 0.4 },
   title: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24 },
   time: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },

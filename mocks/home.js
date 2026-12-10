@@ -42,6 +42,16 @@ const halls = {
   innovation: { hall_id: "h-innov", hall_name: "Innovation Lab", hall_types: ["Practical Hall"], hall_location: "ICT Centre, Second Floor" },
 };
 
+// Courses taken together with other specialties (CourseSpecialty rows),
+// as StudentTimetable marks them: is_joint and the other specialties.
+const sharedWith = {
+  MAT203: [{ id: "cs", specialty_name: "Computer Science", level_name: "Level 200", level_number: 200 }],
+  GEN201: [
+    { id: "cs", specialty_name: "Computer Science", level_name: "Level 200", level_number: 200 },
+    { id: "net", specialty_name: "Networks & Telecoms", level_name: "Level 200", level_number: 200 },
+  ],
+};
+
 let slotId = 0;
 const slot = (day, start_time, end_time, code, teacher, hall) => ({
   id: `slot-${++slotId}`,
@@ -53,6 +63,8 @@ const slot = (day, start_time, end_time, code, teacher, hall) => ({
   teacher_avatar: null,
   ...courses[code],
   ...halls[hall],
+  is_joint: Boolean(sharedWith[code]),
+  shared_specialties: sharedWith[code] ?? [],
 });
 const breakSlot = (day, start_time, end_time) => ({
   id: `slot-${++slotId}`,
@@ -71,6 +83,8 @@ const breakSlot = (day, start_time, end_time) => ({
   hall_name: null,
   hall_types: [],
   hall_location: null,
+  is_joint: false,
+  shared_specialties: [],
 });
 
 // GET school-semester/{schoolSemesterId} (SchoolSemesterService::getSchoolSemesterDetail):

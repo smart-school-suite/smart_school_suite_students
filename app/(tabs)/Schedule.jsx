@@ -6,14 +6,14 @@ import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import DateWheel from "../../components/schedule/DateWheel";
-import { BreakRow, LectureRow } from "../../components/schedule/LectureRow";
+import { BreakRow, FreeRow, LectureRow } from "../../components/schedule/LectureRow";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { colorPrimitives } from "../../constants/theme";
 import { useSelector } from "react-redux";
 import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { useNow } from "../../hooks/useNow";
 import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
-import { courseLectures, toSemester, toWeekAgenda } from "../../utils/scheduleData";
+import { courseLectures, isLecture, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
 
 const c = colorPrimitives;
 
@@ -104,27 +104,24 @@ function ScheduleView({ week, semester, published, refreshing, onRefresh }) {
   const [selected, setSelected] = useState(() => semester.clamp(new Date()));
   const goToday = () => setSelected(semester.clamp(new Date()));
   const hasLectures = useCallback(
-    (d) => semester.contains(d) && (week[d.getDay()] ?? []).some((s) => !s.break),
+    (d) => semester.contains(d) && (week[d.getDay()] ?? []).some(isLecture),
     [week, semester],
   );
 
   const isToday = compareDay(selected, now) === 0;
 
-  // Lectures get a status (live / up next / done) for today; breaks sit between them.
+  // Lectures get a status (live / up next / done) for today; breaks and free
+  // periods (gaps in the day, or free slots) sit between them.
   const agenda = useMemo(() => {
     const daySlots = week[selected.getDay()] ?? [];
-    const lectures = getDaySchedule(
-      daySlots.filter((s) => !s.break),
-      selected,
-      now,
-    );
-    const breaks = daySlots
-      .filter((s) => s.break)
+    const lectures = getDaySchedule(daySlots.filter(isLecture), selected, now);
+    const others = daySlots
+      .filter((s) => !isLecture(s))
       .map((s) => ({ ...s, start: atTime(selected, s.start_time), end: atTime(selected, s.end_time) }));
-    return [...lectures, ...breaks].sort((a, b) => a.start - b.start);
+    return withFreePeriods([...lectures, ...others]);
   }, [week, selected, now]);
 
-  const lectures = agenda.filter((a) => !a.break);
+  const lectures = agenda.filter(isLecture);
   const weekNumber = semester.weekOf(selected);
   const summary = [
     weekNumber ? `Week ${weekNumber} of ${semester.weeks}` : null,
@@ -236,7 +233,9 @@ function ScheduleView({ week, semester, published, refreshing, onRefresh }) {
           <View style={styles.agenda} key={dayKey}>
             {agenda.map((item, i) =>
               item.break ? (
-                <BreakRow key={item.id} item={item} index={i} />
+                <BreakRow key={item.id} item={item} index={i} now={now} isToday={isToday} />
+              ) : item.free ? (
+                <FreeRow key={item.id} item={item} index={i} now={now} isToday={isToday} />
               ) : (
                 <LectureRow key={item.id} item={item} index={i} isToday={isToday} onPress={() => open(item)} />
               ),

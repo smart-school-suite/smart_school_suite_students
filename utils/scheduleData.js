@@ -27,21 +27,56 @@ const toLecture = (slot) => {
     minutes: start !== null && end !== null ? Math.max(0, end - start) : 0,
     types: (slot.course_types ?? []).map(courseTypeTag).filter(Boolean),
     isLab: isLabHall(slot.hall_types),
+    // A slot with no course that is not a break is a free period.
+    free: !slot.break && !slot.course_id,
+    is_joint: Boolean(slot.is_joint),
+    shared_specialties: Array.isArray(slot.shared_specialties) ? slot.shared_specialties : [],
   };
 };
 
-/** Every slot of the week, breaks included, keyed by weekday index (0 = Sunday). */
+/** Every slot of the week, breaks and free periods included, keyed by weekday index (0 = Sunday). */
 export function toWeekAgenda(response) {
   const week = {};
   for (const day of response?.timetable ?? []) {
     const index = DAY_NAMES.indexOf(String(day?.day ?? "").toLowerCase());
     if (index < 0) continue;
     week[index] = (day.slots ?? [])
-      .filter((s) => s && s.start_time && s.end_time && (s.break || s.course_id))
+      .filter((s) => s && s.start_time && s.end_time)
       .map(toLecture)
       .sort((a, b) => (toMinutes(a.start_time) ?? 0) - (toMinutes(b.start_time) ?? 0));
   }
   return week;
+}
+
+/** True for a lecture, false for a break or a free period. */
+export const isLecture = (slot) => Boolean(slot) && !slot.break && !slot.free;
+
+// Gaps shorter than this are just the walk to the next hall.
+const MIN_FREE_MINUTES = 30;
+
+/**
+ * The day's items (each with `start` and `end` dates), sorted, with a free
+ * period added wherever nothing is scheduled for MIN_FREE_MINUTES or more
+ * between the first and the last item.
+ */
+export function withFreePeriods(items) {
+  const sorted = [...(items ?? [])].sort((a, b) => a.start - b.start);
+  const out = [];
+  let reach = null;
+  for (const item of sorted) {
+    if (reach && item.start - reach >= MIN_FREE_MINUTES * 60000) {
+      out.push({
+        id: `free-${reach.getTime()}`,
+        free: true,
+        start: new Date(reach),
+        end: new Date(item.start),
+        minutes: Math.round((item.start - reach) / 60000),
+      });
+    }
+    out.push(item);
+    if (!reach || item.end > reach) reach = item.end;
+  }
+  return out;
 }
 
 /** All lectures of one course across the week, in week order (Monday first). */
