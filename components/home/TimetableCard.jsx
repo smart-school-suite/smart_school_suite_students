@@ -4,15 +4,14 @@ import { ClockLine } from "../../assets/icons/ClockLine";
 import { Location } from "../../assets/icons/Location";
 import { UserLine } from "../../assets/icons/UserLine";
 import { colorPrimitives } from "../../constants/theme";
-import { formatClock, formatCompact, formatCountdown, formatDuration } from "../../utils/schedule";
-import CountdownRing from "./CountdownRing";
+import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
 import Pill from "./Pill";
 
 const c = colorPrimitives;
 const red = c.danger;
 const fern = c.fern;
 
-// The "Up next" ring counts down the last hour before a class starts.
+// The "Up next" bar fills over down the last hour before a class starts.
 const NEXT_WINDOW_MS = 60 * 60 * 1000;
 
 // Every card is white. A live class keeps the normal border (red would feel
@@ -45,13 +44,30 @@ const VARIANTS = {
   },
 };
 
-function RingFooter({ ring, title, caption, color }) {
+// A full-width bar under a title row: it balances the card better than a
+// ring squeezed into one corner. `value` is 0..1 of the bar filled.
+function ProgressFooter({ value, title, aside, color, fill, track, label }) {
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
-    <View style={styles.ringRow}>
-      <CountdownRing {...ring} />
-      <View style={{ flexShrink: 1, gap: 2 }}>
-        <Text style={[styles.footerTitle, { color }]}>{title}</Text>
-        {caption ? <Text style={styles.footerCaption}>{caption}</Text> : null}
+    <View style={styles.progress}>
+      <View style={styles.progressHead}>
+        <Text style={[styles.footerTitle, { color }]} numberOfLines={1}>
+          {title}
+        </Text>
+        {aside ? (
+          <Text style={[styles.aside, { color }]} numberOfLines={1}>
+            {aside}
+          </Text>
+        ) : null}
+      </View>
+      <View
+        style={[styles.track, { backgroundColor: track }]}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={label}
+        accessibilityValue={{ min: 0, max: 100, now: pct }}
+      >
+        <View style={[styles.fill, { width: `${pct}%`, backgroundColor: fill }]} />
       </View>
     </View>
   );
@@ -70,30 +86,25 @@ export default function TimetableCard({ item, width, isToday = true }) {
   let footer = null;
   if (item.status === "ongoing") {
     footer = (
-      <RingFooter
-        ring={{
-          remaining: totalMs > 0 ? item.msToEnd / totalMs : 0,
-          label: formatCompact(item.msToEnd),
-          color: fern[500],
-          trackColor: fern[100],
-        }}
+      <ProgressFooter
+        value={item.progress}
         title={`Ends ${formatCountdown(item.msToEnd)}`}
-        caption={`${Math.round(item.progress * 100)}% of the lecture done`}
+        aside={`${Math.round(item.progress * 100)}% done`}
         color={fern[700]}
+        fill={fern[500]}
+        track={fern[100]}
+        label="Lecture progress"
       />
     );
   } else if (item.status === "next" && isToday) {
     footer = (
-      <RingFooter
-        ring={{
-          remaining: Math.min(1, item.msToStart / NEXT_WINDOW_MS),
-          label: formatCompact(item.msToStart),
-          color: c.light.colorPrimary,
-          trackColor: c.primary[100],
-        }}
+      <ProgressFooter
+        value={1 - Math.min(1, item.msToStart / NEXT_WINDOW_MS)}
         title={`Starts ${formatCountdown(item.msToStart)}`}
-        caption={`Head to ${item.hall_name}`}
         color={c.primary[700]}
+        fill={c.light.colorPrimary}
+        track={c.primary[100]}
+        label="Time until the lecture starts"
       />
     );
   } else if (item.status === "upcoming" && isToday) {
@@ -174,8 +185,11 @@ const styles = StyleSheet.create({
   inline: { flexDirection: "row", alignItems: "center", gap: 6 },
   meta: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.light.colorBorder, marginTop: "auto" },
-  ringRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  footerTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },
-  footerCaption: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
+  progress: { gap: 8 },
+  progressHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
+  footerTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, flexShrink: 1 },
+  aside: { fontFamily: "Poppins_600SemiBold", fontSize: 12, flexShrink: 0, maxWidth: "45%" },
+  track: { height: 8, borderRadius: 4, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4 },
   footerText: { fontFamily: "Poppins_600SemiBold", fontSize: 13 },
 });
