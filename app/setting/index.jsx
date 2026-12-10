@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
-import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AdditionalFeeFilled } from "../../assets/icons/AdditionalFeeFilled";
 import { Back } from "../../assets/icons/Back";
@@ -21,26 +22,11 @@ import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 function SettingScreen() {
   const router = useRouter();
-  const { handleLogout, loading } = useAuth();
+  const { loading } = useAuth();
 
-  const confirmLogout = () => {
-    // Alert.alert does nothing on react-native-web.
-    if (Platform.OS === "web") {
-      if (globalThis.confirm?.("Are you sure you want to sign out?")) handleLogout();
-      return;
-    }
-    Alert.alert("Logout", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        style: "destructive",
-        // Signing out flips the route guards back to the login screens.
-        onPress: () => {
-          handleLogout();
-        },
-      },
-    ]);
-  };
+  // A sheet rather than Alert.alert, which does nothing on web and cannot
+  // show the account being signed out of.
+  const confirmLogout = () => SheetManager.show("logout-sheet");
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -858,7 +844,8 @@ function SettingScreen() {
                   onPress={confirmLogout}
                   disabled={loading.logout}
                   accessibilityRole="button"
-                  accessibilityLabel="Logout"
+                  accessibilityLabel="Log out"
+                  accessibilityHint="Asks before signing you out"
                   style={[
                     { opacity: loading.logout ? 0.5 : 1 },
                     utilityStyles.flexRow,
@@ -871,7 +858,7 @@ function SettingScreen() {
                     <LogoutFilled
                       width={24}
                       height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
+                      color={colorPrimitives.danger[700]}
                     />
                   </View>
                   <View
@@ -897,10 +884,10 @@ function SettingScreen() {
                           style={[
                             utilityStyles.fontSemiBold,
                             utilityStyles.textSm,
-                            lightModeStyles.textLight,
+                            { color: colorPrimitives.danger[700] },
                           ]}
                         >
-                          Logout
+                          Log out
                         </Text>
                         <Text
                           style={[
@@ -909,7 +896,7 @@ function SettingScreen() {
                             lightModeStyles.textLight,
                           ]}
                         >
-                          Sign Out From Your Account
+                          Sign out of your account
                         </Text>
                       </View>
                       <View>
