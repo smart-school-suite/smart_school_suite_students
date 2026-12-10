@@ -24,7 +24,9 @@ axiosInstance.interceptors.request.use(async (config) => {
   if (apiKey) config.headers["API-KEY"] = apiKey;
   if (authToken) config.headers["Authorization"] = `Bearer ${authToken}`;
   config.headers["Accept"] = "application/json";
-  if (!config.headers["Content-Type"]) {
+  // Uploads (FormData) keep the multipart type axios gives them, with its boundary.
+  const isUpload = typeof FormData !== "undefined" && config.data instanceof FormData;
+  if (!isUpload && !config.headers["Content-Type"]) {
     config.headers["Content-Type"] = "application/json";
   }
   return config;

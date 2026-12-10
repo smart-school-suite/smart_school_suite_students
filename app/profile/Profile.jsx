@@ -23,7 +23,7 @@ import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetail
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 import { formatDateAndCalculateAge } from "../../utils/functions";
-import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
+import ProfilePhoto from "../../components/profile/ProfilePhoto";
 import { QueryError } from "../../components/ui/QueryState";
 function ProfileScreen() {
   const authUser = useSelector((state) => state.auth.user);
@@ -106,12 +106,7 @@ function ProfileScreen() {
                       utilityStyles.justifyCenter,
                     ]}
                   >
-                    <Avatar
-                      sources={getAvatarSources(authUser)}
-                      initials={getInitials(authUser?.first_name, authUser?.last_name, authUser?.name)}
-                      size={150}
-                      accessibilityLabel="Profile picture"
-                    />
+                    <ProfilePhoto size={150} />
                   </View>
                   <View
                     style={[
