@@ -1,23 +1,22 @@
+import { Skeleton } from "moti/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import DateWheel from "../../components/schedule/DateWheel";
-import { BreakRow, LectureRow } from "../../components/schedule/LectureRow";
-import { EmptyState } from "../../components/ui/QueryState";
+import { BreakRow, FreeRow, LectureRow } from "../../components/schedule/LectureRow";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { colorPrimitives } from "../../constants/theme";
+import { useSelector } from "react-redux";
+import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { useNow } from "../../hooks/useNow";
-import { schoolSemesterResponse, semesterTimetableResponse } from "../../mocks/home";
 import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
-import { courseLectures, toSemester, toWeekAgenda } from "../../utils/scheduleData";
+import { courseLectures, isLecture, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
 
 const c = colorPrimitives;
 
-// Until the API is wired in, the mocks stand in for its responses.
-const MOCK_WEEK = toWeekAgenda(semesterTimetableResponse);
-const MOCK_SEMESTER = toSemester(schoolSemesterResponse);
 
 const addDays = (date, n) => {
   const d = new Date(date);
@@ -25,33 +24,104 @@ const addDays = (date, n) => {
   return d;
 };
 
-function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
+/** Title shared by every state of the screen. */
+function Title() {
+  return (
+    <Text style={styles.title} accessibilityRole="header">
+      Schedule
+    </Text>
+  );
+}
+
+function Loading() {
+  return (
+    <View style={{ gap: 16 }} accessibilityLabel="Loading your timetable">
+      <Skeleton colorMode="light" width={180} height={14} />
+      <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} colorMode="light" width={50} height={74} radius={18} />
+        ))}
+      </View>
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} colorMode="light" width="100%" height={110} radius={20} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * GET semester-timetable/student/{studentId}/current -> the semester the
+ * student follows and its weekly timetable. Shows loading, error and
+ * "nothing yet" states around the schedule itself.
+ */
+function ScheduleScreen() {
+  const user = useSelector((state) => state.auth.user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useStudentTimetable(user?.id);
+  const payload = data?.data;
+  const semester = useMemo(
+    () => (payload?.school_semester ? toSemester(payload.school_semester) : null),
+    [payload],
+  );
+  const week = useMemo(() => toWeekAgenda(payload?.timetable), [payload]);
+
+  if (semester) {
+    return (
+      <ScheduleView
+        // A different semester starts the calendar afresh.
+        key={payload.school_semester.id ?? "semester"}
+        week={week}
+        semester={semester}
+        published={Boolean(payload.timetable)}
+        refreshing={isRefetching}
+        onRefresh={refetch}
+      />
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <View style={[styles.top, { flex: 1 }]}>
+        <Title />
+        {isLoading || !user?.id ? (
+          <Loading />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : (
+          <EmptyState
+            mascot="sad"
+            title="No timetable yet"
+            message="Your lectures will show here once your school sets up your semester."
+          />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function ScheduleView({ week, semester, published, refreshing, onRefresh }) {
   const now = useNow(30000);
   // The timetable only runs during its semester, so the calendar does too.
   const [selected, setSelected] = useState(() => semester.clamp(new Date()));
   const goToday = () => setSelected(semester.clamp(new Date()));
   const hasLectures = useCallback(
-    (d) => semester.contains(d) && (week[d.getDay()] ?? []).some((s) => !s.break),
+    (d) => semester.contains(d) && (week[d.getDay()] ?? []).some(isLecture),
     [week, semester],
   );
 
   const isToday = compareDay(selected, now) === 0;
 
-  // Lectures get a status (live / up next / done) for today; breaks sit between them.
+  // Lectures get a status (live / up next / done) for today; breaks and free
+  // periods (gaps in the day, or free slots) sit between them.
   const agenda = useMemo(() => {
     const daySlots = week[selected.getDay()] ?? [];
-    const lectures = getDaySchedule(
-      daySlots.filter((s) => !s.break),
-      selected,
-      now,
-    );
-    const breaks = daySlots
-      .filter((s) => s.break)
+    const lectures = getDaySchedule(daySlots.filter(isLecture), selected, now);
+    const others = daySlots
+      .filter((s) => !isLecture(s))
       .map((s) => ({ ...s, start: atTime(selected, s.start_time), end: atTime(selected, s.end_time) }));
-    return [...lectures, ...breaks].sort((a, b) => a.start - b.start);
+    return withFreePeriods([...lectures, ...others]);
   }, [week, selected, now]);
 
-  const lectures = agenda.filter((a) => !a.break);
+  const lectures = agenda.filter(isLecture);
   const weekNumber = semester.weekOf(selected);
   const summary = [
     weekNumber ? `Week ${weekNumber} of ${semester.weeks}` : null,
@@ -98,9 +168,7 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.top}>
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Schedule
-          </Text>
+          <Title />
           {/* When the semester runs. */}
           {range ? (
             <View
@@ -116,7 +184,7 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
           ) : null}
         </View>
         {/* Which semester's timetable this is. */}
-        <Text style={styles.subtitle}>{semester.name}</Text>
+        <Text style={styles.subtitle}>{semester.name} Timetable</Text>
 
         <DateWheel
           selected={selected}
@@ -159,17 +227,26 @@ function ScheduleScreen({ week = MOCK_WEEK, semester = MOCK_SEMESTER }) {
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.light.colorPrimary} />}
       >
         {agenda.length ? (
           <View style={styles.agenda} key={dayKey}>
             {agenda.map((item, i) =>
               item.break ? (
-                <BreakRow key={item.id} item={item} index={i} />
+                <BreakRow key={item.id} item={item} index={i} now={now} isToday={isToday} />
+              ) : item.free ? (
+                <FreeRow key={item.id} item={item} index={i} now={now} isToday={isToday} />
               ) : (
                 <LectureRow key={item.id} item={item} index={i} isToday={isToday} onPress={() => open(item)} />
               ),
             )}
           </View>
+        ) : !published ? (
+          <EmptyState
+            mascot="sad"
+            title="Timetable not published yet"
+            message={`Your school hasn't published the ${semester.name} timetable. Check back soon.`}
+          />
         ) : (
           <EmptyState
             mascot="happy"

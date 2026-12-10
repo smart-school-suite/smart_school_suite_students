@@ -5,7 +5,7 @@ import { TAG_COLORS } from "./tagColors";
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 /** shared_specialties from the API -> [{ id, name, level }]. */
-const toSharedWith = (list) =>
+export const toSharedWith = (list) =>
   (Array.isArray(list) ? list : [])
     .filter((s) => s?.specialty_name)
     .map((s) => ({ id: s.id ?? s.specialty_name, name: s.specialty_name, level: s.level_name ?? null }));

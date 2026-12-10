@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { colorPrimitives } from "../../constants/theme";
 import { TAG_COLORS } from "../../utils/tagColors";
 import { getInitials } from "../ui/Avatar";
@@ -35,6 +36,31 @@ export function CourseCodeRow({ code, joint, large = false }) {
   );
 }
 
+/**
+ * Who a joint course is shared with. `sharedWith` is [{ id, name, level }]
+ * (toSharedWith); when it is empty the card still says the course is joint.
+ */
+export function JointCourseCard({ sharedWith = [] }) {
+  return (
+    <View style={styles.joint}>
+      <Text style={styles.jointText}>
+        {sharedWith.length
+          ? "You take this course together with students from:"
+          : "You take this course together with students from other specialties."}
+      </Text>
+      {sharedWith.map((s) => (
+        <View key={s.id} style={styles.sharedRow}>
+          <View style={styles.sharedIcon}>
+            <SchoolLine width={16} height={16} color={TAG_COLORS.teal.color} />
+          </View>
+          <Text style={styles.sharedName}>{s.name}</Text>
+          {s.level ? <Text style={styles.sharedLevel}>{s.level}</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** One pill per course type, in the type's own colours. */
 export function CourseTypePills({ types }) {
   if (!types?.length) return null;
@@ -61,4 +87,22 @@ const styles = StyleSheet.create({
   codeTextLarge: { fontSize: 13 },
   codeRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
   types: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, flexShrink: 1 },
+  joint: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: TAG_COLORS.teal.backgroundColor,
+  },
+  jointText: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary },
+  sharedRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  sharedIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sharedName: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
+  sharedLevel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
 });
