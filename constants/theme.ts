@@ -35,13 +35,19 @@ export const colorPrimitives = {
   },
 
   // Fern green: calm progress (e.g. how far a live lecture has run), not a status.
+  // Same scale as the desktop app (src/styles/utility.css).
   fern: {
-    50: '#f2f8f0',
-    100: '#e1efdc',
-    200: '#c3dfb9',
-    500: '#4f9a3c',
-    600: '#3e7d2f',
-    700: '#336428',
+    50: '#f3faf3',
+    100: '#e3f5e3',
+    200: '#c9eac8',
+    300: '#9dd89d',
+    400: '#5cb85c',
+    500: '#45a245',
+    600: '#348534',
+    700: '#2c692d',
+    800: '#275428',
+    900: '#224523',
+    950: '#0e250f',
   },
 
   danger: {
