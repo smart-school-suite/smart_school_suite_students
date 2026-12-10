@@ -55,9 +55,12 @@ function Time({ date, strong, color }) {
 function Dashes({ color }) {
   return (
     <View style={styles.dashes}>
-      <Svg width={2} height="100%">
-        <Line x1={1} y1={0} x2={1} y2="100%" stroke={color} strokeWidth={1.5} strokeDasharray="3 4" strokeLinecap="round" />
-      </Svg>
+      {/* Absolutely placed, so the line takes the row's height instead of setting it. */}
+      <View style={StyleSheet.absoluteFill}>
+        <Svg width={2} height="100%">
+          <Line x1={1} y1={0} x2={1} y2="100%" stroke={color} strokeWidth={1.5} strokeDasharray="3 4" strokeLinecap="round" />
+        </Svg>
+      </View>
     </View>
   );
 }
@@ -190,6 +193,7 @@ const GAP_TONES = {
     card: { backgroundColor: "#fff8ec", borderColor: "#fbe3bd", borderStyle: "solid" },
     tile: "#fdecd0",
     icon: "#b45309",
+    rail: "#f6d4a0",
     hint: null,
   },
   free: {
@@ -198,6 +202,7 @@ const GAP_TONES = {
     card: { backgroundColor: TAG_COLORS.slate.backgroundColor, borderColor: "#cbd5e1", borderStyle: "dashed" },
     tile: "#eef2f6",
     icon: TAG_COLORS.slate.color,
+    rail: "#cbd5e1",
     hint: "No class scheduled",
   },
 };
@@ -227,7 +232,9 @@ function GapRow({ kind, item, index = 0, now, isToday }) {
   return (
     <Animated.View entering={entering(index)} style={styles.row}>
       <View style={styles.rail}>
-        <Time date={item.start} color={c.light.colorTextMuted} />
+        <Time date={item.start} color={done ? c.light.colorTextMuted : c.light.colorTextSecondary} />
+        <Dashes color={done ? c.light.colorBorder : tone.rail} />
+        <Time date={item.end} color={c.light.colorTextMuted} />
       </View>
       <View
         style={[styles.gap, tone.card, done && styles.gapDone]}

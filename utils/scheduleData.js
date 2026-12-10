@@ -55,27 +55,46 @@ export const isLecture = (slot) => Boolean(slot) && !slot.break && !slot.free;
 const MIN_FREE_MINUTES = 30;
 
 /**
- * The day's items (each with `start` and `end` dates), sorted, with a free
- * period added wherever nothing is scheduled for MIN_FREE_MINUTES or more
- * between the first and the last item.
+ * When the school day runs on each weekday, from the timetable's school_days
+ * (the operational period it was generated with): { [weekday index]: { start_time, end_time } }.
  */
-export function withFreePeriods(items) {
+export function toSchoolDays(response) {
+  const days = {};
+  for (const d of Array.isArray(response?.school_days) ? response.school_days : []) {
+    const index = DAY_NAMES.indexOf(String(d?.day ?? "").toLowerCase());
+    const start = toMinutes(d?.start_time);
+    const end = toMinutes(d?.end_time);
+    if (index < 0 || start === null || end === null || end <= start) continue;
+    days[index] = { start_time: d.start_time, end_time: d.end_time };
+  }
+  return days;
+}
+
+const freePeriod = (from, to) => ({
+  id: `free-${from.getTime()}`,
+  free: true,
+  start: new Date(from),
+  end: new Date(to),
+  minutes: Math.round((to - from) / 60000),
+});
+
+/**
+ * The day's items (each with `start` and `end` dates), sorted, with a free
+ * period wherever nothing is scheduled for MIN_FREE_MINUTES or more. With
+ * the school day's bounds ({ start, end } dates), the time before the first
+ * item and after the last one is filled too, so the whole day shows.
+ */
+export function withFreePeriods(items, bounds) {
   const sorted = [...(items ?? [])].sort((a, b) => a.start - b.start);
+  const enough = (from, to) => to - from >= MIN_FREE_MINUTES * 60000;
   const out = [];
-  let reach = null;
+  let reach = bounds?.start && sorted.length && bounds.start < sorted[0].start ? bounds.start : null;
   for (const item of sorted) {
-    if (reach && item.start - reach >= MIN_FREE_MINUTES * 60000) {
-      out.push({
-        id: `free-${reach.getTime()}`,
-        free: true,
-        start: new Date(reach),
-        end: new Date(item.start),
-        minutes: Math.round((item.start - reach) / 60000),
-      });
-    }
+    if (reach && enough(reach, item.start)) out.push(freePeriod(reach, item.start));
     out.push(item);
     if (!reach || item.end > reach) reach = item.end;
   }
+  if (reach && bounds?.end && enough(reach, bounds.end)) out.push(freePeriod(reach, bounds.end));
   return out;
 }
 
