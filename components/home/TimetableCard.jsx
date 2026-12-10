@@ -11,12 +11,12 @@ const c = colorPrimitives;
 const red = c.danger;
 const fern = c.fern;
 
-// The "Up next" bar fills over down the last hour before a class starts.
+// The "Up next" bar fills over the last hour before a class starts.
 const NEXT_WINDOW_MS = 60 * 60 * 1000;
 
 // Every card is white. A live class keeps the normal border (red would feel
 // urgent): only its Live tag says so, and its countdown runs in calm fern
-// green. The next one is outlined in primary; finished ones fade.
+// green. The next one has a soft primary outline; finished ones fade.
 const VARIANTS = {
   ongoing: {
     card: { borderColor: c.light.colorBorder },
@@ -25,7 +25,7 @@ const VARIANTS = {
     pill: { label: "Live", color: red[700], backgroundColor: red[50], live: true },
   },
   next: {
-    card: { borderColor: c.light.colorPrimary, borderWidth: 1.5 },
+    card: { borderColor: c.primary[200] },
     title: c.light.colorTextPrimary,
     text: c.light.colorTextSecondary,
     pill: { label: "Up next", color: c.primary[700], backgroundColor: c.primary[100] },

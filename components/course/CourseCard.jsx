@@ -2,7 +2,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Star } from "../../assets/icons/Star";
 import { colorPrimitives } from "../../constants/theme";
 import Avatar from "../ui/Avatar";
-import { CourseCode, CourseTypePills, lecturerInitials } from "./courseParts";
+import { CourseCodeRow, CourseTypePills, lecturerInitials } from "./courseParts";
 
 const c = colorPrimitives;
 
@@ -16,12 +16,12 @@ export default function CourseCard({ course, onPress }) {
       onPress={onPress}
       // A nested <button> is invalid on web, and the card holds no other button.
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-      accessibilityLabel={`${course.title}, ${course.code}, ${course.credit} credits`}
+      accessibilityLabel={`${course.title}, ${course.code}${course.joint ? ", joint course" : ""}, ${course.credit} credits`}
       accessibilityHint="Shows the course details"
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.topRow}>
-        <CourseCode code={course.code} />
+        <CourseCodeRow code={course.code} joint={course.joint} />
         <CourseTypePills types={course.types} />
       </View>
 

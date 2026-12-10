@@ -6,9 +6,10 @@ import { Level } from "../../assets/icons/Level";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { Star } from "../../assets/icons/Star";
-import { CourseCode, CourseTypePills, lecturerInitials } from "../../components/course/courseParts";
+import { CourseCodeRow, CourseTypePills, lecturerInitials } from "../../components/course/courseParts";
 import Avatar from "../../components/ui/Avatar";
 import { colorPrimitives } from "../../constants/theme";
+import { TAG_COLORS } from "../../utils/tagColors";
 
 const c = colorPrimitives;
 
@@ -40,13 +41,14 @@ export default function CourseSheet(props) {
   const credit = Number(course.credit) || 0;
   const meta = [course.semester, `${credit} ${credit === 1 ? "credit" : "credits"}`].filter(Boolean).join(" · ");
   const iconColor = c.primary[700];
+  const sharedWith = Array.isArray(course.sharedWith) ? course.sharedWith : [];
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
       <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.topRow}>
-            <CourseCode code={course.code} large />
+            <CourseCodeRow code={course.code} joint={course.joint} large />
             <CourseTypePills types={course.types} />
           </View>
 
@@ -63,6 +65,28 @@ export default function CourseSheet(props) {
               <Text style={styles.body} selectable>
                 {course.description}
               </Text>
+            </View>
+          ) : null}
+
+          {course.joint ? (
+            <View style={styles.section}>
+              <SectionTitle>Joint course</SectionTitle>
+              <View style={styles.joint}>
+                <Text style={styles.jointText}>
+                  {sharedWith.length
+                    ? "You take this course together with students from:"
+                    : "You take this course together with students from other specialties."}
+                </Text>
+                {sharedWith.map((s) => (
+                  <View key={s.id} style={styles.sharedRow}>
+                    <View style={styles.sharedIcon}>
+                      <SchoolLine width={16} height={16} color={TAG_COLORS.teal.color} />
+                    </View>
+                    <Text style={styles.sharedName}>{s.name}</Text>
+                    {s.level ? <Text style={styles.sharedLevel}>{s.level}</Text> : null}
+                  </View>
+                ))}
+              </View>
             </View>
           ) : null}
 
@@ -156,6 +180,24 @@ const styles = StyleSheet.create({
   },
   detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
   detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
+  joint: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: TAG_COLORS.teal.backgroundColor,
+  },
+  jointText: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary },
+  sharedRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  sharedIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sharedName: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
+  sharedLevel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
   button: {
     height: 52,
