@@ -120,7 +120,7 @@ const Day = memo(function Day({ index, offset, half, weekday, date, isToday, bus
         </Text>
         <View style={[styles.dot, busy && styles.dotBusy]} />
       </Animated.View>
-      <Animated.View style={[styles.card, StyleSheet.absoluteFill, selected]}>
+      <Animated.View style={[styles.card, styles.selectedFace, selected]}>
         <Text style={[styles.weekday, styles.onPrimary]} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
           {weekday}
         </Text>
@@ -408,6 +408,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 1,
   },
+  // Laid exactly over the plain face (both centred in the slot), so the
+  // selected day's text sits in the middle of the blue highlight.
+  selectedFace: { position: "absolute", top: 0, left: (ITEM - CARD_W) / 2 },
   plainCard: { borderWidth: 1, borderColor: c.light.colorBorder, backgroundColor: "#ffffff" },
   todayCard: { borderColor: c.light.colorPrimary },
   weekday: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
