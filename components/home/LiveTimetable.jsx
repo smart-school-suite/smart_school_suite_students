@@ -67,7 +67,11 @@ export default function LiveTimetable({ timetable }) {
       />
 
       <View style={{ height: 55 }}>
-        <ScrollCalendar value={dateKey} onSelect={setDateKey} />
+        <ScrollCalendar
+          value={dateKey}
+          onSelect={setDateKey}
+          hasLectures={(d) => (timetable?.[d.getDay()] ?? []).length > 0}
+        />
       </View>
 
       {isToday && items.length ? (

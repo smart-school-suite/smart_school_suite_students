@@ -1,5 +1,7 @@
+import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { colorPrimitives } from "../../../constants/theme";
 import { lightModeStyles } from "../../../styles/theme/light";
 import { utilityStyles } from "../../../styles/utility";
 
@@ -11,9 +13,17 @@ const toLocalDateString = (date) => {
 };
 
 const MAX_DAYS = 120;
+const PITCH = 53; // card width 45 + gap 8
+const c = colorPrimitives;
+
+// A light tick, like the Schedule wheel. No-op on web.
+const tick = () => {
+  if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
+};
 
 // Pass `value` to control the selected day from the parent (optional).
-function ScrollCalendar({ startDate, endDate, onSelect, value }) {
+// `hasLectures(date)` (optional) puts a dot under days that have lectures.
+function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
   const [internalDate, setSelectedDate] = useState(null);
   const selectedDate = value ?? internalDate;
   const scrollRef = useRef(null);
@@ -65,7 +75,7 @@ function ScrollCalendar({ startDate, endDate, onSelect, value }) {
       const dayNumber = current.getDate();
       const value = toLocalDateString(current);
 
-      temp.push({ monthLabel, dayNumber, value });
+      temp.push({ monthLabel, dayNumber, value, isToday: current.getTime() === today.getTime(), date: new Date(current) });
       current.setDate(current.getDate() + 1);
     }
 
@@ -86,7 +96,19 @@ function ScrollCalendar({ startDate, endDate, onSelect, value }) {
     if (index >= 0) scrollRef.current?.scrollTo({ x: Math.max(0, index - 2) * 53, animated: true });
   }, [selectedDate, days]);
 
+  // Tick once each time a day passes the left edge while the user scrolls
+  // (not while the list scrolls itself to the selected day).
+  const lastIndex = useRef(null);
+  const userScrolling = useRef(false);
+  const handleScroll = (e) => {
+    const index = Math.round(e.nativeEvent.contentOffset.x / PITCH);
+    if (userScrolling.current && lastIndex.current !== null && index !== lastIndex.current) tick();
+    lastIndex.current = index;
+  };
+
   const handleSelect = (value) => {
+    userScrolling.current = false;
+    if (value !== selectedDate) tick();
     setSelectedDate(value);
     onSelect?.(value);
   };
@@ -97,9 +119,14 @@ function ScrollCalendar({ startDate, endDate, onSelect, value }) {
       horizontal
       contentContainerStyle={{ columnGap: 8, height: 55 }}
       showsHorizontalScrollIndicator={false}
+      onScroll={handleScroll}
+      scrollEventThrottle={16}
+      onScrollBeginDrag={() => (userScrolling.current = true)}
+      onMomentumScrollEnd={() => (userScrolling.current = false)}
     >
       {days.map((item) => {
         const isActive = selectedDate === item.value;
+        const busy = hasLectures?.(item.date) ?? false;
 
         return (
           <Pressable
@@ -107,11 +134,12 @@ function ScrollCalendar({ startDate, endDate, onSelect, value }) {
             style={[
               styles.tabContainer,
               isActive ? styles.tabContainerActive : styles.tabContainerInactive,
+              !isActive && item.isToday && styles.today,
             ]}
             onPress={() => handleSelect(item.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: isActive }}
-            accessibilityLabel={`${item.monthLabel} ${item.dayNumber}`}
+            accessibilityLabel={`${item.monthLabel} ${item.dayNumber}${busy ? ", has lectures" : ""}`}
           >
             <Text
               style={[
@@ -132,6 +160,7 @@ function ScrollCalendar({ startDate, endDate, onSelect, value }) {
             >
               {item.dayNumber}
             </Text>
+            <View style={[styles.dot, busy && (isActive ? styles.dotOnPrimary : styles.dotBusy)]} />
           </Pressable>
         );
       })}
@@ -141,9 +170,9 @@ function ScrollCalendar({ startDate, endDate, onSelect, value }) {
 
 const styles = StyleSheet.create({
   tabContainer: {
-    ...utilityStyles.pXs,
     ...utilityStyles.flexCol,
-    ...utilityStyles.gXs,
+    justifyContent: "center",
+    rowGap: 2,
     ...lightModeStyles.bgPrimary,
     ...utilityStyles.alignCenter,
     ...utilityStyles.roundedXl,
@@ -155,9 +184,13 @@ const styles = StyleSheet.create({
   },
   tabContainerInactive: {
     backgroundColor: "#fff",
-    borderWidth: 0.5,
-    borderColor: "#ccc",
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
   },
+  today: { borderColor: c.light.colorPrimary },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+  dotBusy: { backgroundColor: c.light.colorPrimary },
+  dotOnPrimary: { backgroundColor: "#ffffff" },
   tabTextActive: {
     ...lightModeStyles.colorOnPrimary,
   },
