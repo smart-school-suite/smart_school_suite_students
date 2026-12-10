@@ -1,6 +1,6 @@
 // Read-only helpers over the signed-in student returned by /auth/student/me.
 
-const toNumber = (v) => {
+export const toNumber = (v) => {
   const n = typeof v === "string" ? Number(v.replace(/,/g, "")) : Number(v);
   return Number.isFinite(n) ? n : null;
 };

@@ -1,0 +1,93 @@
+// Turns the additional-fee responses (see mocks/additionalFees.js) into what
+// the Additional Fees screen shows.
+
+import { asArray } from "./safe";
+import { toNumber } from "./student";
+
+const DAY = 24 * 60 * 60 * 1000;
+const SOON_DAYS = 7;
+
+// "2026-12-20" is a local calendar date (new Date() would read it as UTC).
+const parseDay = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+};
+const parseStamp = (value) => {
+  const d = value ? new Date(value) : null;
+  return d && !isNaN(d.getTime()) ? d : null;
+};
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/**
+ * One fee row -> { id, title, reason, description, amount, dueDate, billedAt,
+ * updatedAt, paid, state, daysLeft }. `state` is what the student needs to
+ * know: "paid", "overdue" (status "due" or past its date), "soon" (due within
+ * a week), "open" (due later) or "noDate".
+ */
+export const toFee = (raw, now = new Date()) => {
+  const dueDate = parseDay(raw?.due_date);
+  const paid = raw?.status === "paid";
+  const daysLeft = dueDate ? Math.round((dueDate - startOfDay(now)) / DAY) : null;
+  let state = "open";
+  if (paid) state = "paid";
+  else if (raw?.status === "due" || (daysLeft !== null && daysLeft < 0)) state = "overdue";
+  else if (daysLeft === null) state = "noDate";
+  else if (daysLeft <= SOON_DAYS) state = "soon";
+
+  return {
+    id: String(raw?.id ?? ""),
+    title: raw?.fee_category?.title?.trim() || "Additional fee",
+    reason: String(raw?.reason ?? "").trim(),
+    description: String(raw?.fee_category?.description ?? "").trim(),
+    amount: toNumber(raw?.amount) ?? 0,
+    dueDate,
+    billedAt: parseStamp(raw?.created_at),
+    updatedAt: parseStamp(raw?.updated_at),
+    paid,
+    state,
+    daysLeft,
+  };
+};
+
+const ORDER = { overdue: 0, soon: 1, open: 2, noDate: 3, paid: 4 };
+
+/** The three status responses -> { toPay, paid }, each sorted for the student. */
+export const toFeeLists = (responses, now = new Date()) => {
+  const all = [...asArray(responses?.unpaid), ...asArray(responses?.due), ...asArray(responses?.paid)].map((r) =>
+    toFee(r, now),
+  );
+  const toPay = all
+    .filter((f) => !f.paid)
+    .sort((a, b) => ORDER[a.state] - ORDER[b.state] || (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
+  const paid = all.filter((f) => f.paid).sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
+  return { toPay, paid };
+};
+
+/** Totals for the summary card. */
+export const feeTotals = ({ toPay, paid }) => {
+  const outstanding = toPay.reduce((s, f) => s + f.amount, 0);
+  const settled = paid.reduce((s, f) => s + f.amount, 0);
+  return {
+    outstanding,
+    settled,
+    billed: outstanding + settled,
+    overdue: toPay.filter((f) => f.state === "overdue").length,
+    overdueAmount: toPay.filter((f) => f.state === "overdue").reduce((s, f) => s + f.amount, 0),
+    next: toPay.find((f) => f.dueDate && f.state !== "overdue") ?? null,
+  };
+};
+
+export const formatDay = (d, withYear = false) =>
+  d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) }) : "";
+
+/** "Overdue by 5 days", "Due today", "Due tomorrow", "Due in 3 days", "Due 20 Dec", "No due date", "Paid". */
+export const dueLabel = (fee) => {
+  if (fee.paid) return "Paid";
+  if (fee.daysLeft === null) return "No due date";
+  if (fee.daysLeft < 0) return `Overdue by ${-fee.daysLeft} ${fee.daysLeft === -1 ? "day" : "days"}`;
+  if (fee.state === "overdue") return "Overdue";
+  if (fee.daysLeft === 0) return "Due today";
+  if (fee.daysLeft === 1) return "Due tomorrow";
+  if (fee.daysLeft <= SOON_DAYS) return `Due in ${fee.daysLeft} days`;
+  return `Due ${formatDay(fee.dueDate)}`;
+};
