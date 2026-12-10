@@ -4,6 +4,12 @@ import { TAG_COLORS } from "./tagColors";
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
+/** shared_specialties from the API -> [{ id, name, level }]. */
+const toSharedWith = (list) =>
+  (Array.isArray(list) ? list : [])
+    .filter((s) => s?.specialty_name)
+    .map((s) => ({ id: s.id ?? s.specialty_name, name: s.specialty_name, level: s.level_name ?? null }));
+
 const toMinutes = (hhmm) => {
   const [h, m] = String(hhmm ?? "").split(":").map(Number);
   return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null;
@@ -90,6 +96,9 @@ export function toCourseGroups(groups, detailsById = {}, timetable = null) {
             level: spec?.level?.name ?? null,
             department: spec?.department?.department_name ?? null,
             lecturers,
+            // A joint course is taken with students of other specialties.
+            joint: Boolean(c.joint_course_status ?? detail.joint_course_status),
+            sharedWith: toSharedWith(c.shared_specialties ?? detail.shared_specialties),
           };
         });
       return {
