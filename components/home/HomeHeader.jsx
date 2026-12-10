@@ -4,6 +4,7 @@ import { BellLine } from "../../assets/icons/BellLine";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { SettingLine } from "../../assets/icons/SettingLine";
 import { colorPrimitives } from "../../constants/theme";
+import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
 import {
   formatAmount,
   getAcademicLine,
@@ -67,6 +68,8 @@ function TuitionBalance({ user }) {
 /** Signed-in student (from /me): avatar or initials, name, specialty · level, and tuition owed. */
 export default function HomeHeader({ user }) {
   const router = useRouter();
+  const { data: notifications } = useGetAllNotifications();
+  const unread = Array.isArray(notifications?.data?.unread) ? notifications.data.unread.length : 0;
   const name = getDisplayName(user);
   const academic = getAcademicLine(user);
 
@@ -98,8 +101,16 @@ export default function HomeHeader({ user }) {
         </Pressable>
 
         <View style={styles.actions}>
-          <IconButton label="Notifications" onPress={() => router.push("/notification/Notification")}>
+          <IconButton
+            label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+            onPress={() => router.push("/notification/Notification")}
+          >
             <BellLine width={24} height={24} color={c.light.colorTextPrimary} />
+            {unread ? (
+              <View style={styles.badge} pointerEvents="none">
+                <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
+              </View>
+            ) : null}
           </IconButton>
           <IconButton label="Settings" onPress={() => router.push("/setting")}>
             <SettingLine width={24} height={24} color={c.light.colorTextPrimary} />
@@ -118,7 +129,22 @@ const styles = StyleSheet.create({
   name: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.light.colorTextPrimary },
   academic: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  badge: {
+    position: "absolute",
+    top: 4,
+    right: 3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.light.colorPrimary,
+  },
+  badgeText: { fontFamily: "Poppins_700Bold", fontSize: 10, lineHeight: 12, color: "#ffffff" },
   // Not a card: just the amount owed.
   balance: { gap: 4 },
   balanceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

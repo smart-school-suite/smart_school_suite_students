@@ -1,0 +1,100 @@
+// Helpers for the notifications screen. The API returns Laravel database
+// notifications: { id, type: "App\\Notifications\\ExamResultsAvailable",
+// data: { type?, title, body | message, ... }, read_at, created_at }.
+
+import { asArray } from "./safe";
+
+// Category -> what a notification is about. Keys are matched against the
+// notification's data.type first, then its class name.
+const CATEGORY_RULES = [
+  { key: "result", match: /result|score|grade|gpa/i },
+  { key: "exam", match: /exam|resit/i },
+  { key: "fee", match: /fee|payment|paid|tuition|transaction/i },
+  { key: "timetable", match: /timetable|schedule|semester|availability/i },
+  { key: "event", match: /event/i },
+  { key: "election", match: /election|candidacy|vote|voting/i },
+  { key: "announcement", match: /announcement/i },
+];
+
+export const CATEGORY_LABELS = {
+  result: "Results",
+  exam: "Exams",
+  fee: "Fees",
+  timetable: "Timetable",
+  event: "Event",
+  election: "Election",
+  announcement: "Announcement",
+  general: "General",
+};
+
+const categoryOf = (raw) => {
+  const hint = `${raw?.data?.type ?? ""} ${raw?.type ?? ""}`;
+  return CATEGORY_RULES.find((r) => r.match.test(hint))?.key ?? "general";
+};
+
+// Some titles start with an emoji ("🎓 Mid Term Results Available"); the
+// category icon already says it, so it is dropped from the title.
+const stripLeadingEmoji = (text) => text.replace(/^[\p{Extended_Pictographic}️‍\s]+/u, "");
+
+const toDate = (value) => {
+  const d = value ? new Date(value) : null;
+  return d && !isNaN(d.getTime()) ? d : null;
+};
+
+/** One API notification -> what the screen shows. */
+export const toNotification = (raw) => {
+  const data = raw?.data && typeof raw.data === "object" ? raw.data : {};
+  const title = stripLeadingEmoji(String(data.title ?? "").trim()) || "Notification";
+  const body = String(data.body ?? data.message ?? "").trim();
+  return {
+    id: String(raw?.id ?? `${title}-${raw?.created_at ?? ""}`),
+    title,
+    body,
+    category: categoryOf(raw),
+    createdAt: toDate(raw?.created_at),
+    read: Boolean(raw?.read_at),
+  };
+};
+
+/**
+ * The `data` of GET student/notifications ({ unread: [], read: [] }) as one
+ * list, newest first.
+ */
+export const toNotificationList = (data) =>
+  [...asArray(data?.unread), ...asArray(data?.read)]
+    .map(toNotification)
+    .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/** Groups a newest-first list into Today / Yesterday / This week / Earlier. */
+export const groupByDay = (items, now = new Date()) => {
+  const today = startOfDay(now).getTime();
+  const DAY = 86400000;
+  const bucket = (d) => {
+    if (!d) return "Earlier";
+    const t = startOfDay(d).getTime();
+    if (t >= today) return "Today";
+    if (t >= today - DAY) return "Yesterday";
+    if (t >= today - 6 * DAY) return "This week";
+    return "Earlier";
+  };
+  const groups = [];
+  for (const item of items) {
+    const title = bucket(item.createdAt);
+    const last = groups[groups.length - 1];
+    if (last?.title === title) last.items.push(item);
+    else groups.push({ title, items: [item] });
+  }
+  return groups;
+};
+
+/** "Your results for the **Mid Term** are out" -> [{ text, bold }]. */
+export const parseBold = (text) =>
+  String(text ?? "")
+    .replace(/\s{2,}/g, " ")
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((part) =>
+      part.startsWith("**") && part.endsWith("**") ? { text: part.slice(2, -2), bold: true } : { text: part, bold: false },
+    );
