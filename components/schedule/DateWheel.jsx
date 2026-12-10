@@ -10,6 +10,10 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  FadeInLeft,
+  FadeInRight,
+  FadeOutLeft,
+  FadeOutRight,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
@@ -148,6 +152,28 @@ const Cap = memo(function Cap({ index, offset, half, label, date }) {
 });
 
 /**
+ * The month and year of the day in the middle, in the space under it. When
+ * the month changes it slides in from the side the wheel is turning towards.
+ */
+const MonthLabel = memo(function MonthLabel({ date, forward }) {
+  const label = date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return (
+    <View style={styles.month} pointerEvents="none">
+      <Animated.Text
+        key={label}
+        entering={(forward ? FadeInRight : FadeInLeft).duration(240)}
+        exiting={(forward ? FadeOutLeft : FadeOutRight).duration(180)}
+        style={styles.monthText}
+        maxFontSizeMultiplier={MAX_SCALE}
+        numberOfLines={1}
+      >
+        {label}
+      </Animated.Text>
+    </View>
+  );
+});
+
+/**
  * A curved wheel of days: drag, fling or tap to pick a date. The day in the
  * middle is the selected one; days further out dip down the curve, tilt and
  * fade. A dot under a day means it has lectures; today is outlined.
@@ -265,6 +291,15 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
     };
   }, [offset, dragStart, commit, width, clampIndex, minIndex, maxIndex]);
 
+  // Which way the month label slides: towards the side the wheel turns to.
+  const centerDate = addDays(origin, center);
+  const monthKey = centerDate.getFullYear() * 12 + centerDate.getMonth();
+  const lastMonth = useRef(monthKey);
+  const forward = monthKey >= lastMonth.current;
+  useEffect(() => {
+    lastMonth.current = monthKey;
+  }, [monthKey]);
+
   // The blue highlight steps aside while the wheel is pulled past an end.
   const highlightStyle = useAnimatedStyle(() => {
     const over = Math.max(minIndex * ITEM - offset.value, offset.value - maxIndex * ITEM, 0);
@@ -328,6 +363,7 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
           <>
             <Track width={width} />
             <Animated.View style={[styles.highlight, { left: half - CARD_W / 2 }, highlightStyle]} pointerEvents="none" />
+            <MonthLabel date={centerDate} forward={forward} />
             <View style={[styles.stage, { left: half - ITEM / 2 }]} pointerEvents="none">
               {days}
             </View>
@@ -341,6 +377,20 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
 const styles = StyleSheet.create({
   wrap: { height: HEIGHT, marginHorizontal: -20, overflow: "hidden" },
   stage: { position: "absolute", top: 0, width: ITEM, height: HEIGHT },
+  // Sits under the middle day, where the curve leaves room.
+  month: { position: "absolute", top: CARD_H + 14, left: 0, right: 0, height: 22 },
+  // Absolute, so the outgoing and incoming months cross in the same spot.
+  monthText: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 13,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+    color: c.light.colorTextSecondary,
+  },
   highlight: {
     position: "absolute",
     top: 4,
