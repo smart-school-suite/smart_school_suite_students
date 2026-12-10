@@ -82,10 +82,11 @@ export const clockLabel = (hhmm) => {
 };
 
 const WEEK_MS = 7 * 86400000;
+// "2026-12-05" or "2026-12-05T00:00:00.000000Z": the calendar date, local.
 const parseDay = (key) => {
-  const [y, m, d] = String(key ?? "").split("-").map(Number);
-  if (!y || !m || !d) return null;
-  return new Date(y, m - 1, d);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key ?? ""));
+  if (!match) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 };
 const titleCase = (s) => String(s ?? "").replace(/\b\w/g, (ch) => ch.toUpperCase());
 
