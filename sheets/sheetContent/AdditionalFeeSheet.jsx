@@ -1,35 +1,17 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CalendarLine } from "../../assets/icons/CalendarLine";
-import { CheckFilled } from "../../assets/icons/CheckFilled";
-import { ClockLine } from "../../assets/icons/ClockLine";
-import { Hash } from "../../assets/icons/Hash";
 import { InfoLine } from "../../assets/icons/InfoLine";
 import { FEE_TONE, FeeIcon, FeeStatusChip } from "../../components/fees/feeParts";
-import { colorPrimitives } from "../../constants/theme";
+import { colorPrimitives as c } from "../../constants/theme";
 import { dueLabel, formatDay } from "../../utils/additionalFeeData";
 import { formatAmount } from "../../utils/student";
-
-const c = colorPrimitives;
-
-function DetailRow({ icon, label, value, caption, captionColor }) {
-  return (
-    <View style={styles.detailRow}>
-      <View style={styles.detailIcon}>{icon}</View>
-      <View style={{ flexShrink: 1 }}>
-        <Text style={styles.detailLabel}>{label}</Text>
-        <Text style={styles.detailValue}>{value}</Text>
-        {caption ? <Text style={[styles.detailCaption, captionColor && { color: captionColor }]}>{caption}</Text> : null}
-      </View>
-    </View>
-  );
-}
 
 /**
  * One additional fee. Opened with
  * SheetManager.show("additional-fee-sheet", { payload: { fee, currency } }),
- * where `fee` comes from utils/additionalFeeData.toFee.
+ * where `fee` comes from utils/additionalFeeData.toFee. Laid out like the
+ * transaction receipt: the amount up top, then what it is for, then details.
  */
 export default function AdditionalFeeSheet(props) {
   const insets = useSafeAreaInsets();
@@ -38,70 +20,63 @@ export default function AdditionalFeeSheet(props) {
   if (!fee) return null;
 
   const tone = FEE_TONE[fee.state] ?? FEE_TONE.open;
-  const iconColor = c.primary[700];
   const urgent = fee.state === "overdue" || fee.state === "soon";
+
+  const details = [
+    fee.paid
+      ? { label: "Paid on", value: fee.updatedAt ? formatDay(fee.updatedAt, true) : "Paid" }
+      : {
+          label: "Due date",
+          value: fee.dueDate ? formatDay(fee.dueDate, true) : "No due date",
+          caption: fee.dueDate ? dueLabel(fee) : "Pay it when you can",
+          captionColor: urgent ? tone.fg : null,
+        },
+    fee.paid && fee.dueDate ? { label: "Was due", value: formatDay(fee.dueDate, true) } : null,
+    { label: "Billed on", value: fee.billedAt ? formatDay(fee.billedAt, true) : null },
+    { label: "Category", value: fee.title },
+    { label: "Reference", value: fee.id ? fee.id.toUpperCase() : null, selectable: true },
+  ].filter((d) => d && d.value);
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
       <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
-          <View style={styles.topRow}>
-            <FeeIcon fee={fee} size={48} />
-            <FeeStatusChip fee={fee} large />
-          </View>
-
-          <View style={{ gap: 4 }}>
+          <View style={styles.hero}>
+            <FeeIcon fee={fee} size={56} />
             <Text style={styles.title} accessibilityRole="header">
               {fee.title}
             </Text>
-            <Text style={styles.amount}>
+            <Text style={styles.amount} accessibilityLabel={`${formatAmount(fee.amount)} ${currency}`}>
               {formatAmount(fee.amount)}
               <Text style={styles.currency}> {currency}</Text>
             </Text>
+            <FeeStatusChip fee={fee} large style={{ alignSelf: "center", marginTop: 6 }} />
           </View>
 
-          {fee.reason ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                What it&apos;s for
-              </Text>
-              <Text style={styles.reason}>{fee.reason}</Text>
+          {fee.reason || fee.description ? (
+            <View style={styles.about}>
+              <Text style={styles.aboutLabel}>What it&apos;s for</Text>
+              {fee.reason ? <Text style={styles.reason}>{fee.reason}</Text> : null}
+              {fee.description && fee.description !== fee.reason ? (
+                <Text style={styles.description}>{fee.description}</Text>
+              ) : null}
             </View>
           ) : null}
 
           <View style={styles.details}>
-            {fee.paid ? (
-              <DetailRow
-                icon={<CheckFilled width={18} height={18} color={c.fern[700]} />}
-                label="Paid on"
-                value={fee.updatedAt ? formatDay(fee.updatedAt, true) : "Paid"}
-                caption={fee.dueDate ? `Was due ${formatDay(fee.dueDate, true)}` : null}
-              />
-            ) : (
-              <DetailRow
-                icon={<ClockLine width={18} height={18} color={urgent ? tone.fg : iconColor} />}
-                label="Due date"
-                value={fee.dueDate ? formatDay(fee.dueDate, true) : "No due date set"}
-                caption={fee.dueDate ? dueLabel(fee) : "Pay it when you can"}
-                captionColor={urgent ? tone.fg : null}
-              />
-            )}
-            <DetailRow
-              icon={<CalendarLine width={18} height={18} color={iconColor} />}
-              label="Billed on"
-              value={fee.billedAt ? formatDay(fee.billedAt, true) : "—"}
-            />
-            <DetailRow
-              icon={<InfoLine width={18} height={18} color={iconColor} />}
-              label="Category"
-              value={fee.title}
-              caption={fee.description || null}
-            />
-            <DetailRow
-              icon={<Hash width={18} height={18} color={iconColor} />}
-              label="Reference"
-              value={fee.id.toUpperCase()}
-            />
+            {details.map((d, i) => (
+              <View key={d.label} style={[styles.detail, i < details.length - 1 && styles.divider]}>
+                <Text style={styles.detailLabel}>{d.label}</Text>
+                <View style={styles.detailEnd}>
+                  <Text style={styles.detailValue} selectable={d.selectable} numberOfLines={2}>
+                    {d.value}
+                  </Text>
+                  {d.caption ? (
+                    <Text style={[styles.detailCaption, d.captionColor && { color: d.captionColor }]}>{d.caption}</Text>
+                  ) : null}
+                </View>
+              </View>
+            ))}
           </View>
 
           {!fee.paid ? (
@@ -117,9 +92,13 @@ export default function AdditionalFeeSheet(props) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => SheetManager.hide(props.sheetId)}>
+        <Pressable
+          onPress={() => SheetManager.hide(props.sheetId)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.primary[50] }]}
+        >
           <Text style={styles.buttonText}>Done</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     </ActionSheet>
   );
@@ -128,34 +107,41 @@ export default function AdditionalFeeSheet(props) {
 const styles = StyleSheet.create({
   container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
   handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
-  content: { paddingHorizontal: 20, paddingTop: 12, gap: 18 },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
-  amount: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
+  content: { paddingHorizontal: 20, paddingTop: 20, gap: 20 },
+  hero: { alignItems: "center", gap: 4 },
+  title: {
+    marginTop: 10,
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
+    color: c.light.colorTextSecondary,
+  },
+  amount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.light.colorTextPrimary },
   currency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextSecondary },
-  section: { gap: 6 },
-  sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  reason: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: c.light.colorTextSecondary },
+  about: { gap: 4 },
+  aboutLabel: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: c.light.colorTextSecondary,
+  },
+  reason: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: c.light.colorTextPrimary },
+  description: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary },
   details: {
-    gap: 14,
-    padding: 14,
     borderRadius: 16,
-    backgroundColor: c.light.colorSurface,
     borderWidth: 1,
     borderColor: c.light.colorBorder,
+    backgroundColor: c.light.colorSurface,
+    paddingHorizontal: 14,
   },
-  detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  detailIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: c.primary[50],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  detailCaption: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextSecondary },
+  detail: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 16, minHeight: 46, paddingVertical: 10 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  detailLabel: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.light.colorTextSecondary },
+  detailEnd: { flexShrink: 1, alignItems: "flex-end" },
+  detailValue: { textAlign: "right", fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorTextPrimary },
+  detailCaption: { textAlign: "right", fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextSecondary },
   note: {
     flexDirection: "row",
     gap: 10,
@@ -166,11 +152,12 @@ const styles = StyleSheet.create({
   noteText: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.primary[800] },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
   button: {
-    height: 52,
+    height: 48,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
   },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
 });

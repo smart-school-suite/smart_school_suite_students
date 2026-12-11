@@ -91,3 +91,39 @@ export const dueLabel = (fee) => {
   if (fee.daysLeft <= SOON_DAYS) return `Due in ${fee.daysLeft} days`;
   return `Due ${formatDay(fee.dueDate)}`;
 };
+
+const SECTION_TITLES = { overdue: "Overdue", soon: "Due this week", open: "Due later", noDate: "No due date" };
+
+/**
+ * The list under a tab, in titled groups with their totals. Fees to pay are
+ * grouped by urgency (already in that order); paid fees by the month they
+ * were paid, newest first.
+ */
+export const feeSections = (fees, tab, now = new Date()) => {
+  const groups = [];
+  for (const fee of fees) {
+    let key;
+    let title;
+    if (tab === "paid") {
+      const d = fee.updatedAt;
+      key = d ? `${d.getFullYear()}-${d.getMonth()}` : "undated";
+      title = d
+        ? d.toLocaleDateString(
+            "en-GB",
+            d.getFullYear() === now.getFullYear() ? { month: "long" } : { month: "long", year: "numeric" },
+          )
+        : "Date not recorded";
+    } else {
+      key = fee.state;
+      title = SECTION_TITLES[fee.state] ?? "To pay";
+    }
+    let group = groups[groups.length - 1];
+    if (!group || group.key !== key) {
+      group = { key, title, total: 0, items: [] };
+      groups.push(group);
+    }
+    group.items.push(fee);
+    group.total += fee.amount;
+  }
+  return groups;
+};

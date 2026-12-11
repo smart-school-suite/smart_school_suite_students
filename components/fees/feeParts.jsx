@@ -19,12 +19,12 @@ export const FEE_TONE = {
 };
 
 /** "Due in 3 days", "Overdue by 5 days", "Paid" as a small tinted chip. */
-export function FeeStatusChip({ fee, large = false }) {
+export function FeeStatusChip({ fee, large = false, style }) {
   const tone = FEE_TONE[fee.state] ?? FEE_TONE.open;
   const { Icon } = tone;
   const size = large ? 16 : 14;
   return (
-    <View style={[styles.chip, large && styles.chipLarge, { backgroundColor: tone.bg }]}>
+    <View style={[styles.chip, large && styles.chipLarge, { backgroundColor: tone.bg }, style]}>
       <Icon width={size} height={size} color={tone.fg} />
       <Text style={[styles.chipText, large && styles.chipTextLarge, { color: tone.fg }]} numberOfLines={1}>
         {dueLabel(fee)}
@@ -33,18 +33,15 @@ export function FeeStatusChip({ fee, large = false }) {
   );
 }
 
-/** Square icon tile, tinted by state. */
+/** Square icon tile, tinted by state: red overdue, amber due soon, fern paid. */
 export function FeeIcon({ fee, size = 44 }) {
+  const tinted = fee.paid || fee.state === "overdue" || fee.state === "soon";
   const tone = FEE_TONE[fee.state] ?? FEE_TONE.open;
-  const tint = fee.paid ? c.fern : null;
+  const bg = tinted ? tone.bg : c.primary[50];
+  const fg = tinted ? tone.fg : c.primary[700];
   return (
-    <View
-      style={[
-        styles.icon,
-        { width: size, height: size, borderRadius: size * 0.32, backgroundColor: tint ? tint[50] : c.primary[50] },
-      ]}
-    >
-      <AdditionalFeeFilled width={size * 0.5} height={size * 0.5} color={tint ? tone.fg : c.primary[700]} />
+    <View style={[styles.icon, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: bg }]}>
+      <AdditionalFeeFilled width={size * 0.5} height={size * 0.5} color={fg} />
     </View>
   );
 }
