@@ -3,11 +3,9 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "
 import { SheetManager } from "react-native-actions-sheet";
 import Svg, { Circle } from "react-native-svg";
 import { CameraLine } from "../../assets/icons/CameraLine";
-import { colorPrimitives } from "../../constants/theme";
+import { useThemedStyles } from "../../theme/ThemeScope";
 import { useProfilePhoto } from "../../hooks/useProfilePhoto";
 import Avatar, { getInitials } from "../ui/Avatar";
-
-const c = colorPrimitives;
 
 /** Upload progress drawn around the photo, as a white ring on a dimmed photo. */
 function ProgressRing({ size, progress }) {
@@ -42,6 +40,7 @@ export const openPhotoSheet = () => SheetManager.show("profile-photo-sheet");
  * a new photo uploads it shows straight away under a progress ring.
  */
 export default function ProfilePhoto({ size = 150 }) {
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const { user, sources, hasPhoto, status, progress, error, dismissError } = useProfilePhoto();
   const uploading = status === "uploading";
@@ -91,7 +90,7 @@ export default function ProfilePhoto({ size = 150 }) {
           style={({ pressed }) => [
             styles.badge,
             { width: badge, height: badge, borderRadius: badge / 2 },
-            pressed && { backgroundColor: c.primary[600] },
+            pressed && styles.badgePressed,
             (uploading || removing) && { opacity: 0.6 },
           ]}
         >
@@ -117,7 +116,8 @@ export default function ProfilePhoto({ size = 150 }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c) =>
+  StyleSheet.create({
   wrap: { alignItems: "center", gap: 10, alignSelf: "stretch" },
   dim: {
     ...StyleSheet.absoluteFillObject,
@@ -132,11 +132,12 @@ const styles = StyleSheet.create({
     bottom: 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
     borderWidth: 3,
-    borderColor: "#ffffff",
+    borderColor: c.scheme === "dark" ? c.page : "#ffffff",
   },
-  status: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
+  badgePressed: { backgroundColor: c.primaryPressed },
+  status: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   error: {
     alignSelf: "stretch",
     flexDirection: "row",
@@ -144,11 +145,11 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: c.danger[50],
+    backgroundColor: c.dangerSoft,
     borderWidth: 1,
-    borderColor: c.danger[100],
+    borderColor: c.dangerBorder,
   },
-  errorTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.danger[800] },
-  errorText: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.danger[900] },
-  dismiss: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.danger[700] },
-});
+  errorTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.dangerTitle },
+  errorText: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.dangerBody },
+  dismiss: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.dangerStrong },
+  });

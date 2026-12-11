@@ -5,12 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CameraLine } from "../../assets/icons/CameraLine";
 import { ImageLine } from "../../assets/icons/ImageLine";
 import { TrashFilled } from "../../assets/icons/TrashFilled";
-import { colorPrimitives } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { PHOTO_CHANGE_LIMIT, useProfilePhoto } from "../../hooks/useProfilePhoto";
 
-const c = colorPrimitives;
-
 function Option({ icon, label, onPress }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -27,9 +26,20 @@ function Option({ icon, label, onPress }) {
 /**
  * Change or remove the profile photo, WhatsApp style: Camera and Gallery
  * side by side, and a bin in the header that asks before removing.
- * Opened with SheetManager.show("profile-photo-sheet").
+ * Opened with SheetManager.show("profile-photo-sheet"). Follows the dark
+ * mode choice.
  */
 export default function ProfilePhotoSheet(props) {
+  return (
+    <ThemeScope>
+      <ProfilePhotoSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function ProfilePhotoSheetBody(props) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { hasPhoto, status, choose, remove } = useProfilePhoto();
   const [confirming, setConfirming] = useState(false);
@@ -61,7 +71,7 @@ export default function ProfilePhotoSheet(props) {
         {confirming ? (
           <>
             <View style={styles.dangerIcon}>
-              <TrashFilled width={26} height={26} color={c.danger[700]} />
+              <TrashFilled width={26} height={26} color={c.dangerStrong} />
             </View>
             <View style={{ gap: 6, alignItems: "center" }}>
               <Text style={styles.title} accessibilityRole="header">
@@ -83,7 +93,7 @@ export default function ProfilePhotoSheet(props) {
                 onPress={() => setConfirming(false)}
                 disabled={removing}
                 accessibilityRole="button"
-                style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.light.colorSurface }]}
+                style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.pressed }]}
               >
                 <Text style={styles.cancelText}>Cancel</Text>
               </Pressable>
@@ -101,9 +111,9 @@ export default function ProfilePhotoSheet(props) {
                   hitSlop={10}
                   accessibilityRole="button"
                   accessibilityLabel="Remove profile photo"
-                  style={({ pressed }) => [styles.bin, pressed && { backgroundColor: c.danger[100] }]}
+                  style={({ pressed }) => [styles.bin, pressed && { backgroundColor: c.dangerPressed }]}
                 >
-                  <TrashFilled width={20} height={20} color={c.danger[700]} />
+                  <TrashFilled width={20} height={20} color={c.dangerStrong} />
                 </Pressable>
               ) : null}
             </View>
@@ -111,13 +121,13 @@ export default function ProfilePhotoSheet(props) {
             <View style={styles.options}>
               {Platform.OS !== "web" ? (
                 <Option
-                  icon={<CameraLine width={26} height={26} color={c.primary[700]} />}
+                  icon={<CameraLine width={26} height={26} color={c.primaryText} />}
                   label="Camera"
                   onPress={() => pick("camera")}
                 />
               ) : null}
               <Option
-                icon={<ImageLine width={26} height={26} color={c.primary[700]} />}
+                icon={<ImageLine width={26} height={26} color={c.primaryText} />}
                 label="Gallery"
                 onPress={() => pick("gallery")}
               />
@@ -133,19 +143,20 @@ export default function ProfilePhotoSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 16, gap: 20 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 27, color: c.light.colorTextPrimary },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 27, color: c.textPrimary },
   bin: {
     width: 40,
     height: 40,
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.danger[50],
+    backgroundColor: c.dangerSoft,
   },
   options: { flexDirection: "row", gap: 28, paddingHorizontal: 4 },
   option: { alignItems: "center", gap: 8, minWidth: 72 },
@@ -156,11 +167,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
-    backgroundColor: c.primary[50],
+    borderColor: c.border,
+    backgroundColor: c.primarySoft,
   },
-  optionLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
-  note: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextMuted },
+  optionLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
+  note: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   dangerIcon: {
     alignSelf: "center",
     width: 60,
@@ -168,19 +179,19 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.danger[50],
+    backgroundColor: c.dangerSoft,
   },
   message: {
     fontFamily: "Poppins_400Regular",
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
-    color: c.light.colorTextSecondary,
+    color: c.textSecondary,
     maxWidth: 320,
   },
   button: { height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  danger: { backgroundColor: c.danger[700] },
+  danger: { backgroundColor: c.dangerSolid },
   dangerText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
-  cancel: { borderWidth: 1, borderColor: c.light.colorBorder },
-  cancelText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-});
+  cancel: { borderWidth: 1, borderColor: c.border },
+  cancelText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+  });

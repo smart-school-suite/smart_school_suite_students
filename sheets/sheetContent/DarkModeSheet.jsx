@@ -3,7 +3,7 @@ import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InfoLine } from "../../assets/icons/InfoLine";
 import { MoonFilled } from "../../assets/icons/MoonFilled";
-import { colorPrimitives as c } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { setThemePreference, useThemePreference } from "../../hooks/useThemePreference";
 
 export const DARK_MODE_CHOICES = [
@@ -18,9 +18,19 @@ export const darkModeLabel = (choice) => (choice === "dark" ? "On" : choice === 
 /**
  * Choose dark mode: off, on, or follow the device. Opened with
  * SheetManager.show("dark-mode-sheet"). The choice is saved on the device and
- * applies at once to the screens that support dark mode.
+ * applies at once to the screens that support dark mode, and to this sheet.
  */
 export default function DarkModeSheet(props) {
+  return (
+    <ThemeScope>
+      <DarkModeSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function DarkModeSheetBody(props) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const choice = useThemePreference();
 
@@ -34,7 +44,7 @@ export default function DarkModeSheet(props) {
       <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.header}>
           <View style={styles.headerIcon}>
-            <MoonFilled width={22} height={22} color={c.primary[600]} />
+            <MoonFilled width={22} height={22} color={c.accentIcon} />
           </View>
           <Text style={styles.title} accessibilityRole="header">
             Dark mode
@@ -54,7 +64,7 @@ export default function DarkModeSheet(props) {
                 style={({ pressed }) => [
                   styles.option,
                   i < DARK_MODE_CHOICES.length - 1 && styles.divider,
-                  pressed && { backgroundColor: c.primary[50] },
+                  pressed && { backgroundColor: c.pressed },
                 ]}
               >
                 <View style={{ flex: 1 }}>
@@ -70,9 +80,9 @@ export default function DarkModeSheet(props) {
         </View>
 
         <View style={styles.note}>
-          <InfoLine width={18} height={18} color={c.primary[700]} />
+          <InfoLine width={18} height={18} color={c.primaryText} />
           <Text style={styles.noteText}>
-            Dark mode is coming to the app one screen at a time. For now it applies to Home and Schedule.
+            Dark mode is coming to the app one screen at a time. For now it applies to Home, Schedule, Settings and My account.
           </Text>
         </View>
       </View>
@@ -80,9 +90,10 @@ export default function DarkModeSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 16, gap: 16 },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerIcon: {
@@ -91,25 +102,25 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
   },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary },
-  options: { borderRadius: 16, borderWidth: 1, borderColor: c.light.colorBorder, overflow: "hidden" },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary },
+  options: { borderRadius: 16, borderWidth: 1, borderColor: c.border, overflow: "hidden" },
   option: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16 },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
-  optionLabel: { fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 22, color: c.light.colorTextPrimary },
-  optionHint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+  optionLabel: { fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 22, color: c.textPrimary },
+  optionHint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
   radio: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  radioOn: { borderColor: c.light.colorPrimary },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.light.colorPrimary },
-  note: { flexDirection: "row", gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.primary[50] },
-  noteText: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.primary[800] },
-});
+  radioOn: { borderColor: c.primary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary },
+  note: { flexDirection: "row", gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.primarySoft },
+  noteText: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.noteText },
+  });

@@ -20,7 +20,8 @@ import { TrashFilled } from "../../assets/icons/TrashFilled";
 import { UserPlusFilled } from "../../assets/icons/UserPlusFilled";
 import { VersionFilled } from "../../assets/icons/Version";
 import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
-import { colorPrimitives as c } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useThemePreference } from "../../hooks/useThemePreference";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
@@ -64,7 +65,7 @@ function buildSections(router, themeChoice) {
         {
           icon: MoonFilled,
           label: "Dark mode",
-          hint: "On Home and Schedule for now",
+          hint: "On some screens for now",
           value: darkModeLabel(themeChoice),
           onPress: () => SheetManager.show("dark-mode-sheet"),
         },
@@ -84,16 +85,17 @@ function buildSections(router, themeChoice) {
 }
 
 function SettingRow({ row, last }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const Icon = row.icon;
-  const tone = row.danger ? c.danger : c.primary;
   const content = (pressed) => (
     <View style={[styles.row, pressed && styles.rowPressed]}>
-      <View style={[styles.iconTile, { backgroundColor: tone[50] }]}>
-        <Icon width={18} height={18} color={row.danger ? c.danger[500] : c.primary[600]} />
+      <View style={[styles.iconTile, { backgroundColor: row.danger ? c.dangerSoft : c.primarySoft }]}>
+        <Icon width={18} height={18} color={row.danger ? c.danger : c.accentIcon} />
       </View>
       <View style={[styles.rowBody, !last && styles.divider]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.label, row.danger && { color: c.danger[500] }]} numberOfLines={1}>
+          <Text style={[styles.label, row.danger && { color: c.danger }]} numberOfLines={1}>
             {row.label}
           </Text>
           {row.hint ? (
@@ -105,7 +107,7 @@ function SettingRow({ row, last }) {
         {row.value ? <Text style={styles.value}>{row.value}</Text> : null}
         {row.soon ? <Text style={styles.soon}>Soon</Text> : null}
         {row.onPress && !row.danger ? (
-          <Forward width={16} height={16} color={c.light.colorTextSecondary} />
+          <Forward width={16} height={16} color={c.textSecondary} />
         ) : null}
       </View>
     </View>
@@ -122,6 +124,7 @@ function SettingRow({ row, last }) {
 }
 
 function Section({ title, rows }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={{ gap: 8 }}>
       {title ? <Text style={styles.sectionTitle}>{title}</Text> : null}
@@ -134,7 +137,19 @@ function Section({ title, rows }) {
   );
 }
 
+/** Settings follows the student's dark mode choice. */
 function SettingScreen() {
+  return (
+    <ThemeScope>
+      <SettingContent />
+    </ThemeScope>
+  );
+}
+
+function SettingContent() {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
   const router = useRouter();
   const user = useSelector((state) => state.auth.user);
   const name = getDisplayName(user);
@@ -152,7 +167,7 @@ function SettingScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
-            <Back width={22} height={22} color={c.light.colorTextPrimary} />
+            <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
           <Text style={styles.title} accessibilityRole="header">
             Settings
@@ -180,7 +195,7 @@ function SettingScreen() {
                   {academic || "View your profile"}
                 </Text>
               </View>
-              <Forward width={16} height={16} color={c.light.colorTextSecondary} />
+              <Forward width={16} height={16} color={c.textSecondary} />
             </View>
           )}
         </Pressable>
@@ -194,49 +209,50 @@ function SettingScreen() {
 }
 export default SettingScreen;
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.page },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
   // The title is centred on the screen, not in the space left by the back
   // button, so the button sits on top of the row at the left edge.
   header: { minHeight: 44, justifyContent: "center" },
   back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, textAlign: "center" },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
   sectionTitle: {
     fontFamily: "Poppins_500Medium",
     fontSize: 12,
     letterSpacing: 0.8,
     textTransform: "uppercase",
-    color: c.light.colorTextSecondary,
+    color: c.textSecondary,
     paddingHorizontal: 4,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: c.card,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
     overflow: "hidden",
   },
   profile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
-  name: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.light.colorTextPrimary },
+  name: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.textPrimary },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
-  rowPressed: { backgroundColor: c.primary[50] },
+  rowPressed: { backgroundColor: c.scheme === "dark" ? "#1f1f23" : c.pressed },
   iconTile: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, paddingVertical: 10, paddingRight: 16 },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
-  label: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
-  hint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
-  value: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+  label: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+  hint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
+  value: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
   soon: {
     fontFamily: "Poppins_600SemiBold",
     fontSize: 11,
-    color: c.light.colorTextSecondary,
-    backgroundColor: c.light.colorBackground,
+    color: c.textSecondary,
+    backgroundColor: c.soonBg,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
     overflow: "hidden",
   },
-});
+  });
