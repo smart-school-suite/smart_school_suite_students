@@ -17,7 +17,8 @@ import { UserFilled } from "../../assets/icons/UserFilled";
 import ProfilePhoto from "../../components/profile/ProfilePhoto";
 import ProfileSkeleton from "../../components/skeleton/ProfileSkeleton";
 import { QueryError } from "../../components/ui/QueryState";
-import { colorPrimitives as c } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetails";
 import { toProfileSections } from "../../utils/profileData";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
@@ -38,11 +39,13 @@ const ICONS = {
 };
 
 function InfoRow({ row, last }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const Icon = ICONS[row.key] ?? UserDetailFilled;
   return (
     <View style={styles.row} accessible accessibilityLabel={`${row.label}: ${row.value ?? "not provided"}`}>
       <View style={styles.iconTile}>
-        <Icon width={18} height={18} color={c.primary[600]} />
+        <Icon width={18} height={18} color={c.accentIcon} />
       </View>
       <View style={[styles.rowBody, !last && styles.divider]}>
         <Text style={styles.label}>{row.label}</Text>
@@ -55,6 +58,7 @@ function InfoRow({ row, last }) {
 }
 
 function Section({ title, rows }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -67,7 +71,19 @@ function Section({ title, rows }) {
   );
 }
 
+/** My account follows the student's dark mode choice. */
 function ProfileScreen() {
+  return (
+    <ThemeScope>
+      <ProfileContent />
+    </ThemeScope>
+  );
+}
+
+function ProfileContent() {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetProfileDetail(authUser?.id);
@@ -89,11 +105,19 @@ function ProfileScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={c.primary}
+            colors={[c.primary]}
+            progressBackgroundColor={c.card}
+          />
+        }
       >
         <View style={styles.header}>
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
-            <Back width={22} height={22} color={c.light.colorTextPrimary} />
+            <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
           <Text style={styles.title} accessibilityRole="header">
             My account
@@ -121,30 +145,31 @@ function ProfileScreen() {
 }
 export default ProfileScreen;
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.page },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
   // Same header as Settings: the title is centred on the screen and the back
   // button sits on top of the row at the left edge.
   header: { minHeight: 44, justifyContent: "center" },
   back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, textAlign: "center" },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
   hero: { alignItems: "center", gap: 4 },
-  name: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, marginTop: 8, textAlign: "center" },
-  academic: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary, textAlign: "center" },
+  name: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, marginTop: 8, textAlign: "center" },
+  academic: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.textSecondary, textAlign: "center" },
   sectionTitle: {
     fontFamily: "Poppins_500Medium",
     fontSize: 12,
     letterSpacing: 0.8,
     textTransform: "uppercase",
-    color: c.light.colorTextSecondary,
+    color: c.textSecondary,
     paddingHorizontal: 4,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: c.card,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
     overflow: "hidden",
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
@@ -154,11 +179,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
   },
   rowBody: { flex: 1, justifyContent: "center", minHeight: 60, paddingVertical: 10, paddingRight: 16 },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
-  label: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
-  value: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
-  missing: { fontFamily: "Poppins_400Regular", fontStyle: "italic", color: c.light.colorTextSecondary },
-});
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+  label: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
+  value: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+  missing: { fontFamily: "Poppins_400Regular", fontStyle: "italic", color: c.textSecondary },
+  });
