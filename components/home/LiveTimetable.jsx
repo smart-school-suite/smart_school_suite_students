@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { SheetManager } from "react-native-actions-sheet";
 import { CalendarCheckLine } from "../../assets/icons/CalendarCheckLine";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
-import { colorPrimitives } from "../../constants/theme";
+import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useNow } from "../../hooks/useNow";
 import { compareDay, getDaySchedule } from "../../utils/schedule";
 import { courseLectures, isLecture, toSemester, toWeekAgenda } from "../../utils/scheduleData";
@@ -14,19 +14,20 @@ import SectionHeader from "./SectionHeader";
 import TimetableCard from "./TimetableCard";
 
 const GAP = 12;
-const c = colorPrimitives;
 
 function Notice({ title, message, onRetry }) {
+  const styles = useThemedStyles(makeStyles);
+  const p = useColors();
   return (
     <View style={styles.empty}>
-      <CalendarCheckLine width={28} height={28} color={c.light.colorTextMuted} />
+      <CalendarCheckLine width={28} height={28} color={p.textMuted} />
       <Text style={styles.emptyTitle}>{title}</Text>
       {message ? <Text style={styles.emptyText}>{message}</Text> : null}
       {onRetry ? (
         <Pressable
           onPress={onRetry}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.retry, pressed && { backgroundColor: c.primary[600] }]}
+          style={({ pressed }) => [styles.retry, pressed && { backgroundColor: p.primaryPressed }]}
         >
           <Text style={styles.retryText}>Try again</Text>
         </Pressable>
@@ -36,12 +37,13 @@ function Notice({ title, message, onRetry }) {
 }
 
 function Loading({ width }) {
+  const mode = useColors().scheme;
   return (
     <View style={{ gap: 12 }} accessibilityLabel="Loading your lectures">
-      <Skeleton colorMode="light" height={92} width="100%" radius={18} />
+      <Skeleton colorMode={mode} height={92} width="100%" radius={18} />
       <View style={{ flexDirection: "row", gap: GAP }}>
-        <Skeleton colorMode="light" height={150} width={width} radius={20} />
-        <Skeleton colorMode="light" height={150} width={60} radius={20} />
+        <Skeleton colorMode={mode} height={150} width={width} radius={20} />
+        <Skeleton colorMode={mode} height={150} width={60} radius={20} />
       </View>
     </View>
   );
@@ -56,6 +58,7 @@ function Loading({ width }) {
  * `query` is useStudentTimetable's result (GET semester-timetable/student/{id}/current).
  */
 export default function LiveTimetable({ query }) {
+  const styles = useThemedStyles(makeStyles);
   const { data, isLoading, isError, error, refetch } = query;
   const payload = data?.data;
   const semester = useMemo(
@@ -94,6 +97,8 @@ export default function LiveTimetable({ query }) {
 }
 
 function Lectures({ week, semester, published }) {
+  const styles = useThemedStyles(makeStyles);
+  const p = useColors();
   const now = useNow(15000);
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = Math.min(Math.round(screenWidth * 0.78), 330);
@@ -129,7 +134,7 @@ function Lectures({ week, semester, published }) {
   }, [dayKey, focusIndex, cardWidth]);
 
   const open = (item) =>
-    SheetManager.show("lecture-sheet", { payload: { lecture: item, week: courseLectures(week, item.course_id) } });
+    SheetManager.show("lecture-sheet", { payload: { lecture: item, week: courseLectures(week, item.course_id), scheme: p.scheme } });
 
   const dayName = selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
   const caption = `${dayName} · ${items.length ? `${items.length} ${items.length === 1 ? "lecture" : "lectures"}` : "No lectures"}`;
@@ -164,7 +169,7 @@ function Lectures({ week, semester, published }) {
               its card says so. */}
           {isToday && !ongoing && !next ? (
             <View style={styles.banner}>
-              <CheckFilled width={16} height={16} color={c.fern[600]} />
+              <CheckFilled width={16} height={16} color={p.success} />
               <Text style={styles.bannerText} numberOfLines={1}>
                 All lectures are over for today
               </Text>
@@ -192,7 +197,8 @@ function Lectures({ week, semester, published }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c) =>
+  StyleSheet.create({
   section: { gap: 12 },
   // The cards run to the screen's edges, past the page padding.
   rail: { marginHorizontal: -20 },
@@ -205,10 +211,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: c.fern[100],
-    backgroundColor: c.fern[50],
+    borderColor: c.successBorder,
+    backgroundColor: c.successSoft,
   },
-  bannerText: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1, color: c.fern[700] },
+  bannerText: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1, color: c.successText },
   empty: {
     alignItems: "center",
     gap: 6,
@@ -217,10 +223,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: c.light.colorBorder,
-    backgroundColor: "#ffffff",
+    borderColor: c.border,
+    backgroundColor: c.card,
   },
-  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary, textAlign: "center" },
+  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary, textAlign: "center" },
   retry: {
     marginTop: 8,
     height: 44,
@@ -228,13 +234,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
   },
   retryText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: "#ffffff" },
   emptyText: {
     fontFamily: "Poppins_400Regular",
     fontSize: 13,
     textAlign: "center",
-    color: c.light.colorTextMuted,
+    color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
   },
-});
+  });

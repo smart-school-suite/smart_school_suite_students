@@ -12,6 +12,8 @@ import { colorPrimitives } from "../../constants/theme";
 import { examDisplayName, examKind } from "../../utils/examData";
 import { formatDate, getTimeLeftToStart } from "../../utils/functions";
 import Pill from "../home/Pill";
+import { softTone, tagTone } from "../../theme/palette";
+import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 // Where the exam stands today, for the status pill.
 export function examStatus(startDate, endDate) {
   const toDate = (d) => {
@@ -34,8 +36,12 @@ export function examStatus(startDate, endDate) {
 }
 
 export function ExamCard(props) {
-  const status = examStatus(props.start_date, props.end_date);
-  const kind = examKind(props.exam_name, props.exam_kind);
+  const p = useColors();
+  const examStyles = useThemedStyles(makeExamStyles);
+  const rawStatus = examStatus(props.start_date, props.end_date);
+  const status = rawStatus ? { ...rawStatus, ...softTone(rawStatus.color, rawStatus.backgroundColor, p) } : null;
+  const baseKind = examKind(props.exam_name, props.exam_kind);
+  const kind = { ...baseKind, ...tagTone(baseKind, p) };
   const name = examDisplayName(props.exam_name);
   const subtitle = [props.specialty_name, props.level_name].filter(Boolean).join(" · ");
   const payload = {
@@ -49,7 +55,7 @@ export function ExamCard(props) {
   };
   // Tapping the card (or its arrow) opens the exam details drawer.
   const { onPress, ...exam } = props;
-  const open = () => (onPress ? onPress() : SheetManager.show("exam-sheet", { payload: { ...payload, exam } }));
+  const open = () => (onPress ? onPress() : SheetManager.show("exam-sheet", { payload: { ...payload, exam, scheme: p.scheme } }));
 
   return (
     <Pressable
@@ -74,10 +80,10 @@ export function ExamCard(props) {
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="Exam options"
-          style={({ pressed }) => [examStyles.optionBtn, pressed && { backgroundColor: colorPrimitives.primary[50] }]}
-          onPress={() => SheetManager.show("exam-action-sheet", { payload })}
+          style={({ pressed }) => [examStyles.optionBtn, pressed && { backgroundColor: p.pressed }]}
+          onPress={() => SheetManager.show("exam-action-sheet", { payload: { ...payload, scheme: p.scheme } })}
         >
-          <Option width={22} height={22} color={colorPrimitives.light.colorTextSecondary} />
+          <Option width={22} height={22} color={p.textSecondary} />
         </Pressable>
       </View>
 
@@ -87,7 +93,7 @@ export function ExamCard(props) {
         </Text>
         {subtitle ? (
           <View style={examStyles.inline}>
-            <Level height={16} width={16} color={colorPrimitives.light.colorTextSecondary} />
+            <Level height={16} width={16} color={p.textSecondary} />
             <Text style={examStyles.subtitle} numberOfLines={1}>
               {subtitle}
             </Text>
@@ -104,13 +110,13 @@ export function ExamCard(props) {
       <View style={examStyles.footer}>
         <View style={[examStyles.inline, { gap: 10, flexShrink: 1 }]}>
           <View style={examStyles.dateIcon}>
-            <CalendarLine width={20} height={20} color={colorPrimitives.primary[700]} />
+            <CalendarLine width={20} height={20} color={p.primaryText} />
           </View>
           <View style={{ flexShrink: 1 }}>
             <Text style={examStyles.dateLabel}>Exam period</Text>
             <View style={examStyles.inline}>
               <Text style={examStyles.dateValue}>{formatDate(props.start_date)}</Text>
-              <Dash width={14} height={14} color={colorPrimitives.light.colorTextPrimary} />
+              <Dash width={14} height={14} color={p.textPrimary} />
               <Text style={examStyles.dateValue}>{formatDate(props.end_date)}</Text>
             </View>
           </View>
@@ -122,7 +128,7 @@ export function ExamCard(props) {
           onPress={open}
         >
           <View style={{ transform: [{ rotate: "45deg" }] }}>
-            <Arrow height={18} width={18} color={colorPrimitives.light.colorOnPrimary} />
+            <Arrow height={18} width={18} color={p.onPrimary} />
           </View>
         </TouchableOpacity>
       </View>
@@ -130,11 +136,12 @@ export function ExamCard(props) {
   );
 }
 
-const examStyles = StyleSheet.create({
+const makeExamStyles = (c) =>
+  StyleSheet.create({
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: colorPrimitives.light.colorBorder,
+    borderColor: c.border,
     borderRadius: 20,
     padding: 16,
     gap: 12,
@@ -151,14 +158,14 @@ const examStyles = StyleSheet.create({
   },
   pillText: { fontFamily: "Poppins_600SemiBold", fontSize: 12, lineHeight: 16 },
   optionBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: colorPrimitives.light.colorTextPrimary },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: c.textPrimary },
   inline: { flexDirection: "row", alignItems: "center", gap: 6 },
-  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 13, color: colorPrimitives.light.colorTextSecondary, flexShrink: 1 },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary, flexShrink: 1 },
   description: {
     fontFamily: "Poppins_400Regular",
     fontSize: 14,
     lineHeight: 21,
-    color: colorPrimitives.light.colorTextSecondary,
+    color: c.textSecondary,
   },
   footer: {
     flexDirection: "row",
@@ -167,27 +174,27 @@ const examStyles = StyleSheet.create({
     gap: 12,
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colorPrimitives.light.colorBorder,
+    borderTopColor: c.border,
   },
   dateIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: colorPrimitives.primary[50],
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  dateLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: colorPrimitives.light.colorTextMuted },
-  dateValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: colorPrimitives.light.colorTextPrimary },
+  dateLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  dateValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
   openBtn: {
     width: 48,
     height: 48,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colorPrimitives.light.colorPrimary,
+    backgroundColor: c.primary,
   },
-});
+  });
 
 /** "Results are out" banner shown above an exam whose results were released. */
 export function ExamResultCard(props) {

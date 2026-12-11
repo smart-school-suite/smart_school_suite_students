@@ -9,12 +9,11 @@ import { Level } from "../../assets/icons/Level";
 import { Scale } from "../../assets/icons/Scale";
 import { examStatus } from "../../components/card/Exam";
 import Pill from "../../components/home/Pill";
-import { colorPrimitives } from "../../constants/theme";
+import { softTone, tagTone } from "../../theme/palette";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { examDisplayName, examKind } from "../../utils/examData";
 import { formatDate } from "../../utils/functions";
 import { fromDateKey } from "../../utils/schedule";
-
-const c = colorPrimitives;
 
 /** Whole days from start to end, both included ("12 days"). */
 const examLength = (start, end) => {
@@ -26,6 +25,7 @@ const examLength = (start, end) => {
 };
 
 function DetailRow({ icon, label, value, valueColor }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.detailRow}>
       <View style={styles.detailIcon}>{icon}</View>
@@ -41,9 +41,20 @@ function DetailRow({ icon, label, value, valueColor }) {
  * Exam details drawer. Opened from an exam card with
  * SheetManager.show("exam-sheet", { payload: { exam } }), where `exam` is an
  * item of /exams/student/{id}/exams-all. The older camelCase payload
- * (examId, examName...) still works.
+ * (examId, examName...) still works. A `scheme` of "dark" in the payload
+ * draws it dark, to match the page it was opened from.
  */
 function ExamSheet(props) {
+  return (
+    <ThemeScope scheme={props?.payload?.scheme === "dark" ? "dark" : "light"}>
+      <ExamSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function ExamSheetBody(props) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const p = props?.payload ?? {};
@@ -57,8 +68,10 @@ function ExamSheet(props) {
     end_date: p.endDate,
   };
   const examId = exam.exam_id;
-  const status = examStatus(exam.start_date, exam.end_date);
-  const kind = examKind(exam.exam_name, exam.exam_kind);
+  const rawStatus = examStatus(exam.start_date, exam.end_date);
+  const status = rawStatus ? { ...rawStatus, ...softTone(rawStatus.color, rawStatus.backgroundColor, c) } : null;
+  const baseKind = examKind(exam.exam_name, exam.exam_kind);
+  const kind = { ...baseKind, ...tagTone(baseKind, c) };
   const subtitle = [exam.specialty_name, exam.level_name].filter(Boolean).join(" · ");
   const length = examLength(exam.start_date, exam.end_date);
   // Older payloads do not say; let the timetable screen decide then.
@@ -76,7 +89,7 @@ function ExamSheet(props) {
     router.push(`/exam/${section}/${encodeURIComponent(examId)}`);
   };
 
-  const iconColor = c.primary[700];
+  const iconColor = c.primaryText;
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
@@ -98,7 +111,7 @@ function ExamSheet(props) {
             </Text>
             {subtitle ? (
               <View style={styles.inline}>
-                <Level width={16} height={16} color={c.light.colorTextSecondary} />
+                <Level width={16} height={16} color={c.textSecondary} />
                 <Text style={styles.subtitle}>{subtitle}</Text>
               </View>
             ) : null}
@@ -120,13 +133,13 @@ function ExamSheet(props) {
               icon={<CalendarLine width={18} height={18} color={iconColor} />}
               label="Timetable"
               value={timetableReady ? "Published" : "Not published yet"}
-              valueColor={timetableReady ? "#1f7a1f" : c.light.colorTextMuted}
+              valueColor={timetableReady ? c.okText : c.textMuted}
             />
             <DetailRow
               icon={<ExamScoreLine width={18} height={18} color={iconColor} />}
               label="Results"
               value={resultsOut ? "Released" : "Not released yet"}
-              valueColor={resultsOut ? "#1f7a1f" : c.light.colorTextMuted}
+              valueColor={resultsOut ? c.okText : c.textMuted}
             />
           </View>
         </View>
@@ -144,12 +157,12 @@ function ExamSheet(props) {
         </TouchableOpacity>
         <View style={styles.row}>
           <TouchableOpacity style={styles.secondaryBtn} accessibilityRole="button" onPress={() => openExamPage("exam-grading")}>
-            <Scale width={18} height={18} color={c.primary[700]} />
+            <Scale width={18} height={18} color={c.primaryText} />
             <Text style={styles.secondaryText}>Grade scale</Text>
           </TouchableOpacity>
           {resultsOut ? (
             <TouchableOpacity style={styles.secondaryBtn} accessibilityRole="button" onPress={() => openExamPage("exam-result")}>
-              <ExamScoreLine width={18} height={18} color={c.primary[700]} />
+              <ExamScoreLine width={18} height={18} color={c.primaryText} />
               <Text style={styles.secondaryText}>View results</Text>
             </TouchableOpacity>
           ) : null}
@@ -160,10 +173,11 @@ function ExamSheet(props) {
 }
 export default ExamSheet;
 
-const styles = StyleSheet.create({
+const makeStyles = (c) =>
+  StyleSheet.create({
   tags: { flexDirection: "row", alignItems: "center", gap: 8 },
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   pill: {
     flexDirection: "row",
@@ -175,39 +189,39 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   pillText: { fontFamily: "Poppins_600SemiBold", fontSize: 12, lineHeight: 16 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
   inline: { flexDirection: "row", alignItems: "center", gap: 6 },
-  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextSecondary, flexShrink: 1 },
-  description: { fontFamily: "Poppins_400Regular", fontSize: 15, lineHeight: 24, color: c.light.colorTextSecondary },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary, flexShrink: 1 },
+  description: { fontFamily: "Poppins_400Regular", fontSize: 15, lineHeight: 24, color: c.textSecondary },
   details: {
     gap: 12,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: c.light.colorSurface,
+    backgroundColor: c.cardMuted,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
   },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   detailIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
+  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
   primaryBtn: {
     height: 52,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
   },
-  btnDisabled: { backgroundColor: c.primary[200] },
-  primaryText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
+  btnDisabled: { backgroundColor: c.scheme === "dark" ? c.primarySoft : c.primaryBorder },
+  primaryText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
   row: { flexDirection: "row", gap: 10 },
   secondaryBtn: {
     flex: 1,
@@ -218,8 +232,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: c.primary[200],
-    backgroundColor: c.primary[50],
+    borderColor: c.primaryBorder,
+    backgroundColor: c.primarySoft,
   },
-  secondaryText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.primary[700] },
-});
+  secondaryText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.primaryText },
+  });

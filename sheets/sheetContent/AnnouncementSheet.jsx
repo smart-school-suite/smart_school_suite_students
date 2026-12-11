@@ -4,10 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { authorInitials, labelStyle } from "../../components/home/announcementStyles";
 import Pill from "../../components/home/Pill";
-import { colorPrimitives } from "../../constants/theme";
+import { softTone } from "../../theme/palette";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { timeAgo } from "../../utils/schedule";
-
-const c = colorPrimitives;
 
 const formatPosted = (value) => {
   const d = new Date(value);
@@ -24,6 +23,7 @@ const formatDay = (value) => {
 };
 
 function DetailRow({ icon, label, value }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.detailRow}>
       <View style={styles.detailIcon}>{icon}</View>
@@ -35,16 +35,31 @@ function DetailRow({ icon, label, value }) {
   );
 }
 
-/** Everything about one announcement. Opened with SheetManager.show("announcement-sheet", { payload: announcement }). */
+/**
+ * Everything about one announcement. Opened with
+ * SheetManager.show("announcement-sheet", { payload: announcement }); a
+ * `scheme` of "dark" in the payload draws it dark, to match the page.
+ */
 export default function AnnouncementSheet(props) {
+  return (
+    <ThemeScope scheme={props?.payload?.scheme === "dark" ? "dark" : "light"}>
+      <AnnouncementSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function AnnouncementSheetBody(props) {
   const insets = useSafeAreaInsets();
+  const p = useColors();
+  const styles = useThemedStyles(makeStyles);
   const a = props?.payload ?? {};
-  const cat = labelStyle(a.label, a.labelColor);
+  const label = labelStyle(a.label, a.labelColor);
+  const cat = { ...label, ...softTone(label.color, label.backgroundColor, p) };
   const Icon = cat.Filled;
   const posted = formatPosted(a.published_at);
   const expires = formatDay(a.expires_at);
   const tags = Array.isArray(a.tags) ? a.tags : [];
-  const iconColor = c.primary[700];
+  const iconColor = p.primaryText;
 
   return (
     <ActionSheet
@@ -122,56 +137,57 @@ export default function AnnouncementSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  ago: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
+  ago: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
   author: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: c.primary[100],
+    backgroundColor: c.avatarBg,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.primary[700] },
-  authorName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  authorMeta: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.light.colorBorder },
-  body: { fontFamily: "Poppins_400Regular", fontSize: 15, lineHeight: 24, color: c.light.colorTextSecondary },
+  avatarText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.avatarText },
+  authorName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  authorMeta: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
+  body: { fontFamily: "Poppins_400Regular", fontSize: 15, lineHeight: 24, color: c.textSecondary },
   details: {
     gap: 12,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: c.light.colorSurface,
+    backgroundColor: c.cardMuted,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
   },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tag: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: c.primary[50] },
-  tagText: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.primary[700] },
+  tag: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: c.primarySoft },
+  tagText: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.primaryText },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   detailIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
+  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
   button: {
     height: 52,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
   },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
-});
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
+  });

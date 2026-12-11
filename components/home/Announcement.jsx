@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
-import { colorPrimitives } from "../../constants/theme";
+import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useNow } from "../../hooks/useNow";
 import { announcementLabelsResponse, studentAnnouncementsResponse } from "../../mocks/home";
 import { toAnnouncements, toAnnouncementTabs } from "../../utils/homeData";
@@ -9,8 +9,6 @@ import FilterTab from "../ui/FilterTab";
 import AnnouncementCard from "./AnnouncementCard";
 import { categoryStyle } from "./announcementStyles";
 import SectionHeader from "./SectionHeader";
-
-const c = colorPrimitives;
 
 /** Category tab with the category's icon (filled when selected). */
 function CategoryTab({ id, label, count, selected, onPress }) {
@@ -36,6 +34,8 @@ const MOCK_ITEMS = toAnnouncements(studentAnnouncementsResponse);
 const MOCK_TABS = toAnnouncementTabs(announcementLabelsResponse);
 
 function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
+  const styles = useThemedStyles(makeStyles);
+  const { scheme } = useColors();
   const now = useNow(60000);
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = Math.min(Math.round(screenWidth * 0.82), 360);
@@ -66,7 +66,7 @@ function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
   // Opening an announcement shows all its details and marks it read.
   const open = (announcement) => {
     setReadIds((prev) => (prev.has(announcement.id) ? prev : new Set(prev).add(announcement.id)));
-    SheetManager.show("announcement-sheet", { payload: { ...announcement, seen: true } });
+    SheetManager.show("announcement-sheet", { payload: { ...announcement, seen: true, scheme } });
   };
 
   return (
@@ -128,7 +128,8 @@ function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
 }
 export default Announcement;
 
-const styles = StyleSheet.create({
+const makeStyles = (c) =>
+  StyleSheet.create({
   section: { gap: 12 },
   tabs: { columnGap: 8, paddingRight: 20 },
   empty: {
@@ -139,9 +140,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: c.light.colorBorder,
-    backgroundColor: "#ffffff",
+    borderColor: c.border,
+    backgroundColor: c.card,
   },
-  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.light.colorTextMuted },
-});
+  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+  emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  });
