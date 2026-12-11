@@ -8,11 +8,10 @@ import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { Star } from "../../assets/icons/Star";
 import { CourseCodeRow, CourseTypePills, JointCourseCard, lecturerInitials } from "../../components/course/courseParts";
 import Avatar from "../../components/ui/Avatar";
-import { colorPrimitives } from "../../constants/theme";
-
-const c = colorPrimitives;
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 
 function SectionTitle({ children }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Text style={styles.sectionTitle} accessibilityRole="header">
       {children}
@@ -21,6 +20,7 @@ function SectionTitle({ children }) {
 }
 
 function DetailRow({ icon, label, value }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.detailRow}>
       <View style={styles.detailIcon}>{icon}</View>
@@ -32,14 +32,27 @@ function DetailRow({ icon, label, value }) {
   );
 }
 
-/** Everything about one course. Opened with SheetManager.show("course-sheet", { payload: course }). */
+/**
+ * Everything about one course. Opened with SheetManager.show("course-sheet",
+ * { payload: course }). Follows the dark mode choice, like the Courses tab.
+ */
 export default function CourseSheet(props) {
+  return (
+    <ThemeScope>
+      <CourseSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function CourseSheetBody(props) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const course = props?.payload ?? {};
   const lecturers = Array.isArray(course.lecturers) ? course.lecturers : [];
   const credit = Number(course.credit) || 0;
   const meta = [course.semester, `${credit} ${credit === 1 ? "credit" : "credits"}`].filter(Boolean).join(" · ");
-  const iconColor = c.primary[700];
+  const iconColor = c.primaryText;
   const sharedWith = Array.isArray(course.sharedWith) ? course.sharedWith : [];
 
   return (
@@ -132,45 +145,46 @@ export default function CourseSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 12, gap: 18 },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
-  meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextMuted },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
+  meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   section: { gap: 10 },
-  sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  body: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: c.light.colorTextSecondary },
+  sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+  body: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 22, color: c.textSecondary },
   person: { flexDirection: "row", alignItems: "center", gap: 12 },
-  personName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  personRole: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
+  personName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  personRole: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   details: {
     gap: 12,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: c.light.colorSurface,
+    backgroundColor: c.cardMuted,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
   },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   detailIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
+  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
   button: {
     height: 52,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
   },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
-});
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
+  });

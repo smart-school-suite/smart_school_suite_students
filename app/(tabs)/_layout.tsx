@@ -123,6 +123,7 @@ export default function TabLayout() {
         name={"Course"}
         options={{
           title: "Course",
+          ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => {
             if (focused) {
               return <BookFilled color={color} width={24} height={24} />;
