@@ -1,7 +1,9 @@
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
 import { AdditionalFeeFilled } from "../../assets/icons/AdditionalFeeFilled";
 import { Back } from "../../assets/icons/Back";
 import { BellFilled } from "../../assets/icons/BellFilled";
@@ -16,977 +18,207 @@ import { TransactionFilled } from "../../assets/icons/TransactionFilled";
 import { TrashFilled } from "../../assets/icons/TrashFilled";
 import { UserPlusFilled } from "../../assets/icons/UserPlusFilled";
 import { VersionFilled } from "../../assets/icons/Version";
-import { colorPrimitives } from "../../constants/theme";
-import { useAuth } from "../../context/authContext";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
+import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
+import { colorPrimitives as c } from "../../constants/theme";
+import { getAcademicLine, getDisplayName } from "../../utils/student";
+
+const APP_VERSION = Constants.expoConfig?.version ?? null;
+
+/**
+ * Each row: an icon, a label, an optional hint, and what it does. A row with
+ * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
+ * marks a setting that is not available yet, so nothing pretends to work.
+ */
+function buildSections(router) {
+  const go = (path) => () => router.push(path);
+  return [
+    {
+      title: "Finances",
+      rows: [
+        { icon: StructureFilled, label: "Tuition fee structure", hint: "How your tuition is broken down", onPress: go("/setting/finances/TuitionFeeStructure") },
+        { icon: AdditionalFeeFilled, label: "Additional fees", hint: "Other charges on your account", onPress: go("/setting/finances/AdditionalFee") },
+        { icon: UserPlusFilled, label: "Registration fees", hint: "Enrollment charges", onPress: go("/setting/finances/RegistrationFee") },
+        { icon: TransactionFilled, label: "Transactions", hint: "Payments and refunds", onPress: go("/setting/finances/Transaction") },
+      ],
+    },
+    {
+      title: "Elections",
+      rows: [
+        { icon: ElectionFilled, label: "Election results", hint: "The latest outcomes", onPress: go("/setting/election/ElectionResult") },
+        { icon: FormFilled, label: "My applications", hint: "Status of the posts you applied for", onPress: go("/setting/election/Application") },
+      ],
+    },
+    {
+      title: "Account",
+      rows: [
+        { icon: PasswordFilled, label: "Change password", soon: true },
+        { icon: BellFilled, label: "Notifications", soon: true },
+      ],
+    },
+    {
+      title: "App",
+      rows: [
+        { icon: CacheFilled, label: "Clear cache", soon: true },
+        { icon: VersionFilled, label: "Version", value: APP_VERSION ? `v${APP_VERSION}` : "—" },
+      ],
+    },
+    {
+      rows: [
+        // A sheet rather than Alert.alert, which does nothing on web and cannot
+        // show the account being signed out of.
+        { icon: LogoutFilled, label: "Log out", danger: true, onPress: () => SheetManager.show("logout-sheet") },
+        { icon: TrashFilled, label: "Delete account", danger: true, soon: true },
+      ],
+    },
+  ];
+}
+
+function SettingRow({ row, last }) {
+  const Icon = row.icon;
+  const tone = row.danger ? c.danger : c.primary;
+  const content = (pressed) => (
+    <View style={[styles.row, pressed && styles.rowPressed]}>
+      <View style={[styles.iconTile, { backgroundColor: tone[50] }]}>
+        <Icon width={18} height={18} color={row.danger ? c.danger[500] : c.primary[600]} />
+      </View>
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.label, row.danger && { color: c.danger[500] }]} numberOfLines={1}>
+            {row.label}
+          </Text>
+          {row.hint ? (
+            <Text style={styles.hint} numberOfLines={1}>
+              {row.hint}
+            </Text>
+          ) : null}
+        </View>
+        {row.value ? <Text style={styles.value}>{row.value}</Text> : null}
+        {row.soon ? <Text style={styles.soon}>Soon</Text> : null}
+        {row.onPress && !row.danger ? (
+          <Forward width={16} height={16} color={c.light.colorTextSecondary} />
+        ) : null}
+      </View>
+    </View>
+  );
+
+  if (!row.onPress) {
+    return <View accessibilityLabel={row.soon ? `${row.label}, coming soon` : undefined}>{content(false)}</View>;
+  }
+  return (
+    <Pressable onPress={row.onPress} accessibilityRole="button" accessibilityLabel={row.label}>
+      {({ pressed }) => content(pressed)}
+    </Pressable>
+  );
+}
+
+function Section({ title, rows }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {title ? <Text style={styles.sectionTitle}>{title}</Text> : null}
+      <View style={styles.card}>
+        {rows.map((row, i) => (
+          <SettingRow key={row.label} row={row} last={i === rows.length - 1} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function SettingScreen() {
   const router = useRouter();
-  const { loading } = useAuth();
-
-  // A sheet rather than Alert.alert, which does nothing on web and cannot
-  // show the account being signed out of.
-  const confirmLogout = () => SheetManager.show("logout-sheet");
+  const user = useSelector((state) => state.auth.user);
+  const name = getDisplayName(user);
+  const academic = getAcademicLine(user);
+  const sections = buildSections(router);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/Home");
   };
+
   return (
-    <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          lightModeStyles.bgSurface,
-          utilityStyles.gMd,
-        ]}
-      >
-        <ScrollView>
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
-            <Pressable
-             onPress={goBack}
-             hitSlop={12}
-             accessibilityLabel="Go back"
-            >
-              <Back
-                width={24}
-                height={24}
-                color={colorPrimitives.light.colorTextPrimary}
+    <SafeAreaView style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Back width={22} height={22} color={c.light.colorTextPrimary} />
+        </Pressable>
+        <Text style={styles.title}>Settings</Text>
+
+        <Pressable
+          onPress={() => router.push("/profile/Profile")}
+          accessibilityRole="button"
+          accessibilityLabel="Open your profile"
+        >
+          {({ pressed }) => (
+            <View style={[styles.card, styles.profile, pressed && styles.rowPressed]}>
+              <Avatar
+                sources={getAvatarSources(user)}
+                initials={getInitials(user?.first_name, user?.last_name, user?.name)}
+                size={52}
+                accessibilityLabel={name ? `${name}'s profile picture` : "Profile picture"}
               />
-            </Pressable>
-            <View>
-              <Text
-                style={[
-                  utilityStyles.text4Xl,
-                  utilityStyles.fontBold,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Settings
-              </Text>
-            </View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-              <Text
-                style={[
-                  utilityStyles.fontSemiBold,
-                  utilityStyles.textMd,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Finances
-              </Text>
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.pMd,
-                  utilityStyles.roundedXl,
-                  lightModeStyles.borderColor,
-                  utilityStyles.gSm,
-                  { borderWidth: 0.5 },
-                ]}
-              >
-                <Pressable
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                  onPress={() => router.push("/setting/finances/TuitionFeeStructure")}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    
-                    <StructureFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Tuition Fee Payment Structure
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Understand your tuition breakdown
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </Pressable>
-                <Pressable
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                  onPress={() => router.push("/setting/finances/AdditionalFee")}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <AdditionalFeeFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Additional Fees
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          View miscellaneous charges here.
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </Pressable>
-                <Pressable
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                  onPress={() => router.push("/setting/finances/RegistrationFee")}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <UserPlusFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Registration Fees
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Details on enrollment charges.
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </Pressable>
-                <Pressable
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                  onPress={() => router.push("/setting/finances/Transaction")}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <TransactionFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Financial Transactions
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Overview of all payments and refunds.
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                  </View>
-                </Pressable>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {name || "Student"}
+                </Text>
+                <Text style={styles.hint} numberOfLines={1}>
+                  {academic || "View your profile"}
+                </Text>
               </View>
+              <Forward width={16} height={16} color={c.light.colorTextSecondary} />
             </View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-              <Text
-                style={[
-                  utilityStyles.fontSemiBold,
-                  utilityStyles.textMd,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Elections
-              </Text>
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.pMd,
-                  utilityStyles.roundedXl,
-                  lightModeStyles.borderColor,
-                  utilityStyles.gSm,
-                  { borderWidth: 0.5 },
-                ]}
-              >
-                <Pressable
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                  onPress={() => router.navigate("/setting/election/ElectionResult")}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <ElectionFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Election Result
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                         View the latest election outcomes
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </Pressable>
-                <Pressable
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                  onPress={() => router.push("/setting/election/Application")}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <FormFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          My Applications
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Check the status of your filed applications
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                  </View>
-                </Pressable>
-              </View>
-            </View>
-            <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-              <Text
-                style={[
-                  utilityStyles.fontSemiBold,
-                  utilityStyles.textMd,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Security Settings
-              </Text>
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.pMd,
-                  utilityStyles.roundedXl,
-                  lightModeStyles.borderColor,
-                  utilityStyles.gSm,
-                  { borderWidth: 0.5 },
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <PasswordFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Change Password
-                        </Text>
-                        <View style={{width:"90%"}}>
-                          <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Enhance your account security by updating your password
-                        </Text>
-                        </View>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-               <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-              <Text
-                style={[
-                  utilityStyles.fontSemiBold,
-                  utilityStyles.textMd,
-                  lightModeStyles.textLight,
-                ]}
-              >
-              General Setting
-              </Text>
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.pMd,
-                  utilityStyles.roundedXl,
-                  lightModeStyles.borderColor,
-                  utilityStyles.gSm,
-                  { borderWidth: 0.5 },
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <VersionFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          App Version
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          v2.1.3
-                        </Text>
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <CacheFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                         App Cache
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Free up space by clearing app data
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <BellFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Notifications
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Manage Push Notifications
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </View>
-                <Pressable
-                  onPress={confirmLogout}
-                  disabled={loading.logout}
-                  accessibilityRole="button"
-                  accessibilityLabel="Log out"
-                  accessibilityHint="Asks before signing you out"
-                  style={[
-                    { opacity: loading.logout ? 0.5 : 1 },
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <LogoutFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.danger[700]}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            { color: colorPrimitives.danger[700] },
-                          ]}
-                        >
-                          Log out
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            lightModeStyles.textLight,
-                          ]}
-                        >
-                          Sign out of your account
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      
-                    </View>
-                     <View
-                      style={{
-                        width: "95%",
-                        height: 0.5,
-                        backgroundColor: colorPrimitives.light.colorBorder,
-                      }}
-                    ></View>
-                  </View>
-                </Pressable>
-                
-                 <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.w100,
-                    utilityStyles.alignCenter,
-                    utilityStyles.gSm,
-                  ]}
-                >
-                  <View style={[utilityStyles.w10]}>
-                    <TrashFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.danger[400]}
-                    />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.w90,
-                      utilityStyles.gXs,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.alignCenter,
-                        utilityStyles.justifyBetween,
-                        lightModeStyles.borderColor,
-                        {
-                          paddingEnd: 10,
-                        },
-                      ]}
-                    >
-                      <View style={[utilityStyles.flexCol]}>
-                        <Text
-                          style={[
-                            utilityStyles.fontSemiBold,
-                            utilityStyles.textSm,
-                            {color:colorPrimitives.danger[400]}
-                          ]}
-                        >
-                          Delete Account
-                        </Text>
-                        <Text
-                          style={[
-                            utilityStyles.fontRegular,
-                            utilityStyles.textSm,
-                            {color:colorPrimitives.danger[400]}
-                          ]}
-                        >
-                          Permanently remove your data
-                        </Text>
-                      </View>
-                      <View>
-                        <Forward
-                          width={18}
-                          height={18}
-                          color={colorPrimitives.danger[400]}
-                        />
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </>
+          )}
+        </Pressable>
+
+        {sections.map((section, i) => (
+          <Section key={section.title ?? `section-${i}`} title={section.title} rows={section.rows} />
+        ))}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 export default SettingScreen;
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
+  back: { alignSelf: "flex-start" },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 36, color: c.light.colorTextPrimary, marginTop: -8 },
+  sectionTitle: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: c.light.colorTextSecondary,
+    paddingHorizontal: 4,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+    overflow: "hidden",
+  },
+  profile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
+  name: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.light.colorTextPrimary },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
+  rowPressed: { backgroundColor: c.primary[50] },
+  iconTile: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, paddingVertical: 10, paddingRight: 16 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  label: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
+  hint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  value: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
+  soon: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 11,
+    color: c.light.colorTextSecondary,
+    backgroundColor: c.light.colorBackground,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: "hidden",
+  },
+});
