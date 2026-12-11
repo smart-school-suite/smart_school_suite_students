@@ -2,8 +2,6 @@
 // Home screen shows. Every function tolerates missing or partial data.
 import { fromDateKey, toDateKey } from "./schedule";
 
-const DAY_INDEX = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
-
 /** Laravel may hand JSON columns back still encoded as a string. */
 const parseJson = (value, fallback) => {
   if (typeof value !== "string") return value ?? fallback;
@@ -13,22 +11,6 @@ const parseJson = (value, fallback) => {
     return fallback;
   }
 };
-
-/**
- * Semester timetable slots response -> { [weekday 0-6]: lectures[] }.
- * Breaks and empty slots are left out.
- */
-export function toWeeklyTimetable(response) {
-  const week = {};
-  for (const day of response?.timetable ?? []) {
-    const index = DAY_INDEX[String(day?.day ?? "").toLowerCase()];
-    if (index === undefined) continue;
-    week[index] = (day.slots ?? []).filter(
-      (s) => s && !s.break && s.course_id && s.start_time && s.end_time,
-    );
-  }
-  return week;
-}
 
 /** Student announcements response -> flat list the cards and sheet use, newest first. */
 export function toAnnouncements(rows) {
