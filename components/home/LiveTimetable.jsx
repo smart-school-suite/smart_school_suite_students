@@ -1,38 +1,114 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Skeleton } from "moti/skeleton";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
 import { CalendarCheckLine } from "../../assets/icons/CalendarCheckLine";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { colorPrimitives } from "../../constants/theme";
 import { useNow } from "../../hooks/useNow";
-import { compareDay, fromDateKey, getDaySchedule, toDateKey } from "../../utils/schedule";
-import ScrollCalendar from "../ui/calendar/ScrollCalendar";
+import { compareDay, getDaySchedule } from "../../utils/schedule";
+import { courseLectures, isLecture, toSemester, toWeekAgenda } from "../../utils/scheduleData";
+import DateWheel from "../schedule/DateWheel";
+import { describeApiError } from "../../utils/safe";
 import SectionHeader from "./SectionHeader";
 import TimetableCard from "./TimetableCard";
 
 const GAP = 12;
 const c = colorPrimitives;
 
+function Notice({ title, message, onRetry }) {
+  return (
+    <View style={styles.empty}>
+      <CalendarCheckLine width={28} height={28} color={c.light.colorTextMuted} />
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {message ? <Text style={styles.emptyText}>{message}</Text> : null}
+      {onRetry ? (
+        <Pressable
+          onPress={onRetry}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.retry, pressed && { backgroundColor: c.primary[600] }]}
+        >
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function Loading({ width }) {
+  return (
+    <View style={{ gap: 12 }} accessibilityLabel="Loading your lectures">
+      <Skeleton colorMode="light" height={92} width="100%" radius={18} />
+      <View style={{ flexDirection: "row", gap: GAP }}>
+        <Skeleton colorMode="light" height={150} width={width} radius={20} />
+        <Skeleton colorMode="light" height={150} width={60} radius={20} />
+      </View>
+    </View>
+  );
+}
+
 /**
- * Day picker + the classes of the chosen day. For today, statuses (ongoing,
- * up next, later, done), countdowns and progress update live, and the list
- * scrolls itself to the class that matters right now.
+ * Home's lectures: the same curved date wheel as the Schedule (kept within
+ * the semester) and the chosen day's lectures as compact cards. For today,
+ * statuses, countdowns and progress update live, and the cards scroll to
+ * the lecture that matters now. Tapping one opens its details.
  *
- * `timetable` is keyed by weekday (0 = Sunday) -> list of classes with
- * start_time / end_time as "HH:mm".
+ * `query` is useStudentTimetable's result (GET semester-timetable/student/{id}/current).
  */
-export default function LiveTimetable({ timetable }) {
+export default function LiveTimetable({ query }) {
+  const { data, isLoading, isError, error, refetch } = query;
+  const payload = data?.data;
+  const semester = useMemo(
+    () => (payload?.school_semester ? toSemester(payload.school_semester) : null),
+    [payload],
+  );
+  const week = useMemo(() => toWeekAgenda(payload?.timetable), [payload]);
+
+  let body;
+  if (isLoading) body = <Loading width={280} />;
+  else if (isError) {
+    // A compact card: the full-page error would push the rest of Home away.
+    const { title, message } = describeApiError(error);
+    body = <Notice title={title} message={message} onRetry={() => refetch()} />;
+  }
+  else if (!semester) body = <Notice title="No timetable yet" message="Your lectures will show here once your semester is set up." />;
+
+  if (body) {
+    return (
+      <View style={styles.section}>
+        <SectionHeader title="Today's lectures" />
+        {body}
+      </View>
+    );
+  }
+
+  return (
+    <Lectures
+      // A different semester starts the wheel afresh.
+      key={payload.school_semester.id ?? "semester"}
+      week={week}
+      semester={semester}
+      published={Boolean(payload.timetable)}
+    />
+  );
+}
+
+function Lectures({ week, semester, published }) {
   const now = useNow(15000);
   const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = Math.min(Math.round(screenWidth * 0.8), 340);
-  const [dateKey, setDateKey] = useState(() => toDateKey(new Date()));
+  const cardWidth = Math.min(Math.round(screenWidth * 0.78), 330);
+  const [selected, setSelected] = useState(() => semester.clamp(new Date()));
+  const goToday = () => setSelected(semester.clamp(new Date()));
+  const hasLectures = useCallback(
+    (d) => semester.contains(d) && (week[d.getDay()] ?? []).some(isLecture),
+    [week, semester],
+  );
 
-  const day = fromDateKey(dateKey) ?? now;
-  const dayCmp = compareDay(day, now);
+  const dayCmp = compareDay(selected, now);
   const isToday = dayCmp === 0;
   const items = useMemo(
-    () => getDaySchedule(timetable?.[day.getDay()], day, now),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [timetable, dateKey, now],
+    () => getDaySchedule((week[selected.getDay()] ?? []).filter(isLecture), selected, now),
+    [week, selected, now],
   );
 
   const ongoing = items.find((i) => i.status === "ongoing");
@@ -40,71 +116,77 @@ export default function LiveTimetable({ timetable }) {
   const focus = isToday ? ongoing ?? next : null;
   const focusIndex = focus ? items.indexOf(focus) : 0;
 
-  // Keep the class that matters in view: on mount, when the day changes and
-  // when a class starts or ends (focus moves). Not on every tick.
+  // Keep the lecture that matters in view: when the day changes and when one
+  // starts or ends (focus moves), not on every tick.
   const listRef = useRef(null);
-  const scrollToIndex = (index, animated = true) =>
-    listRef.current?.scrollTo({ x: Math.max(0, index) * (cardWidth + GAP), animated });
+  const dayKey = selected.toDateString();
   useEffect(() => {
-    const t = setTimeout(() => scrollToIndex(focusIndex), 50);
+    const t = setTimeout(
+      () => listRef.current?.scrollTo({ x: Math.max(0, focusIndex) * (cardWidth + GAP), animated: true }),
+      50,
+    );
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dateKey, focusIndex, cardWidth]);
+  }, [dayKey, focusIndex, cardWidth]);
 
-  const caption = `${day.toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-  })} · ${items.length ? `${items.length} ${items.length === 1 ? "lecture" : "lectures"}` : "No lectures"}`;
+  const open = (item) =>
+    SheetManager.show("lecture-sheet", { payload: { lecture: item, week: courseLectures(week, item.course_id) } });
+
+  const dayName = selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
+  const caption = `${dayName} · ${items.length ? `${items.length} ${items.length === 1 ? "lecture" : "lectures"}` : "No lectures"}`;
+  const canGoToday = !isToday && semester.contains(new Date());
 
   return (
     <View style={styles.section}>
       <SectionHeader
         title={isToday ? "Today's lectures" : dayCmp < 0 ? "Past lectures" : "Upcoming lectures"}
-        caption={caption}
-        actionLabel={isToday ? undefined : "Today"}
-        onAction={() => setDateKey(toDateKey(new Date()))}
+        caption={published ? caption : `${semester.name} timetable`}
+        actionLabel={canGoToday ? "Today" : undefined}
+        onAction={goToday}
       />
 
-      <View style={{ height: 72 }}>
-        <ScrollCalendar
-          value={dateKey}
-          onSelect={setDateKey}
-          hasLectures={(d) => (timetable?.[d.getDay()] ?? []).length > 0}
+      <DateWheel
+        selected={selected}
+        onSelect={setSelected}
+        now={now}
+        hasLectures={hasLectures}
+        minDate={semester.start}
+        maxDate={semester.end}
+      />
+
+      {!published ? (
+        <Notice
+          title="Timetable not published yet"
+          message={`Your school hasn't published the ${semester.name} timetable. Check back soon.`}
         />
-      </View>
-
-      {/* Only once the day is over: while a class is on or coming up, the
-          card itself says so, and a second "Live" strip read as two things
-          happening at once. */}
-      {isToday && items.length && !ongoing && !next ? (
-        <View style={styles.banner}>
-          <CheckFilled width={16} height={16} color={c.fern[600]} />
-          <Text style={styles.bannerText} numberOfLines={1}>
-            All lectures are over for today
-          </Text>
-        </View>
-      ) : null}
-
-      {items.length ? (
-        <ScrollView
-          ref={listRef}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={cardWidth + GAP}
-          decelerationRate="fast"
-          contentContainerStyle={{ columnGap: GAP, paddingRight: 20 }}
-        >
-          {items.map((item) => (
-            <TimetableCard key={item.id} item={item} width={cardWidth} isToday={isToday} />
-          ))}
-        </ScrollView>
+      ) : items.length ? (
+        <>
+          {/* Only once the day is over: while a lecture is on or coming up,
+              its card says so. */}
+          {isToday && !ongoing && !next ? (
+            <View style={styles.banner}>
+              <CheckFilled width={16} height={16} color={c.fern[600]} />
+              <Text style={styles.bannerText} numberOfLines={1}>
+                All lectures are over for today
+              </Text>
+            </View>
+          ) : null}
+          <ScrollView
+            key={dayKey}
+            ref={listRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={cardWidth + GAP}
+            decelerationRate="fast"
+            style={styles.rail}
+            contentContainerStyle={styles.railContent}
+          >
+            {items.map((item) => (
+              <TimetableCard key={item.id} item={item} width={cardWidth} isToday={isToday} onPress={() => open(item)} />
+            ))}
+          </ScrollView>
+        </>
       ) : (
-        <View style={styles.empty}>
-          <CalendarCheckLine width={28} height={28} color={c.light.colorTextMuted} />
-          <Text style={styles.emptyTitle}>No lectures scheduled</Text>
-          <Text style={styles.emptyText}>Enjoy your free day — pick another day to see its lectures.</Text>
-        </View>
+        <Notice title="No lectures scheduled" message="Enjoy your free day — pick another day to see its lectures." />
       )}
     </View>
   );
@@ -112,6 +194,9 @@ export default function LiveTimetable({ timetable }) {
 
 const styles = StyleSheet.create({
   section: { gap: 12 },
+  // The cards run to the screen's edges, past the page padding.
+  rail: { marginHorizontal: -20 },
+  railContent: { columnGap: GAP, paddingHorizontal: 20, alignItems: "stretch" },
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -127,7 +212,7 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: "center",
     gap: 6,
-    paddingVertical: 28,
+    paddingVertical: 24,
     paddingHorizontal: 24,
     borderRadius: 20,
     borderWidth: 1,
@@ -135,7 +220,17 @@ const styles = StyleSheet.create({
     borderColor: c.light.colorBorder,
     backgroundColor: "#ffffff",
   },
-  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
+  emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary, textAlign: "center" },
+  retry: {
+    marginTop: 8,
+    height: 44,
+    paddingHorizontal: 22,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.light.colorPrimary,
+  },
+  retryText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: "#ffffff" },
   emptyText: {
     fontFamily: "Poppins_400Regular",
     fontSize: 13,
