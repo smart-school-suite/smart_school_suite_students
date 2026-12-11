@@ -22,26 +22,30 @@ import SectionHeader from "../../components/home/SectionHeader";
 import { colorPrimitives } from "../../constants/theme";
 import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
-import { semesterTimetableResponse, studentExamsResponse } from "../../mocks/home";
-import { pickUpcomingExam, toWeeklyTimetable } from "../../utils/homeData";
+import { studentExamsResponse } from "../../mocks/home";
+import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
+import { pickUpcomingExam } from "../../utils/homeData";
 
-// Until the API is wired in, the mocks stand in for its responses.
-const weeklyTimetable = toWeeklyTimetable(semesterTimetableResponse);
+// The upcoming exam still comes from the mocks until that card is wired in.
 function HomeScreen() {
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
   const { getAuthenticatedUser } = useAuth();
+  // Shares its cache with the Schedule tab.
+  const timetable = useStudentTimetable(authUser?.id);
+  const refetchTimetable = timetable.refetch;
   const upcomingExam = useMemo(() => pickUpcomingExam(studentExamsResponse), []);
   const [refreshing, setRefreshing] = useState(false);
-  // Pull down to reload the student's details (name, avatar, tuition owed).
+  // Pull down to reload the student's details (name, avatar, tuition owed)
+  // and their timetable.
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await getAuthenticatedUser();
+      await Promise.all([getAuthenticatedUser(), refetchTimetable()]);
     } finally {
       setRefreshing(false);
     }
-  }, [getAuthenticatedUser]);
+  }, [getAuthenticatedUser, refetchTimetable]);
   const eventImage = require("../../assets/images/event-img.jpg");
   return (
     <>
@@ -72,7 +76,7 @@ function HomeScreen() {
             ]}
           >
             <HomeHeader user={authUser} />
-            <LiveTimetable timetable={weeklyTimetable} />
+            <LiveTimetable query={timetable} />
             <Announcement />
             {upcomingExam ? (
               <View style={{ gap: 12 }}>
