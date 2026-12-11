@@ -1,982 +1,155 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../assets/icons/Back";
 import { CalendarFilled } from "../../assets/icons/CalendarFilled";
 import { DepartmentFilled } from "../../assets/icons/DepartmentFilled";
-import { Dot } from "../../assets/icons/Dot";
-import { EditLine } from "../../assets/icons/EditLine";
 import { EmailFilled } from "../../assets/icons/EmailFilled";
-import { IDFilled } from "../../assets/icons/IDFilled";
 import { LevelFilled } from "../../assets/icons/LevelFilled";
 import { ParentFilled } from "../../assets/icons/ParentFilled";
 import { PhoneFilled } from "../../assets/icons/PhoneFilled";
 import { SchoolFilled } from "../../assets/icons/SchoolFilled";
 import { StepFilled } from "../../assets/icons/StepFilled";
 import { UserDetailFilled } from "../../assets/icons/UserDetailFilled";
-import { UserFilled } from "../../assets/icons/UserFilled";
-import { VericationBadgeFilled } from "../../assets/icons/VerificationBadgeFilled";
-import ProfileSkeleton from "../../components/skeleton/ProfileSkeleton";
-import { colorPrimitives } from "../../constants/theme";
-import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetails";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
-import { formatDateAndCalculateAge } from "../../utils/functions";
 import ProfilePhoto from "../../components/profile/ProfilePhoto";
+import ProfileSkeleton from "../../components/skeleton/ProfileSkeleton";
 import { QueryError } from "../../components/ui/QueryState";
+import { colorPrimitives as c } from "../../constants/theme";
+import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetails";
+import { toProfileSections } from "../../utils/profileData";
+import { getAcademicLine, getDisplayName } from "../../utils/student";
+
+const ICONS = {
+  school: SchoolFilled,
+  department: DepartmentFilled,
+  specialty: LevelFilled,
+  level: StepFilled,
+  first_name: UserDetailFilled,
+  last_name: UserDetailFilled,
+  dob: CalendarFilled,
+  email: EmailFilled,
+  phone: PhoneFilled,
+  guardian_name: ParentFilled,
+  guardian_phone: PhoneFilled,
+};
+
+function InfoRow({ row, last }) {
+  const Icon = ICONS[row.key] ?? UserDetailFilled;
+  return (
+    <View style={styles.row} accessible accessibilityLabel={`${row.label}: ${row.value ?? "not provided"}`}>
+      <View style={styles.iconTile}>
+        <Icon width={18} height={18} color={c.primary[600]} />
+      </View>
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <Text style={styles.label}>{row.label}</Text>
+        <Text style={[styles.value, !row.value && styles.missing]} numberOfLines={2}>
+          {row.value ?? "Not provided"}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Section({ title, rows }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.card}>
+        {rows.map((row, i) => (
+          <InfoRow key={row.key} row={row} last={i === rows.length - 1} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function ProfileScreen() {
-  const authUser = useSelector((state) => state.auth.user);
-  const {
-    data: profileDetails,
-    isLoading: isProfileDetailsLoading,
-    isError,
-    error,
-    refetch,
-  } = useGetProfileDetail(authUser?.id);
   const router = useRouter();
+  const authUser = useSelector((state) => state.auth.user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useGetProfileDetail(authUser?.id);
+  const profile = data?.data;
+  const sections = useMemo(() => toProfileSections(profile), [profile]);
+
+  // The header falls back to the signed-in user while the profile loads.
+  const person = profile ?? authUser;
+  const name = getDisplayName(person) || "Student";
+  const academic = getAcademicLine(person);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/Home");
   };
+
   return (
-    <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          lightModeStyles.bgSurface,
-          utilityStyles.gMd,
-        ]}
+    <SafeAreaView style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
-        <ScrollView>
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
-            <View
-              style={[
-                utilityStyles.flexRow,
-                utilityStyles.alignCenter,
-                utilityStyles.justifyBetween,
-              ]}
-            >
-              <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Go back">
-                <Back
-                  width={24}
-                  height={24}
-                  color={colorPrimitives.light.colorTextPrimary}
-                />
-              </Pressable>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.textLg,
-                    utilityStyles.fontBold,
-                    lightModeStyles.textLight,
-                    {
-                      lineHeight: 24,
-                    },
-                  ]}
-                >
-                  My Account
-                </Text>
-              </View>
-              <Pressable>
-                <EditLine color={colorPrimitives.light.colorTextPrimary} />
-              </Pressable>
-            </View>
+        <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Back width={22} height={22} color={c.light.colorTextPrimary} />
+        </Pressable>
+        <Text style={styles.title}>My account</Text>
 
-            {isProfileDetailsLoading ? (
-              <ProfileSkeleton />
-            ) : isError ? (
-              <QueryError error={error} onRetry={refetch} />
-            ) : (
-              <>
-                <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.alignCenter,
-                      utilityStyles.justifyCenter,
-                    ]}
-                  >
-                    <ProfilePhoto size={150} />
-                  </View>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.gXs,
-                      utilityStyles.alignCenter,
-                      utilityStyles.justifyCenter,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.gXs
-                        ,
-                        utilityStyles.alignCenter,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          utilityStyles.textMd,
-                          utilityStyles.fontSemiBold,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        {profileDetails?.data?.name}
-                      </Text>
-                      <View>
-                        <VericationBadgeFilled
-                          color={colorPrimitives.primary[400]}
-                          width={20}
-                          height={20}
-                        />
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.g2Xs,
-                        utilityStyles.alignCenter,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          utilityStyles.textSm,
-                          utilityStyles.fontMedium,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        Public Relations Officer
-                      </Text>
-                      <View>
-                        <Dot
-                          width={16}
-                          height={16}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <Text
-                        style={[
-                          utilityStyles.textSm,
-                          utilityStyles.fontMedium,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        Class Rep
-                      </Text>
-                    </View>
-                  </View>
-                </View>
+        <View style={styles.hero}>
+          <ProfilePhoto size={112} />
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          {academic ? <Text style={styles.academic}>{academic}</Text> : null}
+        </View>
 
-                <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textMd,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    General Info
-                  </Text>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.pMd,
-                      utilityStyles.roundedXl,
-                      lightModeStyles.borderColor,
-                      utilityStyles.gSm,
-                      { borderWidth: 0.5 },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <SchoolFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              School Name
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.schoolbranches?.name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <DepartmentFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Department
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {
-                                profileDetails?.data?.department
-                                  ?.department_name
-                              }
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <LevelFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Specialty
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.specialty?.specialty_name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <StepFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Level
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.level?.name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <IDFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Matricule Number
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              MAT-2024-045678
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textMd,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Personal Info
-                  </Text>
-                  <View
-                    style={[
-                      utilityStyles.flexCol,
-                      utilityStyles.pMd,
-                      utilityStyles.roundedXl,
-                      lightModeStyles.borderColor,
-                      utilityStyles.gSm,
-                      { borderWidth: 0.5 },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <UserDetailFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              First Name
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.first_name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <UserDetailFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Last Name
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.last_name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <UserFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Full Names
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <ParentFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Guardian Name
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.guardian?.name}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <PhoneFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Phone Number
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.phone_one}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <CalendarFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Date Of Birth
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.DOB
-                                ? formatDateAndCalculateAge(
-                                    profileDetails?.data?.DOB
-                                  )
-                                : "Add Date Of Birth"}
-                            </Text>
-                          </View>
-                        </View>
-                        <View
-                          style={{
-                            width: "95%",
-                            height: 0.5,
-                            backgroundColor: colorPrimitives.light.colorBorder,
-                          }}
-                        ></View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.w100,
-                        utilityStyles.alignCenter,
-                        utilityStyles.gSm,
-                      ]}
-                    >
-                      <View style={[utilityStyles.w10]}>
-                        <EmailFilled
-                          width={24}
-                          height={24}
-                          color={colorPrimitives.light.colorTextPrimary}
-                        />
-                      </View>
-                      <View
-                        style={[
-                          utilityStyles.flexCol,
-                          utilityStyles.w90,
-                          utilityStyles.gXs,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.justifyBetween,
-                            lightModeStyles.borderColor,
-                            {
-                              paddingEnd: 10,
-                            },
-                          ]}
-                        >
-                          <View style={[utilityStyles.flexCol]}>
-                            <Text
-                              style={[
-                                utilityStyles.fontRegular,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              Email
-                            </Text>
-                            <Text
-                              style={[
-                                utilityStyles.fontSemiBold,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                              ]}
-                            >
-                              {profileDetails?.data?.email}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </>
+        {isLoading ? (
+          <ProfileSkeleton />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : (
+          sections.map((section) => <Section key={section.title} title={section.title} rows={section.rows} />)
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 export default ProfileScreen;
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
+  back: { alignSelf: "flex-start" },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 36, color: c.light.colorTextPrimary, marginTop: -8 },
+  hero: { alignItems: "center", gap: 4 },
+  name: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, marginTop: 8, textAlign: "center" },
+  academic: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary, textAlign: "center" },
+  sectionTitle: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: c.light.colorTextSecondary,
+    paddingHorizontal: 4,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+    overflow: "hidden",
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
+  iconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.primary[50],
+  },
+  rowBody: { flex: 1, justifyContent: "center", minHeight: 60, paddingVertical: 10, paddingRight: 16 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  label: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  value: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
+  missing: { fontFamily: "Poppins_400Regular", fontStyle: "italic", color: c.light.colorTextSecondary },
+});
