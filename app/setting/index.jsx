@@ -12,6 +12,7 @@ import { ElectionFilled } from "../../assets/icons/ElectionFilled";
 import { FormFilled } from "../../assets/icons/FormFilled";
 import { Forward } from "../../assets/icons/Forward";
 import { LogoutFilled } from "../../assets/icons/LogoutFilled";
+import { MoonFilled } from "../../assets/icons/MoonFilled";
 import { PasswordFilled } from "../../assets/icons/PasswordFilled";
 import { StructureFilled } from "../../assets/icons/StructureFilled";
 import { TransactionFilled } from "../../assets/icons/TransactionFilled";
@@ -20,6 +21,8 @@ import { UserPlusFilled } from "../../assets/icons/UserPlusFilled";
 import { VersionFilled } from "../../assets/icons/Version";
 import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
 import { colorPrimitives as c } from "../../constants/theme";
+import { useThemePreference } from "../../hooks/useThemePreference";
+import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -29,7 +32,7 @@ const APP_VERSION = Constants.expoConfig?.version ?? null;
  * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
  * marks a setting that is not available yet, so nothing pretends to work.
  */
-function buildSections(router) {
+function buildSections(router, themeChoice) {
   const go = (path) => () => router.push(path);
   return [
     {
@@ -58,6 +61,13 @@ function buildSections(router) {
     {
       title: "App",
       rows: [
+        {
+          icon: MoonFilled,
+          label: "Dark mode",
+          hint: "On Schedule for now",
+          value: darkModeLabel(themeChoice),
+          onPress: () => SheetManager.show("dark-mode-sheet"),
+        },
         { icon: CacheFilled, label: "Clear cache", soon: true },
         { icon: VersionFilled, label: "Version", value: APP_VERSION ? `v${APP_VERSION}` : "—" },
       ],
@@ -129,7 +139,8 @@ function SettingScreen() {
   const user = useSelector((state) => state.auth.user);
   const name = getDisplayName(user);
   const academic = getAcademicLine(user);
-  const sections = buildSections(router);
+  const themeChoice = useThemePreference();
+  const sections = buildSections(router, themeChoice);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();

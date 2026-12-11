@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import { colorPrimitives } from "../../constants/theme";
+import { useColors } from "../../theme/ThemeScope";
 import { assetUrl } from "../../utils/assets";
 
 /** "Jane", "Student" -> "JS"; falls back to the full name when first/last are missing. */
@@ -32,10 +32,11 @@ export default function Avatar({ sources = [], initials, size = 44, accessibilit
 
   const current = list[attempt];
   const frame = { width: size, height: size, borderRadius: size / 2 };
+  const colors = useColors();
 
   return (
     <View
-      style={[styles.base, frame]}
+      style={[styles.base, frame, { backgroundColor: colors.avatarBg }]}
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
@@ -49,7 +50,7 @@ export default function Avatar({ sources = [], initials, size = 44, accessibilit
           onError={() => setAttempt((n) => n + 1)}
         />
       ) : (
-        <Text style={[styles.initials, { fontSize: Math.round(size * 0.36) }]}>{initials || "?"}</Text>
+        <Text style={[styles.initials, { fontSize: Math.round(size * 0.36), color: colors.avatarText }]}>{initials || "?"}</Text>
       )}
     </View>
   );
@@ -60,7 +61,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colorPrimitives.primary[100],
   },
-  initials: { fontFamily: "Poppins_600SemiBold", color: colorPrimitives.primary[600] },
+  initials: { fontFamily: "Poppins_600SemiBold" },
 });

@@ -5,14 +5,13 @@ import { ClockLine } from "../../assets/icons/ClockLine";
 import { Location } from "../../assets/icons/Location";
 import { CourseCodeRow, CourseTypePills, JointCourseCard, lecturerInitials } from "../../components/course/courseParts";
 import Avatar from "../../components/ui/Avatar";
-import { colorPrimitives } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatDuration } from "../../utils/schedule";
 import { toSharedWith } from "../../utils/courseData";
 import { clockLabel, dayLabel } from "../../utils/scheduleData";
 
-const c = colorPrimitives;
-
 function SectionTitle({ children }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Text style={styles.sectionTitle} accessibilityRole="header">
       {children}
@@ -21,6 +20,7 @@ function SectionTitle({ children }) {
 }
 
 function DetailRow({ icon, label, value, caption }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.detailRow}>
       <View style={styles.detailIcon}>{icon}</View>
@@ -35,14 +35,25 @@ function DetailRow({ icon, label, value, caption }) {
 
 /**
  * One lecture on the timetable. Opened with
- * SheetManager.show("lecture-sheet", { payload: { lecture, week } }), where
- * `week` lists every lecture of the same course this week.
+ * SheetManager.show("lecture-sheet", { payload: { lecture, week, scheme } }),
+ * where `week` lists every lecture of the same course this week and `scheme`
+ * is the opening screen's ("light" unless it supports dark mode).
  */
 export default function LectureSheet(props) {
+  return (
+    <ThemeScope scheme={props?.payload?.scheme === "dark" ? "dark" : "light"}>
+      <LectureSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function LectureSheetBody(props) {
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(makeStyles);
+  const p = useColors();
   const l = props?.payload?.lecture ?? {};
   const week = Array.isArray(props?.payload?.week) ? props.payload.week : [];
-  const iconColor = c.primary[700];
+  const iconColor = p.primaryText;
   const time = `${clockLabel(l.start_time)} – ${clockLabel(l.end_time)}`;
   const hallKind = (l.hall_types ?? []).join(", ");
   const sharedWith = toSharedWith(l.shared_specialties);
@@ -148,39 +159,40 @@ export default function LectureSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+// Colours come from the theme scope.
+const makeStyles = (c) => StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 12, gap: 18 },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
-  meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextMuted },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
+  meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textMuted },
   section: { gap: 10 },
-  sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
+  sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
   details: {
     gap: 12,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: c.light.colorSurface,
+    backgroundColor: c.cardMuted,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
   },
   detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   detailIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  detailCaption: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextSecondary },
+  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.textMuted },
+  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  detailCaption: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.textSecondary },
   person: { flexDirection: "row", alignItems: "center", gap: 12 },
-  personName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  week: { paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: c.light.colorBorder },
-  weekDivider: { height: StyleSheet.hairlineWidth, backgroundColor: c.light.colorBorder },
+  personName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  week: { paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: c.border },
+  weekDivider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
   weekRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   day: {
     width: 44,
@@ -188,21 +200,21 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.primary[50],
+    backgroundColor: c.primarySoft,
   },
-  dayCurrent: { backgroundColor: c.light.colorPrimary },
-  dayText: { fontFamily: "Poppins_700Bold", fontSize: 13, color: c.primary[700] },
-  dayTextCurrent: { color: "#ffffff" },
-  weekTime: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  weekHall: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextSecondary },
-  thisOne: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: c.primary[700] },
+  dayCurrent: { backgroundColor: c.primary },
+  dayText: { fontFamily: "Poppins_700Bold", fontSize: 13, color: c.primaryText },
+  dayTextCurrent: { color: c.onPrimary },
+  weekTime: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  weekHall: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.textSecondary },
+  thisOne: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: c.primaryText },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
   button: {
     height: 52,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
   },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
 });
