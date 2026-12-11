@@ -1,7 +1,9 @@
 import { Skeleton } from "moti/skeleton";
 import { ScrollView, View } from "react-native";
 import { utilityStyles } from "../../styles/utility";
+import { useColors } from "../../theme/ThemeScope";
 export const CourseScreenTabsSkeleton = () => {
+   const mode = useColors().scheme;
    return  (
      <>
            <ScrollView
@@ -11,7 +13,7 @@ export const CourseScreenTabsSkeleton = () => {
         }}
       >
         {[...Array(10)].map((_items, index) => (
-          <Skeleton colorMode={"light"} width={150} height={45} key={index} />
+          <Skeleton colorMode={mode} width={150} height={45} key={index} />
         ))}
       </ScrollView>
      </>
@@ -19,6 +21,7 @@ export const CourseScreenTabsSkeleton = () => {
 }
 
 export const CourseListSkeleteon = () => {
+   const mode = useColors().scheme;
    return (
      <>
            <ScrollView>
@@ -28,8 +31,8 @@ export const CourseListSkeleteon = () => {
               style={[utilityStyles.flexCol, utilityStyles.gMd]}
               key={index}
             >
-              <Skeleton colorMode={"light"} width={100} height={10} />
-              <Skeleton colorMode={"light"} width={"100%"} height={175} />
+              <Skeleton colorMode={mode} width={100} height={10} />
+              <Skeleton colorMode={mode} width={"100%"} height={175} />
             </View>
           ))}
         </View>

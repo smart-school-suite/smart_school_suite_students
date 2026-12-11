@@ -8,14 +8,25 @@ import SectionHeader from "../../components/home/SectionHeader";
 import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
 import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
-import { colorPrimitives } from "../../constants/theme";
 import { useStudentCourses } from "../../hooks/api/course/useStudentCourses";
 import { fromSemesterCourses, toSemesterTabs } from "../../utils/courseData";
 import { getAcademicLine } from "../../utils/student";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 
-const c = colorPrimitives;
-
+/** Courses follow the student's dark mode choice. */
 function CourseScreen() {
+  return (
+    <ThemeScope>
+      <CourseContent />
+    </ThemeScope>
+  );
+}
+
+function CourseContent() {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
   const academicLine = getAcademicLine(user);
   const { semesters, coursesBySemester, isLoading, isError, error, refetch, isRefetching } = useStudentCourses(user?.id);
@@ -36,7 +47,13 @@ function CourseScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefetching && !isLoading} onRefresh={refetch} tintColor={c.light.colorPrimary} />}
+        refreshControl={<RefreshControl
+            refreshing={isRefetching && !isLoading}
+            onRefresh={refetch}
+            tintColor={c.primary}
+            colors={[c.primary]}
+            progressBackgroundColor={c.card}
+          />}
       >
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
@@ -96,13 +113,14 @@ function CourseScreen() {
 }
 export default CourseScreen;
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.page },
   scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
   header: { gap: 2 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
-  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextSecondary },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
   tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
   tabs: { columnGap: 8, paddingHorizontal: 20 },
   group: { gap: 12 },
-});
+  });
