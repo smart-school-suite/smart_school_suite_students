@@ -44,6 +44,7 @@ export function toProfileSections(data, now = new Date()) {
     {
       title: "Personal",
       rows: [
+        { key: "username", label: "Username", value: clean(data.username) },
         { key: "first_name", label: "First name", value: clean(data.first_name) },
         { key: "last_name", label: "Last name", value: clean(data.last_name) },
         { key: "dob", label: "Date of birth", value: formatBirthday(data.DOB, now) },
