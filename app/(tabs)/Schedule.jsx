@@ -1,5 +1,3 @@
-import { useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
 import { Skeleton } from "moti/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
@@ -15,6 +13,7 @@ import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetab
 import { useNow } from "../../hooks/useNow";
 import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { courseLectures, isLecture, toSchoolDays, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
 
 const addDays = (date, n) => {
@@ -47,16 +46,6 @@ function Loading() {
         <Skeleton key={i} colorMode={mode} width="100%" height={110} radius={20} />
       ))}
     </View>
-  );
-}
-
-/** While the screen is in front, the status bar text suits its background. */
-function useStatusBarFor(palette) {
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle(palette.statusBar);
-      return () => setStatusBarStyle("auto");
-    }, [palette.statusBar]),
   );
 }
 

@@ -64,7 +64,7 @@ function buildSections(router, themeChoice) {
         {
           icon: MoonFilled,
           label: "Dark mode",
-          hint: "On Schedule for now",
+          hint: "On Home and Schedule for now",
           value: darkModeLabel(themeChoice),
           onPress: () => SheetManager.show("dark-mode-sheet"),
         },

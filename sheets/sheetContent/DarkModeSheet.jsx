@@ -72,7 +72,7 @@ export default function DarkModeSheet(props) {
         <View style={styles.note}>
           <InfoLine width={18} height={18} color={c.primary[700]} />
           <Text style={styles.noteText}>
-            Dark mode is coming to the app one screen at a time. For now it applies to Schedule.
+            Dark mode is coming to the app one screen at a time. For now it applies to Home and Schedule.
           </Text>
         </View>
       </View>

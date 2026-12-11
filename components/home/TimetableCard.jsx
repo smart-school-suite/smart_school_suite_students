@@ -1,14 +1,10 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
-import { colorPrimitives } from "../../constants/theme";
+import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
 import { JointPill, lecturerInitials } from "../course/courseParts";
 import Avatar from "../ui/Avatar";
 import Pill from "./Pill";
-
-const c = colorPrimitives;
-const red = c.danger;
-const fern = c.fern;
 
 // The "Up next" bar fills over the last hour before a lecture starts.
 const NEXT_WINDOW_MS = 60 * 60 * 1000;
@@ -16,27 +12,28 @@ const NEXT_WINDOW_MS = 60 * 60 * 1000;
 // As on the Schedule: every card is white, a live lecture keeps the normal
 // border and says so with its Live tag and a calm fern progress bar, the
 // next one has a soft primary outline, and finished ones fade.
-const VARIANTS = {
+const variants = (p) => ({
   ongoing: {
-    border: c.light.colorBorder,
-    pill: { label: "Live", color: red[700], backgroundColor: red[50], live: true },
+    border: p.border,
+    pill: { label: "Live", color: p.liveText, backgroundColor: p.liveSoft, live: true },
   },
   next: {
-    border: c.primary[200],
-    pill: { label: "Up next", color: c.primary[700], backgroundColor: c.primary[50] },
+    border: p.primaryBorder,
+    pill: { label: "Up next", color: p.primaryText, backgroundColor: p.primarySoft },
   },
   upcoming: {
-    border: c.light.colorBorder,
-    pill: { label: "Later", color: c.light.colorTextSecondary, backgroundColor: "#eef2f5" },
+    border: p.border,
+    pill: { label: "Later", color: p.textSecondary, backgroundColor: p.chip },
   },
   done: {
-    border: c.light.colorBorder,
-    pill: { label: "Done", color: c.light.colorTextMuted, backgroundColor: "#eef1f3" },
+    border: p.border,
+    pill: { label: "Done", color: p.textMuted, backgroundColor: p.chipMuted },
   },
-};
+});
 
 /** The thin bar under a live or next lecture: `value` is 0..1 filled. */
 function Bar({ value, fill, track, label }) {
+  const styles = useThemedStyles(makeStyles);
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <View
@@ -58,13 +55,16 @@ function Bar({ value, fill, track, label }) {
  * from getDaySchedule; tapping opens the lecture details.
  */
 export default function TimetableCard({ item, width, isToday = true, onPress }) {
+  const p = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const VARIANTS = variants(p);
   const status = isToday ? item.status : item.status === "done" ? "done" : "upcoming";
   const v = VARIANTS[status] ?? VARIANTS.upcoming;
   const done = status === "done";
   const live = status === "ongoing";
   const next = status === "next";
-  const fg = done ? c.light.colorTextMuted : c.light.colorTextPrimary;
-  const sub = done ? c.light.colorTextMuted : c.light.colorTextSecondary;
+  const fg = done ? p.textMuted : p.textPrimary;
+  const sub = done ? p.textMuted : p.textSecondary;
   const time = `${formatClock(item.start)} – ${formatClock(item.end)}`.replace(/ (AM|PM)/g, " $1");
   const pill = isToday || done ? v.pill : { ...VARIANTS.upcoming.pill, label: "Scheduled" };
 
@@ -72,22 +72,22 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
   if (live) {
     footer = (
       <View style={styles.progress}>
-        <Text style={[styles.countdown, { color: fern[700] }]} numberOfLines={1}>
+        <Text style={[styles.countdown, { color: p.successText }]} numberOfLines={1}>
           Ends {formatCountdown(item.msToEnd)}
         </Text>
-        <Bar value={item.progress} fill={fern[500]} track={fern[100]} label="Lecture progress" />
+        <Bar value={item.progress} fill={p.success} track={p.successTrack} label="Lecture progress" />
       </View>
     );
   } else if (next) {
     footer = (
       <View style={styles.progress}>
-        <Text style={[styles.countdown, { color: c.primary[700] }]} numberOfLines={1}>
+        <Text style={[styles.countdown, { color: p.primaryText }]} numberOfLines={1}>
           Starts {formatCountdown(item.msToStart)}
         </Text>
         <Bar
           value={1 - Math.min(1, item.msToStart / NEXT_WINDOW_MS)}
-          fill={c.light.colorPrimary}
-          track={c.primary[100]}
+          fill={p.primary}
+          track={p.primaryTrack}
           label="Time until the lecture starts"
         />
       </View>
@@ -95,8 +95,8 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
   } else if (done && isToday) {
     footer = (
       <View style={styles.inline}>
-        <CheckFilled width={14} height={14} color={c.light.colorTextMuted} />
-        <Text style={[styles.countdown, { color: c.light.colorTextMuted }]}>Completed</Text>
+        <CheckFilled width={14} height={14} color={p.textMuted} />
+        <Text style={[styles.countdown, { color: p.textMuted }]}>Completed</Text>
       </View>
     );
   }
@@ -118,7 +118,7 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
         <View style={styles.tags}>
           <Pill
             {...pill}
-            icon={done && isToday ? <CheckFilled width={12} height={12} color={c.light.colorTextMuted} /> : null}
+            icon={done && isToday ? <CheckFilled width={12} height={12} color={p.textMuted} /> : null}
           />
           {item.is_joint ? <JointPill /> : null}
         </View>
@@ -164,16 +164,17 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (p) =>
+  StyleSheet.create({
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: p.card,
     borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 16,
     gap: 8,
   },
-  cardDone: { backgroundColor: c.light.colorSurface },
-  cardPressed: { backgroundColor: c.primary[50] },
+  cardDone: { backgroundColor: p.cardMuted },
+  cardPressed: { backgroundColor: p.scheme === "dark" ? "#1f1f23" : p.pressed },
   topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   tags: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 },
   code: { fontFamily: "Poppins_600SemiBold", fontSize: 12, letterSpacing: 0.4, flexShrink: 0 },
@@ -189,4 +190,4 @@ const styles = StyleSheet.create({
   countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
   track: { height: 4, borderRadius: 2, overflow: "hidden" },
   fill: { height: "100%", borderRadius: 2 },
-});
+  });
