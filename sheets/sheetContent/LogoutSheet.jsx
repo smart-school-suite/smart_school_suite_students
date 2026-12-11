@@ -5,18 +5,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { LogoutFilled } from "../../assets/icons/LogoutFilled";
 import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
-import { colorPrimitives } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useAuth } from "../../context/authContext";
 import { getDisplayName } from "../../utils/student";
-
-const c = colorPrimitives;
 
 /**
  * Asks before signing out. Opened with SheetManager.show("logout-sheet").
  * Signing out clears the session, and the route guards then show the login
- * screen, so the sheet closes itself first.
+ * screen, so the sheet closes itself first. Follows the dark mode choice.
  */
 export default function LogoutSheet(props) {
+  return (
+    <ThemeScope>
+      <LogoutSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function LogoutSheetBody(props) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { handleLogout } = useAuth();
   const user = useSelector((state) => state.auth.user);
@@ -42,7 +50,7 @@ export default function LogoutSheet(props) {
     >
       <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.iconWrap}>
-          <LogoutFilled width={28} height={28} color={c.danger[700]} />
+          <LogoutFilled width={28} height={28} color={c.dangerStrong} />
         </View>
 
         <View style={{ gap: 6, alignItems: "center" }}>
@@ -90,7 +98,7 @@ export default function LogoutSheet(props) {
             onPress={close}
             disabled={pending}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.light.colorSurface }]}
+            style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.pressed }]}
           >
             <Text style={styles.cancelText}>Cancel</Text>
           </Pressable>
@@ -100,9 +108,10 @@ export default function LogoutSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+const makeStyles = (c) =>
+  StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+  handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
   content: { paddingHorizontal: 20, paddingTop: 20, gap: 20, alignItems: "stretch" },
   iconWrap: {
     alignSelf: "center",
@@ -111,15 +120,15 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.danger[50],
+    backgroundColor: c.dangerSoft,
   },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
   message: {
     fontFamily: "Poppins_400Regular",
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
-    color: c.light.colorTextSecondary,
+    color: c.textSecondary,
     maxWidth: 320,
   },
   account: {
@@ -129,16 +138,16 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
-    backgroundColor: c.light.colorSurface,
+    borderColor: c.border,
+    backgroundColor: c.cardMuted,
   },
-  accountLabel: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
-  accountName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  accountEmail: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextSecondary },
+  accountLabel: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  accountName: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+  accountEmail: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.textSecondary },
   actions: { gap: 10 },
   button: { height: 52, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  danger: { backgroundColor: c.danger[700] },
+  danger: { backgroundColor: c.dangerSolid },
   dangerText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
-  cancel: { borderWidth: 1, borderColor: c.light.colorBorder },
-  cancelText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-});
+  cancel: { borderWidth: 1, borderColor: c.border },
+  cancelText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+  });
