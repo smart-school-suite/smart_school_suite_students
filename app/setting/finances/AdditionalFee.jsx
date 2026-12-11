@@ -8,50 +8,45 @@ import { useSelector } from "react-redux";
 import { Back } from "../../../assets/icons/Back";
 import { CheckFilled } from "../../../assets/icons/CheckFilled";
 import { WarningFilled } from "../../../assets/icons/WarningFilled";
-import { FeeIcon, FeeStatusChip } from "../../../components/fees/feeParts";
+import { FEE_TONE, FeeIcon } from "../../../components/fees/feeParts";
 import FilterTab from "../../../components/ui/FilterTab";
 import { EmptyState } from "../../../components/ui/QueryState";
-import { colorPrimitives } from "../../../constants/theme";
+import { colorPrimitives as c } from "../../../constants/theme";
 import { additionalFeesResponses } from "../../../mocks/additionalFees";
-import { dueLabel, feeTotals, formatDay, toFeeLists } from "../../../utils/additionalFeeData";
+import { dueLabel, feeSections, feeTotals, formatDay, toFeeLists } from "../../../utils/additionalFeeData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
-
-const c = colorPrimitives;
 
 // Until the API is wired in, the mocks stand in for its responses.
 const MOCK_FEES = toFeeLists(additionalFeesResponses);
 
-/** Outstanding total, how much of everything billed is paid, and what is urgent. */
+/** What is left to pay, how much of everything billed is paid, and what is urgent. */
 function Summary({ totals, currency, count }) {
   const clear = totals.outstanding <= 0;
   const share = totals.billed > 0 ? totals.settled / totals.billed : 1;
   return (
     <View style={styles.summary}>
-      <View style={styles.summaryTop}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.summaryLabel}>{clear ? "Additional fees" : "Outstanding"}</Text>
-          {clear ? (
-            <View style={styles.clearRow}>
-              <CheckFilled width={20} height={20} color={c.fern[600]} />
-              <Text style={styles.clearText}>All paid</Text>
-            </View>
-          ) : (
-            <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.outstanding)} ${currency} outstanding`}>
-              {formatAmount(totals.outstanding)}
-              <Text style={styles.summaryCurrency}> {currency}</Text>
-            </Text>
-          )}
-        </View>
-        {!clear ? (
-          <View style={styles.summarySide}>
-            <Text style={styles.sideValue}>{count}</Text>
-            <Text style={styles.sideLabel}>{count === 1 ? "fee to pay" : "fees to pay"}</Text>
+      <View style={{ gap: 2 }}>
+        <Text style={styles.summaryLabel}>{clear ? "Additional fees" : "Left to pay"}</Text>
+        {clear ? (
+          <View style={styles.clearRow}>
+            <CheckFilled width={24} height={24} color={c.fern[500]} />
+            <Text style={styles.clearText}>All paid</Text>
           </View>
-        ) : null}
+        ) : (
+          <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.outstanding)} ${currency} left to pay`}>
+            {formatAmount(totals.outstanding)}
+            <Text style={styles.summaryCurrency}> {currency}</Text>
+          </Text>
+        )}
+        <Text style={styles.summaryMeta}>
+          {clear
+            ? "You have nothing left to pay."
+            : `${count} ${count === 1 ? "fee" : "fees"} to pay${totals.next ? ` · next ${dueLabel(totals.next).toLowerCase()}` : ""}`}
+        </Text>
       </View>
 
       {totals.billed > 0 ? (
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 8 }}>
           <View
             style={styles.track}
             accessible
@@ -61,9 +56,22 @@ function Summary({ totals, currency, count }) {
           >
             <View style={[styles.fill, { width: `${Math.round(share * 100)}%` }]} />
           </View>
-          <Text style={styles.summaryCaption}>
-            {formatAmount(totals.settled)} of {formatAmount(totals.billed)} {currency} paid
-          </Text>
+          <View style={styles.legend}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: c.fern[500] }]} />
+              <View>
+                <Text style={styles.legendLabel}>Paid</Text>
+                <Text style={styles.legendValue}>{formatAmount(totals.settled)}</Text>
+              </View>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: c.fern[100] }]} />
+              <View>
+                <Text style={styles.legendLabel}>Billed in total</Text>
+                <Text style={styles.legendValue}>{formatAmount(totals.billed)}</Text>
+              </View>
+            </View>
+          </View>
         </View>
       ) : null}
 
@@ -71,62 +79,50 @@ function Summary({ totals, currency, count }) {
         <View style={styles.alert}>
           <WarningFilled width={16} height={16} color={c.danger[700]} />
           <Text style={styles.alertText}>
-            {totals.overdue === 1 ? "1 fee is" : `${totals.overdue} fees are`} overdue ·{" "}
-            {formatAmount(totals.overdueAmount)} {currency}
+            {totals.overdue === 1 ? "1 fee is" : `${totals.overdue} fees are`} overdue · {formatAmount(totals.overdueAmount)}{" "}
+            {currency}
           </Text>
         </View>
-      ) : totals.next ? (
-        <Text style={styles.nextText}>
-          Next: {totals.next.title} · {dueLabel(totals.next).toLowerCase()}
-        </Text>
       ) : null}
     </View>
   );
 }
 
-function FeeCard({ fee, currency, onPress, index }) {
+function FeeRow({ fee, currency, last, onPress }) {
+  const tone = FEE_TONE[fee.state] ?? FEE_TONE.open;
+  const status = fee.paid ? (fee.updatedAt ? `Paid ${formatDay(fee.updatedAt)}` : "Paid") : dueLabel(fee);
+  const urgent = fee.state === "overdue" || fee.state === "soon";
   return (
-    <Animated.View entering={FadeInDown.duration(260).delay(Math.min(index, 8) * 40)}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-        accessibilityLabel={`${fee.title}, ${formatAmount(fee.amount)} ${currency}, ${dueLabel(fee)}`}
-        accessibilityHint="Shows the fee details"
-        style={({ pressed }) => [
-          styles.card,
-          fee.state === "overdue" && styles.cardOverdue,
-          pressed && styles.cardPressed,
-        ]}
-      >
-        <FeeIcon fee={fee} />
-        <View style={styles.cardBody}>
-          <View style={styles.cardTop}>
-            <Text style={styles.cardTitle} numberOfLines={2}>
-              {fee.title}
-            </Text>
-            <Text style={[styles.cardAmount, fee.paid && styles.cardAmountPaid]}>
-              {formatAmount(fee.amount)}
-              <Text style={styles.cardCurrency}> {currency}</Text>
-            </Text>
-          </View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={Platform.OS === "web" ? undefined : "button"}
+      accessibilityLabel={`${fee.title}, ${formatAmount(fee.amount)} ${currency}, ${status}`}
+      accessibilityHint="Shows the fee details"
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <FeeIcon fee={fee} size={40} />
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {fee.title}
+          </Text>
           {fee.reason ? (
-            <Text style={styles.cardReason} numberOfLines={2}>
+            <Text style={styles.rowMeta} numberOfLines={1}>
               {fee.reason}
             </Text>
           ) : null}
-          <View style={styles.cardBottom}>
-            <FeeStatusChip fee={fee} />
-            {fee.paid && fee.updatedAt ? (
-              <Text style={styles.cardDate}>{formatDay(fee.updatedAt, true)}</Text>
-            ) : fee.dueDate && fee.state !== "soon" && fee.state !== "open" ? (
-              <Text style={styles.cardDate}>Was due {formatDay(fee.dueDate)}</Text>
-            ) : fee.dueDate && fee.state === "soon" ? (
-              <Text style={styles.cardDate}>{formatDay(fee.dueDate, true)}</Text>
-            ) : null}
-          </View>
         </View>
-      </Pressable>
-    </Animated.View>
+        <View style={styles.rowEnd}>
+          <Text style={[styles.rowAmount, fee.paid && styles.rowAmountPaid]}>
+            {formatAmount(fee.amount)}
+            <Text style={styles.rowCurrency}> {currency}</Text>
+          </Text>
+          <Text style={[styles.rowStatus, (urgent || fee.paid) && { color: tone.fg }]} numberOfLines={1}>
+            {status}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -136,28 +132,21 @@ export default function AdditionalFeeScreen({ fees = MOCK_FEES }) {
   const currency = getCurrencyLabel(user);
   const [tab, setTab] = useState("toPay");
   const totals = useMemo(() => feeTotals(fees), [fees]);
-  const list = tab === "paid" ? fees.paid : fees.toPay;
+  const sections = useMemo(() => feeSections(tab === "paid" ? fees.paid : fees.toPay, tab), [fees, tab]);
 
   const open = (fee) => SheetManager.show("additional-fee-sheet", { payload: { fee, currency } });
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/setting"))}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          hitSlop={6}
-          style={({ pressed }) => [styles.backBtn, pressed && { backgroundColor: c.primary[50] }]}
-        >
-          <Back width={24} height={24} color={c.light.colorTextPrimary} />
-        </Pressable>
-
         <View style={styles.header}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+            <Back width={22} height={22} color={c.light.colorTextPrimary} />
+          </Pressable>
           <Text style={styles.title} accessibilityRole="header">
             Additional fees
           </Text>
-          <Text style={styles.subtitle}>Charges billed on top of your tuition</Text>
         </View>
 
         <Summary totals={totals} currency={currency} count={fees.toPay.length} />
@@ -167,10 +156,28 @@ export default function AdditionalFeeScreen({ fees = MOCK_FEES }) {
           <FilterTab label="Paid" count={fees.paid.length} selected={tab === "paid"} onPress={() => setTab("paid")} />
         </View>
 
-        {list.length ? (
-          <View style={styles.list} key={tab}>
-            {list.map((fee, i) => (
-              <FeeCard key={fee.id} fee={fee} currency={currency} index={i} onPress={() => open(fee)} />
+        {sections.length ? (
+          <View style={{ gap: 20 }} key={tab}>
+            {sections.map((section, g) => (
+              <Animated.View key={section.key} entering={FadeInDown.duration(260).delay(Math.min(g, 6) * 50)} style={{ gap: 8 }}>
+                <View style={styles.groupRow}>
+                  <Text style={[styles.groupTitle, section.key === "overdue" && { color: c.danger[700] }]}>{section.title}</Text>
+                  <Text style={styles.groupTotal}>
+                    {formatAmount(section.total)} {currency}
+                  </Text>
+                </View>
+                <View style={[styles.card, section.key === "overdue" && styles.cardOverdue]}>
+                  {section.items.map((fee, i) => (
+                    <FeeRow
+                      key={fee.id}
+                      fee={fee}
+                      currency={currency}
+                      last={i === section.items.length - 1}
+                      onPress={() => open(fee)}
+                    />
+                  ))}
+                </View>
+              </Animated.View>
             ))}
           </View>
         ) : tab === "toPay" ? (
@@ -185,71 +192,73 @@ export default function AdditionalFeeScreen({ fees = MOCK_FEES }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.light.colorSurface },
-  scroll: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 40, gap: 16 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", marginLeft: -8 },
-  header: { gap: 2, marginTop: -6 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
-  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextSecondary },
+  scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
+  // Same header as Settings: the title is centred on the screen and the back
+  // button sits on top of the row at the left edge.
+  header: { minHeight: 44, justifyContent: "center" },
+  back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, textAlign: "center" },
 
   summary: {
-    gap: 14,
-    padding: 16,
+    gap: 16,
+    padding: 18,
     borderRadius: 20,
     backgroundColor: "#ffffff",
     borderWidth: 1,
     borderColor: c.light.colorBorder,
   },
-  summaryTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   summaryLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
-  summaryAmount: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
+  summaryAmount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.light.colorTextPrimary },
   summaryCurrency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextSecondary },
-  summarySide: {
-    alignItems: "center",
-    minWidth: 64,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    backgroundColor: c.light.colorSurface,
-  },
-  sideValue: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 24, color: c.light.colorTextPrimary },
-  sideLabel: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
-  clearRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
-  clearText: { fontFamily: "Poppins_700Bold", fontSize: 20, color: c.fern[700] },
-  track: { height: 4, borderRadius: 2, backgroundColor: c.fern[100], overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 2, backgroundColor: c.fern[500] },
-  summaryCaption: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextSecondary },
+  summaryMeta: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.light.colorTextSecondary },
+  clearRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+  clearText: { fontFamily: "Poppins_700Bold", fontSize: 24, lineHeight: 32, color: c.fern[700] },
+  track: { height: 8, borderRadius: 4, backgroundColor: c.fern[100], overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4, backgroundColor: c.fern[500] },
+  legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 24, rowGap: 8, marginTop: 4 },
+  legendItem: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  legendDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
+  legendLabel: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  legendValue: { fontFamily: "Poppins_600SemiBold", fontSize: 13, lineHeight: 18, color: c.light.colorTextPrimary },
   alert: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
     backgroundColor: c.danger[50],
   },
   alertText: { flexShrink: 1, fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.danger[700] },
-  nextText: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
 
   tabs: { flexDirection: "row", gap: 8 },
-  list: { gap: 12 },
+
+  groupRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 4 },
+  groupTitle: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: c.light.colorTextSecondary,
+  },
+  groupTotal: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
   card: {
-    flexDirection: "row",
-    gap: 12,
-    padding: 14,
-    borderRadius: 20,
     backgroundColor: "#ffffff",
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: c.light.colorBorder,
+    overflow: "hidden",
   },
   cardOverdue: { borderColor: c.danger[200] },
-  cardPressed: { backgroundColor: c.primary[50], borderColor: c.primary[200] },
-  cardBody: { flex: 1, minWidth: 0, gap: 6 },
-  cardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 },
-  cardTitle: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 21, color: c.light.colorTextPrimary },
-  cardAmount: { flexShrink: 0, fontFamily: "Poppins_700Bold", fontSize: 15, lineHeight: 21, color: c.light.colorTextPrimary },
-  cardAmountPaid: { color: c.light.colorTextSecondary },
-  cardCurrency: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
-  cardReason: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 19, color: c.light.colorTextSecondary },
-  cardBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 },
-  cardDate: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
+  rowPressed: { backgroundColor: c.primary[50] },
+  rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 68, paddingVertical: 10, paddingRight: 16 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  rowTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
+  rowMeta: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  rowEnd: { alignItems: "flex-end", flexShrink: 0, maxWidth: "45%" },
+  rowAmount: { fontFamily: "Poppins_700Bold", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
+  rowAmountPaid: { color: c.light.colorTextSecondary },
+  rowCurrency: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
+  rowStatus: { fontFamily: "Poppins_500Medium", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
 });
