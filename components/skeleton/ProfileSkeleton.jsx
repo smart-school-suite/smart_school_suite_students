@@ -2,7 +2,7 @@ import { Skeleton } from "moti/skeleton";
 import { StyleSheet, View } from "react-native";
 import { colorPrimitives as c } from "../../constants/theme";
 
-const GROUPS = [4, 3, 2];
+const GROUPS = [4, 4, 2];
 
 /** Placeholder for the profile groups while they load. */
 function ProfileSkeleton() {

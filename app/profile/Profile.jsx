@@ -13,6 +13,7 @@ import { PhoneFilled } from "../../assets/icons/PhoneFilled";
 import { SchoolFilled } from "../../assets/icons/SchoolFilled";
 import { StepFilled } from "../../assets/icons/StepFilled";
 import { UserDetailFilled } from "../../assets/icons/UserDetailFilled";
+import { UserFilled } from "../../assets/icons/UserFilled";
 import ProfilePhoto from "../../components/profile/ProfilePhoto";
 import ProfileSkeleton from "../../components/skeleton/ProfileSkeleton";
 import { QueryError } from "../../components/ui/QueryState";
@@ -26,6 +27,7 @@ const ICONS = {
   department: DepartmentFilled,
   specialty: LevelFilled,
   level: StepFilled,
+  username: UserFilled,
   first_name: UserDetailFilled,
   last_name: UserDetailFilled,
   dob: CalendarFilled,
@@ -89,10 +91,14 @@ function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
-        <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
-          <Back width={22} height={22} color={c.light.colorTextPrimary} />
-        </Pressable>
-        <Text style={styles.title}>My account</Text>
+        <View style={styles.header}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+            <Back width={22} height={22} color={c.light.colorTextPrimary} />
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            My account
+          </Text>
+        </View>
 
         <View style={styles.hero}>
           <ProfilePhoto size={112} />
@@ -118,8 +124,11 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.light.colorSurface },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
-  back: { alignSelf: "flex-start" },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 36, color: c.light.colorTextPrimary, marginTop: -8 },
+  // Same header as Settings: the title is centred on the screen and the back
+  // button sits on top of the row at the left edge.
+  header: { minHeight: 44, justifyContent: "center" },
+  back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, textAlign: "center" },
   hero: { alignItems: "center", gap: 4 },
   name: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, marginTop: 8, textAlign: "center" },
   academic: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextSecondary, textAlign: "center" },
