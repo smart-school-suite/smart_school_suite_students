@@ -139,10 +139,14 @@ function SettingScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
-          <Back width={22} height={22} color={c.light.colorTextPrimary} />
-        </Pressable>
-        <Text style={styles.title}>Settings</Text>
+        <View style={styles.header}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+            <Back width={22} height={22} color={c.light.colorTextPrimary} />
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            Settings
+          </Text>
+        </View>
 
         <Pressable
           onPress={() => router.push("/profile/Profile")}
@@ -182,8 +186,11 @@ export default SettingScreen;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.light.colorSurface },
   content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
-  back: { alignSelf: "flex-start" },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 36, color: c.light.colorTextPrimary, marginTop: -8 },
+  // The title is centred on the screen, not in the space left by the back
+  // button, so the button sits on top of the row at the left edge.
+  header: { minHeight: 44, justifyContent: "center" },
+  back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, textAlign: "center" },
   sectionTitle: {
     fontFamily: "Poppins_500Medium",
     fontSize: 12,
