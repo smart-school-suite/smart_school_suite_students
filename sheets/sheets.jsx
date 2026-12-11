@@ -8,6 +8,7 @@ import LectureSheet from "./sheetContent/LectureSheet";
 import LogoutSheet from "./sheetContent/LogoutSheet";
 import ProfilePhotoSheet from "./sheetContent/ProfilePhotoSheet";
 import ResitSheet from "./sheetContent/ResitSheet";
+import TransactionSheet from "./sheetContent/TransactionSheet";
 registerSheet('exam-action-sheet', ExamActionSheet)
 registerSheet('exam-sheet', ExamSheet);
 registerSheet('course-sheet',CourseSheet)
@@ -17,3 +18,4 @@ registerSheet('lecture-sheet', LectureSheet);
 registerSheet('additional-fee-sheet', AdditionalFeeSheet);
 registerSheet('logout-sheet', LogoutSheet);
 registerSheet('profile-photo-sheet', ProfilePhotoSheet);
+registerSheet('transaction-sheet', TransactionSheet);

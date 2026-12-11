@@ -1,0 +1,113 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import ActionSheet, { SheetManager } from "react-native-actions-sheet";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CheckFilled } from "../../assets/icons/CheckFilled";
+import { TransactionIcon } from "../../components/finance/transactionParts";
+import { colorPrimitives as c } from "../../constants/theme";
+import { formatAmount } from "../../utils/student";
+import { KINDS, longWhen } from "../../utils/transactionData";
+
+/**
+ * Receipt for one payment. Opened with
+ * SheetManager.show("transaction-sheet", { payload: { transaction, currency } }).
+ */
+export default function TransactionSheet(props) {
+  const insets = useSafeAreaInsets();
+  const t = props?.payload?.transaction;
+  const currency = props?.payload?.currency ?? "FCFA";
+  const close = () => SheetManager.hide(props.sheetId);
+
+  const details = t
+    ? [
+        { label: "Paid for", value: t.title },
+        { label: "Type", value: KINDS[t.kind]?.label },
+        { label: "Method", value: t.method },
+        { label: "Date", value: longWhen(t.date) },
+        { label: "Reference", value: t.reference, mono: true },
+        { label: "Paid by", value: t.payer },
+      ].filter((d) => d.value)
+    : [];
+
+  return (
+    <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
+      {t ? (
+        <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View style={styles.hero}>
+            <View>
+              <TransactionIcon kind={t.kind} size={56} />
+              <View style={styles.check}>
+                <CheckFilled width={24} height={24} color={c.fern[500]} />
+              </View>
+            </View>
+            <Text style={styles.status}>Payment received</Text>
+            <Text style={styles.amount} accessibilityLabel={`${formatAmount(t.amount)} ${currency}`}>
+              {formatAmount(t.amount)}
+              <Text style={styles.currency}> {currency}</Text>
+            </Text>
+          </View>
+
+          <View style={styles.details}>
+            {details.map((d, i) => (
+              <View key={d.label} style={[styles.detail, i < details.length - 1 && styles.divider]}>
+                <Text style={styles.detailLabel}>{d.label}</Text>
+                <Text style={[styles.detailValue, d.mono && styles.mono]} selectable numberOfLines={2}>
+                  {d.value}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <Pressable
+            onPress={close}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.primary[50] }]}
+          >
+            <Text style={styles.buttonText}>Done</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </ActionSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
+  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+  content: { paddingHorizontal: 20, paddingTop: 20, gap: 20 },
+  hero: { alignItems: "center", gap: 4 },
+  check: {
+    position: "absolute",
+    right: -6,
+    bottom: -6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#ffffff",
+  },
+  status: { marginTop: 10, fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.fern[600] },
+  amount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.light.colorTextPrimary },
+  currency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextSecondary },
+  details: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+    backgroundColor: c.light.colorSurface,
+    paddingHorizontal: 14,
+  },
+  detail: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 16, minHeight: 46, paddingVertical: 10 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  detailLabel: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.light.colorTextSecondary },
+  detailValue: { flexShrink: 1, textAlign: "right", fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorTextPrimary },
+  mono: { letterSpacing: 0.4 },
+  button: {
+    height: 48,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
+});
