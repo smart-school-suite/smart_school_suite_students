@@ -242,4 +242,60 @@ export const studentAnnouncementsResponse = [
 
 // ── Exams ──────────────────────────────────────────────────────────────────
 // The exams-all response lives with the Exams screen's mocks.
+// ── Elections ──────────────────────────────────────────────────────────────
+// GET election/student/upcoming-elections (ElectionService::getParticipantElections):
+// the elections the student takes part in. Dates are Laravel datetimes (ISO),
+// kept relative to now so each phase always shows.
+const hoursFromNow = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
+export const studentElectionsResponse = [
+  {
+    election_id: "el-sug-2026",
+    title: "Student Union Government Election",
+    description: "The window is open to submit your candidacy. Step up, get involved and make your voice heard!",
+    status: "application_open",
+    application_start: hoursFromNow(-48),
+    application_end: hoursFromNow(4 * 24),
+    voting_start: hoursFromNow(9 * 24),
+    voting_end: hoursFromNow(10 * 24),
+    can_vote: true,
+    can_apply: true,
+    application_open: true,
+    voting_open: false,
+    has_voted: false,
+    results_published: false,
+  },
+  {
+    election_id: "el-class-rep",
+    title: "Level 200 Class Representative",
+    description: "Choose who speaks for Software Engineering Level 200 this year.",
+    status: "voting_open",
+    application_start: hoursFromNow(-14 * 24),
+    application_end: hoursFromNow(-7 * 24),
+    voting_start: hoursFromNow(-18),
+    voting_end: hoursFromNow(6),
+    can_vote: true,
+    can_apply: false,
+    application_open: false,
+    voting_open: true,
+    has_voted: false,
+    results_published: false,
+  },
+  {
+    election_id: "el-faculty",
+    title: "Faculty Delegates Election",
+    description: "Delegates for the Faculty of Engineering council. Voting opens soon.",
+    status: "application_closed",
+    application_start: hoursFromNow(-20 * 24),
+    application_end: hoursFromNow(-2 * 24),
+    voting_start: hoursFromNow(3 * 24),
+    voting_end: hoursFromNow(4 * 24),
+    can_vote: true,
+    can_apply: false,
+    application_open: false,
+    voting_open: false,
+    has_voted: false,
+    results_published: false,
+  },
+];
+
 export { studentExamsResponse } from "./exams";
