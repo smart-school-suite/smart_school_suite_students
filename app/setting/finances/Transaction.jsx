@@ -1,289 +1,242 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
 import { Back } from "../../../assets/icons/Back";
-import { BrokenLine } from "../../../assets/icons/BrokenLine";
-import { CheckFilled } from "../../../assets/icons/CheckFilled";
-import { colorPrimitives } from "../../../constants/theme";
-import { lightModeStyles } from "../../../styles/theme/light";
-import { utilityStyles } from "../../../styles/utility";
-function TransactionScreen() {
-  const router = useRouter();
+import { KIND_STYLE, TransactionIcon } from "../../../components/finance/transactionParts";
+import FilterTab from "../../../components/ui/FilterTab";
+import { EmptyState } from "../../../components/ui/QueryState";
+import { colorPrimitives as c } from "../../../constants/theme";
+import { studentTransactionsResponse } from "../../../mocks/transactions";
+import {
+  KINDS,
+  groupByMonth,
+  relativeDay,
+  shortWhen,
+  toTransactions,
+  transactionTotals,
+} from "../../../utils/transactionData";
+import { formatAmount, getCurrencyLabel } from "../../../utils/student";
+
+// Until the API is wired in, the mock stands in for its response.
+const MOCK_TRANSACTIONS = toTransactions(studentTransactionsResponse);
+
+const FILTERS = [{ key: "all", label: "All" }, ...Object.entries(KINDS).map(([key, k]) => ({ key, label: k.label }))];
+
+/** Everything paid so far, and how it splits between tuition, registration and other fees. */
+function Summary({ totals, currency }) {
+  const parts = Object.keys(KINDS).filter((k) => totals.byKind[k] > 0);
+  const last = relativeDay(totals.last);
   return (
-    <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          lightModeStyles.bgSurface,
-          utilityStyles.gMd,
-        ]}
-      >
-        <ScrollView>
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace("/setting"))}
-              hitSlop={12}
-              accessibilityLabel="Go back"
-            >
-              <Back
-                width={24}
-                height={24}
-                color={colorPrimitives.light.colorTextPrimary}
-              />
-            </Pressable>
-            <View>
-              <Text
-                style={[
-                  utilityStyles.text4Xl,
-                  utilityStyles.fontBold,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Transactions
-              </Text>
-            </View>
-            {
-               [...Array(7)].map((items, index) => (
-                  <View
-              style={[
-                utilityStyles.roundedXl,
-                utilityStyles.pMd,
-                lightModeStyles.borderColor,
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                { backgroundColor: "#fff", borderWidth: 0.5 },
-              ]}
-              key={index}
-            >
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.justifyCenter,
-                  utilityStyles.alignCenter,
-                  utilityStyles.gMd,
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.roundedCircle,
-                    utilityStyles.bgSuccess100,
-                    utilityStyles.flexCol,
-                    utilityStyles.alignCenter,
-                    utilityStyles.justifyCenter,
-                    { width: 50, height: 50 },
-                  ]}
-                >
-                  <View>
-                    <CheckFilled
-                      width={24}
-                      height={24}
-                      color={colorPrimitives.success[400]}
-                    />
-                  </View>
-                </View>
-                <View
-                  style={[utilityStyles.flexCol, utilityStyles.justifyCenter]}
-                >
-                  <View>
-                    <Text
-                      style={[
-                        utilityStyles.textSm,
-                        utilityStyles.fontMedium,
-                        lightModeStyles.textLight,
-                        utilityStyles.textCenter,
-                      ]}
-                    >
-                      Payment Success
-                    </Text>
-                  </View>
-                  <View>
-                    <Text
-                      style={[
-                        utilityStyles.text4Xl,
-                        utilityStyles.fontBold,
-                        lightModeStyles.textLight,
-                        utilityStyles.textCenter,
-                      ]}
-                    >
-                      100,000 ₣
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-                <View
-                  style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Transaction ID
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    #TUI-398-382-8389
-                  </Text>
-                </View>
-                <View
-                  style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Payment Date
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    20 Jan 2026, 8:00 AM
-                  </Text>
-                </View>
-                <View
-                  style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Payment Title
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Tuition Fee
-                  </Text>
-                </View>
-                <View
-                  style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Payer Name
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Chongong Precious Gemuh
-                  </Text>
-                </View>
-              </View>
-              <View>
-               <BrokenLine  width={"100%"} height={2} color={colorPrimitives.light.colorBorder} />
-              </View>
-               <View style={[utilityStyles.flexCol, utilityStyles.gSm]}>
-                <View
-                  style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Amount
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    100,000 ₣
-                  </Text>
-                </View>
-                <View
-                  style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Payment Method
-                  </Text>
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}
-                  >
-                    Cash Payment
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity style={[utilityStyles.roundedMd, utilityStyles.pMd, {borderWidth:1, borderColor:colorPrimitives.light.colorTextPrimary}]}>
-                <Text  style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                      utilityStyles.textCenter,
-                    ]}>Download PDF Reciept</Text>
-              </TouchableOpacity>
-            </View>
-               ))
-            }
+    <View style={styles.summary}>
+      <View style={{ gap: 2 }}>
+        <Text style={styles.summaryLabel}>Total paid</Text>
+        <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.total)} ${currency} paid in total`}>
+          {formatAmount(totals.total)}
+          <Text style={styles.summaryCurrency}> {currency}</Text>
+        </Text>
+        <Text style={styles.summaryMeta}>
+          {totals.count} {totals.count === 1 ? "payment" : "payments"}
+          {last ? ` · last ${last}` : ""}
+        </Text>
+      </View>
+
+      {totals.total > 0 ? (
+        <View style={{ gap: 12 }}>
+          <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {parts.map((k) => (
+              <View key={k} style={{ flex: totals.byKind[k], backgroundColor: KIND_STYLE[k].bar }} />
+            ))}
           </View>
-        </ScrollView>
-      </SafeAreaView>
-    </>
+          <View style={styles.legend}>
+            {parts.map((k) => (
+              <View key={k} style={styles.legendItem} accessible accessibilityLabel={`${KINDS[k].label}: ${formatAmount(totals.byKind[k])} ${currency}`}>
+                <View style={[styles.legendDot, { backgroundColor: KIND_STYLE[k].bar }]} />
+                <View>
+                  <Text style={styles.legendLabel}>{KINDS[k].label}</Text>
+                  <Text style={styles.legendValue}>{formatAmount(totals.byKind[k])}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
-export default TransactionScreen;
+
+function TransactionRow({ item, currency, last, onPress }) {
+  const meta = [item.method, shortWhen(item.date)].filter(Boolean).join(" · ");
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={Platform.OS === "web" ? undefined : "button"}
+      accessibilityLabel={`${item.title}, ${formatAmount(item.amount)} ${currency}${meta ? `, ${meta}` : ""}`}
+      accessibilityHint="Shows the receipt"
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <TransactionIcon kind={item.kind} />
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
+          {meta ? (
+            <Text style={styles.rowMeta} numberOfLines={1}>
+              {meta}
+            </Text>
+          ) : null}
+        </View>
+        <Text style={styles.rowAmount}>
+          {formatAmount(item.amount)}
+          <Text style={styles.rowCurrency}> {currency}</Text>
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export default function TransactionScreen({ transactions = MOCK_TRANSACTIONS }) {
+  const router = useRouter();
+  const user = useSelector((state) => state.auth.user);
+  const currency = getCurrencyLabel(user);
+  const [filter, setFilter] = useState("all");
+
+  const totals = useMemo(() => transactionTotals(transactions), [transactions]);
+  const counts = useMemo(() => {
+    const out = { all: transactions.length, tuition: 0, registration: 0, additional: 0 };
+    for (const t of transactions) out[t.kind] += 1;
+    return out;
+  }, [transactions]);
+  const groups = useMemo(
+    () => groupByMonth(filter === "all" ? transactions : transactions.filter((t) => t.kind === filter)),
+    [transactions, filter],
+  );
+
+  const open = (transaction) => SheetManager.show("transaction-sheet", { payload: { transaction, currency } });
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+            <Back width={22} height={22} color={c.light.colorTextPrimary} />
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            Transactions
+          </Text>
+        </View>
+
+        {transactions.length ? (
+          <>
+            <Summary totals={totals} currency={currency} />
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -20 }}
+              contentContainerStyle={styles.tabs}
+              accessibilityRole="tablist"
+            >
+              {FILTERS.filter((f) => f.key === "all" || counts[f.key] > 0).map((f) => (
+                <FilterTab
+                  key={f.key}
+                  label={f.label}
+                  count={counts[f.key]}
+                  selected={filter === f.key}
+                  onPress={() => setFilter(f.key)}
+                />
+              ))}
+            </ScrollView>
+
+            <View style={{ gap: 20 }} key={filter}>
+              {groups.map((group, g) => (
+                <Animated.View key={group.key} entering={FadeInDown.duration(260).delay(Math.min(g, 6) * 50)} style={{ gap: 8 }}>
+                  <View style={styles.monthRow}>
+                    <Text style={styles.month}>{group.title}</Text>
+                    <Text style={styles.monthTotal}>
+                      {formatAmount(group.total)} {currency}
+                    </Text>
+                  </View>
+                  <View style={styles.card}>
+                    {group.items.map((item, i) => (
+                      <TransactionRow
+                        key={item.id}
+                        item={item}
+                        currency={currency}
+                        last={i === group.items.length - 1}
+                        onPress={() => open(item)}
+                      />
+                    ))}
+                  </View>
+                </Animated.View>
+              ))}
+            </View>
+          </>
+        ) : (
+          <EmptyState mascot="sad" title="No payments yet" message="Fees you pay will be listed here with a receipt." />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.light.colorSurface },
+  scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
+  // Same header as Settings: the title is centred on the screen and the back
+  // button sits on top of the row at the left edge.
+  header: { minHeight: 44, justifyContent: "center" },
+  back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary, textAlign: "center" },
+
+  summary: {
+    gap: 16,
+    padding: 18,
+    borderRadius: 20,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+  },
+  summaryLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
+  summaryAmount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.light.colorTextPrimary },
+  summaryCurrency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextSecondary },
+  summaryMeta: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.light.colorTextSecondary },
+  bar: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", gap: 2 },
+  legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 8 },
+  legendItem: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  legendDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
+  legendLabel: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  legendValue: { fontFamily: "Poppins_600SemiBold", fontSize: 13, lineHeight: 18, color: c.light.colorTextPrimary },
+
+  tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 20 },
+
+  monthRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 4 },
+  month: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: c.light.colorTextSecondary,
+  },
+  monthTotal: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.light.colorBorder,
+    overflow: "hidden",
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
+  rowPressed: { backgroundColor: c.primary[50] },
+  rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 66, paddingVertical: 10, paddingRight: 16 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  rowTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
+  rowMeta: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  rowAmount: { flexShrink: 0, fontFamily: "Poppins_700Bold", fontSize: 14, color: c.light.colorTextPrimary },
+  rowCurrency: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
+});
