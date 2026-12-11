@@ -1,7 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colorPrimitives } from "../../constants/theme";
-
-const c = colorPrimitives;
+import { useThemedStyles } from "../../theme/ThemeScope";
 
 /**
  * Pill-shaped filter tab: primary with white text when selected, a bordered
@@ -9,7 +7,8 @@ const c = colorPrimitives;
  * `count` a trailing badge.
  */
 export default function FilterTab({ label, count, selected, onPress, renderIcon }) {
-  const fg = selected ? "#ffffff" : c.light.colorTextSecondary;
+  const styles = useThemedStyles(makeStyles);
+  const fg = selected ? styles.selectedText.color : styles.ghostText.color;
   const hasCount = count !== undefined && count !== null;
   return (
     <Pressable
@@ -37,7 +36,8 @@ export default function FilterTab({ label, count, selected, onPress, renderIcon 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c) =>
+  StyleSheet.create({
   tab: {
     flexDirection: "row",
     alignItems: "center",
@@ -49,9 +49,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   tabNoCount: { paddingRight: 14 },
-  selected: { backgroundColor: c.light.colorPrimary, borderColor: c.light.colorPrimary },
-  ghost: { backgroundColor: "transparent", borderColor: c.light.colorBorder },
-  ghostPressed: { backgroundColor: c.primary[50] },
+  selected: { backgroundColor: c.primary, borderColor: c.primary },
+  selectedText: { color: c.onPrimary },
+  ghostText: { color: c.textSecondary },
+  ghost: { backgroundColor: "transparent", borderColor: c.border },
+  ghostPressed: { backgroundColor: c.pressed },
   text: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },
   count: {
     minWidth: 22,
@@ -62,6 +64,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   countSelected: { backgroundColor: "rgba(255,255,255,0.25)" },
-  countGhost: { backgroundColor: "#e8eef2" },
+  countGhost: { backgroundColor: c.countBg },
   countText: { fontFamily: "Poppins_600SemiBold", fontSize: 11 },
-});
+  });

@@ -4,6 +4,7 @@ import {
   Image,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -19,14 +20,13 @@ import { useAuth } from "../../context/authContext";
 import Announcement from "../../components/home/Announcement";
 import LiveTimetable from "../../components/home/LiveTimetable";
 import SectionHeader from "../../components/home/SectionHeader";
-import { colorPrimitives } from "../../constants/theme";
-import { lightModeStyles } from "../../styles/theme/light";
-import { utilityStyles } from "../../styles/utility";
 import { studentElectionsResponse, studentExamsResponse } from "../../mocks/home";
 import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { pickUpcomingExam } from "../../utils/homeData";
 import { toElectionCards } from "../../utils/electionData";
 import ElectionCard from "../../components/home/ElectionCard";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 
 // The upcoming exam and the elections still come from the mocks until those
 // cards are wired in.
@@ -39,7 +39,57 @@ const ELECTION_ROUTES = {
   voted: "/election/ElectionRole",
   results: "/setting/election/ElectionResult",
 };
+/**
+ * Home follows the student's dark mode choice, so everything in it reads its
+ * colours from this scope.
+ */
+// Placeholder events until the events API is wired in.
+const SCHOOL_EVENTS = [
+  { id: "cultural-week-1", title: "Cultural Week Activities", start: "Jan 24 2026", end: "Jan 30 2026", likes: 200 },
+  { id: "cultural-week-2", title: "Cultural Week Activities", start: "Jan 24 2026", end: "Jan 30 2026", likes: 200 },
+];
+const EVENT_IMAGE = require("../../assets/images/event-img.jpg");
+
+/** One school event: its picture, title, dates and likes. */
+function EventCard({ event }) {
+  const palette = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.event}>
+      <Image source={EVENT_IMAGE} style={styles.eventImage} />
+      <View style={styles.eventRow}>
+        <View style={styles.eventText}>
+          <Text style={styles.eventTitle}>{event.title}</Text>
+          <View style={styles.eventDates}>
+            <CalendarLine width={14} height={14} color={palette.textPrimary} />
+            <View style={styles.eventDateRange}>
+              <Text style={styles.eventDate}>{event.start}</Text>
+              <Dash width={14} height={14} color={palette.textPrimary} />
+              <Text style={styles.eventDate}>{event.end}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.eventLikes}>
+          <Text style={styles.eventTitle}>{event.likes}</Text>
+          <HeartLine width={24} height={24} color={palette.textPrimary} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function HomeScreen() {
+  return (
+    <ThemeScope>
+      <HomeContent />
+    </ThemeScope>
+  );
+}
+
+function HomeContent() {
+  const palette = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(palette);
   const router = useRouter();
   const authUser = useSelector((state) => state.auth.user);
   const { getAuthenticatedUser } = useAuth();
@@ -67,35 +117,21 @@ function HomeScreen() {
       setRefreshing(false);
     }
   }, [getAuthenticatedUser, refetchTimetable]);
-  const eventImage = require("../../assets/images/event-img.jpg");
   return (
     <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          lightModeStyles.bgSurface,
-          utilityStyles.gMd,
-        ]}
-      >
+      <SafeAreaView style={styles.screen}>
         <ScrollView
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={colorPrimitives.light.colorPrimary}
-              colors={[colorPrimitives.light.colorPrimary]}
+              tintColor={palette.primary}
+              colors={[palette.primary]}
+              progressBackgroundColor={palette.card}
             />
           }
         >
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
+          <View style={styles.content}>
             <HomeHeader user={authUser} />
             <LiveTimetable query={timetable} />
             <Announcement />
@@ -132,238 +168,12 @@ function HomeScreen() {
                 </ScrollView>
               </View>
             ) : null}
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gXs,
-                utilityStyles.w100,
-              ]}
-            >
+            <View style={styles.events}>
               <SectionHeader title="School Events" />
-              <ScrollView
-                horizontal={true}
-                contentContainerStyle={{
-                  columnGap: 12,
-                }}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexCol,
-                    utilityStyles.gSm,
-                    { width: 350, height: "auto", maxHeight: 400 },
-                  ]}
-                >
-                  <Image
-                    source={eventImage}
-                    style={{ width: "100%", height: 300, borderRadius: 24 }}
-                  />
-                  <View
-                    style={[
-                      utilityStyles.flexRow,
-                      utilityStyles.justifyBetween,
-                      utilityStyles.alignCenter,
-                    ]}
-                  >
-                    <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-                      <Text
-                        style={[
-                          utilityStyles.fontSemiBold,
-                          utilityStyles.textSm,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        Cultural Week Activities
-                      </Text>
-                      <View>
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.gXs,
-                          ]}
-                        >
-                          <View>
-                            <CalendarLine
-                              width={14}
-                              height={14}
-                              color={colorPrimitives.light.colorTextPrimary}
-                            />
-                          </View>
-                          <View
-                            style={[
-                              utilityStyles.flexRow,
-                              utilityStyles.alignCenter,
-                              utilityStyles.g2Xs,
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                utilityStyles.fontMedium,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                                {
-                                  letterSpacing: 0.2,
-                                  lineHeight: 20,
-                                },
-                              ]}
-                            >
-                              Jan 24 2026
-                            </Text>
-                            <Dash
-                              width={14}
-                              height={14}
-                              color={colorPrimitives.light.colorTextPrimary}
-                            />
-                            <Text
-                              style={[
-                                utilityStyles.fontMedium,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                                {
-                                  letterSpacing: 0.2,
-                                  lineHeight: 20,
-                                },
-                              ]}
-                            >
-                              Jan 30 2026
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.gXs,
-                        utilityStyles.alignCenter,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          utilityStyles.fontSemiBold,
-                          utilityStyles.textSm,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        200
-                      </Text>
-                      <HeartLine
-                        width={24}
-                        height={24}
-                        color={colorPrimitives.light.colorTextPrimary}
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexCol,
-                    utilityStyles.gSm,
-                    { width: 350, height: "auto", maxHeight: 400 },
-                  ]}
-                >
-                  <Image
-                    source={eventImage}
-                    style={{ width: "100%", height: 300, borderRadius: 24 }}
-                  />
-                  <View
-                    style={[
-                      utilityStyles.flexRow,
-                      utilityStyles.justifyBetween,
-                      utilityStyles.alignCenter,
-                    ]}
-                  >
-                    <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-                      <Text
-                        style={[
-                          utilityStyles.fontSemiBold,
-                          utilityStyles.textSm,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        Cultural Week Activities
-                      </Text>
-                      <View>
-                        <View
-                          style={[
-                            utilityStyles.flexRow,
-                            utilityStyles.alignCenter,
-                            utilityStyles.gXs,
-                          ]}
-                        >
-                          <View>
-                            <CalendarLine
-                              width={14}
-                              height={14}
-                              color={colorPrimitives.light.colorTextPrimary}
-                            />
-                          </View>
-                          <View
-                            style={[
-                              utilityStyles.flexRow,
-                              utilityStyles.alignCenter,
-                              utilityStyles.g2Xs,
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                utilityStyles.fontMedium,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                                {
-                                  letterSpacing: 0.2,
-                                  lineHeight: 20,
-                                },
-                              ]}
-                            >
-                              Jan 24 2026
-                            </Text>
-                            <Dash
-                              width={14}
-                              height={14}
-                              color={colorPrimitives.light.colorTextPrimary}
-                            />
-                            <Text
-                              style={[
-                                utilityStyles.fontMedium,
-                                utilityStyles.textSm,
-                                lightModeStyles.textLight,
-                                {
-                                  letterSpacing: 0.2,
-                                  lineHeight: 20,
-                                },
-                              ]}
-                            >
-                              Jan 30 2026
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        utilityStyles.flexRow,
-                        utilityStyles.gXs,
-                        utilityStyles.alignCenter,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          utilityStyles.fontSemiBold,
-                          utilityStyles.textSm,
-                          lightModeStyles.textLight,
-                        ]}
-                      >
-                        200
-                      </Text>
-                      <HeartLine
-                        width={24}
-                        height={24}
-                        color={colorPrimitives.light.colorTextPrimary}
-                      />
-                    </View>
-                  </View>
-                </View>
+              <ScrollView horizontal={true} contentContainerStyle={{ columnGap: 12 }}>
+                {SCHOOL_EVENTS.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
               </ScrollView>
             </View>
           </View>
@@ -373,3 +183,20 @@ function HomeScreen() {
   );
 }
 export default HomeScreen;
+
+// Sizes follow the shared utility styles the page used before (gaps 16/8/4/12, text 14).
+const makeStyles = (c) =>
+  StyleSheet.create({
+    screen: { flex: 1, flexDirection: "column", gap: 16, backgroundColor: c.page },
+    content: { flex: 1, flexDirection: "column", gap: 16, paddingInline: 20, paddingTop: 10 },
+    events: { flexDirection: "column", gap: 8, width: "100%" },
+    event: { flexDirection: "column", gap: 12, width: 350, height: "auto", maxHeight: 400 },
+    eventImage: { width: "100%", height: 300, borderRadius: 24 },
+    eventRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    eventText: { flexDirection: "column", gap: 4 },
+    eventTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+    eventDates: { flexDirection: "row", alignItems: "center", gap: 8 },
+    eventDateRange: { flexDirection: "row", alignItems: "center", gap: 4 },
+    eventDate: { fontFamily: "Poppins_500Medium", fontSize: 14, letterSpacing: 0.2, lineHeight: 20, color: c.textPrimary },
+    eventLikes: { flexDirection: "row", gap: 8, alignItems: "center" },
+  });
