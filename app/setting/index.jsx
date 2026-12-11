@@ -12,6 +12,7 @@ import { ElectionFilled } from "../../assets/icons/ElectionFilled";
 import { FormFilled } from "../../assets/icons/FormFilled";
 import { Forward } from "../../assets/icons/Forward";
 import { LogoutFilled } from "../../assets/icons/LogoutFilled";
+import { MoonFilled } from "../../assets/icons/MoonFilled";
 import { PasswordFilled } from "../../assets/icons/PasswordFilled";
 import { StructureFilled } from "../../assets/icons/StructureFilled";
 import { TransactionFilled } from "../../assets/icons/TransactionFilled";
@@ -58,6 +59,7 @@ function buildSections(router) {
     {
       title: "App",
       rows: [
+        { icon: MoonFilled, label: "Dark mode", soon: true },
         { icon: CacheFilled, label: "Clear cache", soon: true },
         { icon: VersionFilled, label: "Version", value: APP_VERSION ? `v${APP_VERSION}` : "—" },
       ],
