@@ -1,8 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { colorPrimitives } from "../../constants/theme";
+import { useThemedStyles } from "../../theme/ThemeScope";
 import { describeApiError } from "../../utils/safe";
-
-const c = colorPrimitives.light;
 
 // The mascot, a little book, in the pose that fits the moment.
 const MASCOT = {
@@ -16,6 +14,7 @@ const MASCOT = {
 const MASCOT_FOR_ERROR = { offline: "sad", notFound: "notFound", server: "error" };
 
 function Mascot({ pose }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Image
       source={MASCOT[pose] ?? MASCOT.sad}
@@ -31,6 +30,7 @@ export function QueryError({ error, onRetry, title, message }) {
   const described = describeApiError(error);
   const heading = title ?? described.title;
   const body = message ?? described.message;
+  const styles = useThemedStyles(makeStyles);
 
   return (
     <View style={styles.container} accessibilityRole="alert">
@@ -54,6 +54,7 @@ export function QueryError({ error, onRetry, title, message }) {
 
 // Shown when a request succeeded but returned nothing.
 export function EmptyState({ title, message = "Nothing to show yet.", mascot = "sad" }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
       <Mascot pose={mascot} />
@@ -65,7 +66,8 @@ export function EmptyState({ title, message = "Nothing to show yet.", mascot = "
   );
 }
 
-const styles = StyleSheet.create({
+// Colours come from the theme scope (light outside one).
+const makeStyles = (c) => StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
@@ -81,21 +83,21 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 24,
     textAlign: "center",
-    color: c.colorTextPrimary,
+    color: c.textPrimary,
   },
   message: {
     fontFamily: "Poppins_400Regular",
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
-    color: c.colorTextMuted,
+    color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
   },
   button: {
-    backgroundColor: c.colorPrimary,
+    backgroundColor: c.primary,
     borderRadius: 999,
     paddingHorizontal: 28,
     paddingVertical: 12,
   },
   buttonPressed: { opacity: 0.85 },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.colorOnPrimary },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.onPrimary },
 });

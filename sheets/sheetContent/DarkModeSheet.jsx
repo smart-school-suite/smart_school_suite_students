@@ -1,0 +1,115 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import ActionSheet, { SheetManager } from "react-native-actions-sheet";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { InfoLine } from "../../assets/icons/InfoLine";
+import { MoonFilled } from "../../assets/icons/MoonFilled";
+import { colorPrimitives as c } from "../../constants/theme";
+import { setThemePreference, useThemePreference } from "../../hooks/useThemePreference";
+
+export const DARK_MODE_CHOICES = [
+  { key: "light", label: "Off", hint: "Always use the light look" },
+  { key: "dark", label: "On", hint: "Always use the dark look" },
+  { key: "system", label: "Use device setting", hint: "Match your phone's light or dark mode" },
+];
+
+/** "Off", "On" or "Device", for the Settings row. */
+export const darkModeLabel = (choice) => (choice === "dark" ? "On" : choice === "light" ? "Off" : "Device");
+
+/**
+ * Choose dark mode: off, on, or follow the device. Opened with
+ * SheetManager.show("dark-mode-sheet"). The choice is saved on the device and
+ * applies at once to the screens that support dark mode.
+ */
+export default function DarkModeSheet(props) {
+  const insets = useSafeAreaInsets();
+  const choice = useThemePreference();
+
+  const pick = (key) => {
+    setThemePreference(key);
+    SheetManager.hide(props.sheetId);
+  };
+
+  return (
+    <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
+      <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <View style={styles.header}>
+          <View style={styles.headerIcon}>
+            <MoonFilled width={22} height={22} color={c.primary[600]} />
+          </View>
+          <Text style={styles.title} accessibilityRole="header">
+            Dark mode
+          </Text>
+        </View>
+
+        <View style={styles.options} accessibilityRole="radiogroup">
+          {DARK_MODE_CHOICES.map((option, i) => {
+            const selected = option.key === choice;
+            return (
+              <Pressable
+                key={option.key}
+                onPress={() => pick(option.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`${option.label}. ${option.hint}`}
+                style={({ pressed }) => [
+                  styles.option,
+                  i < DARK_MODE_CHOICES.length - 1 && styles.divider,
+                  pressed && { backgroundColor: c.primary[50] },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.optionLabel}>{option.label}</Text>
+                  <Text style={styles.optionHint}>{option.hint}</Text>
+                </View>
+                <View style={[styles.radio, selected && styles.radioOn]}>
+                  {selected ? <View style={styles.radioDot} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.note}>
+          <InfoLine width={18} height={18} color={c.primary[700]} />
+          <Text style={styles.noteText}>
+            Dark mode is coming to the app one screen at a time. For now it applies to Schedule.
+          </Text>
+        </View>
+      </View>
+    </ActionSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
+  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
+  content: { paddingHorizontal: 20, paddingTop: 16, gap: 16 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.primary[50],
+  },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.light.colorTextPrimary },
+  options: { borderRadius: 16, borderWidth: 1, borderColor: c.light.colorBorder, overflow: "hidden" },
+  option: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16 },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.light.colorBorder },
+  optionLabel: { fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 22, color: c.light.colorTextPrimary },
+  optionHint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.light.colorTextSecondary },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: c.light.colorBorder,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioOn: { borderColor: c.light.colorPrimary },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.light.colorPrimary },
+  note: { flexDirection: "row", gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.primary[50] },
+  noteText: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.primary[800] },
+});

@@ -18,10 +18,8 @@ import Animated, {
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { FlagLine } from "../../assets/icons/FlagLine";
-import { colorPrimitives } from "../../constants/theme";
+import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { compareDay } from "../../utils/schedule";
-
-const c = colorPrimitives;
 
 // Every day sits on a slot this wide; the wheel snaps to slots.
 const ITEM = 58;
@@ -68,12 +66,13 @@ const arcDrop = (x) => {
 
 /** The curve the days ride on, drawn once behind them. */
 const Track = memo(function Track({ width }) {
+  const colors = useColors();
   const half = width / 2;
   const points = [];
   for (let x = -half; x <= half; x += 8) points.push(`${(half + x).toFixed(1)},${(CARD_H / 2 + 6 + arcDrop(x)).toFixed(1)}`);
   return (
     <Svg width={width} height={HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Path d={`M${points.join(" L")}`} stroke={c.primary[100]} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" fill="none" />
+      <Path d={`M${points.join(" L")}`} stroke={colors.scheme === "dark" ? colors.primaryBorder : colors.avatarBg} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" fill="none" />
     </Svg>
   );
 });
@@ -107,8 +106,10 @@ const Day = memo(function Day({ index, offset, half, weekday, date, isToday, bus
   // selected face (white on the fixed blue highlight) fades in.
   const plain = useAnimatedStyle(() => ({ opacity: Math.min(Math.abs(index * ITEM - offset.value) / ITEM, 1) }));
   const selected = useAnimatedStyle(() => ({ opacity: 1 - Math.min(Math.abs(index * ITEM - offset.value) / ITEM, 1) }));
+  const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
 
-  const tint = isToday ? c.light.colorPrimary : null;
+  const tint = isToday ? (colors.scheme === "dark" ? colors.primaryText : colors.primary) : null;
   return (
     <Animated.View style={[styles.slot, position]} pointerEvents="none">
       <Animated.View style={[styles.card, styles.plainCard, isToday && styles.todayCard, plain]}>
@@ -136,10 +137,12 @@ const Day = memo(function Day({ index, offset, half, weekday, date, isToday, bus
 /** Marks the first or last day of the semester: the wheel stops here. */
 const Cap = memo(function Cap({ index, offset, half, label, date }) {
   const position = useSlotPosition(index, offset, half);
+  const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   return (
     <Animated.View style={[styles.slot, position]} pointerEvents="none">
       <View style={[styles.card, styles.capCard]}>
-        <FlagLine width={15} height={15} color={c.light.colorTextMuted} />
+        <FlagLine width={15} height={15} color={colors.textMuted} />
         <Text style={styles.capLabel} maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1}>
           {label}
         </Text>
@@ -157,6 +160,7 @@ const Cap = memo(function Cap({ index, offset, half, label, date }) {
  */
 const MonthLabel = memo(function MonthLabel({ date, forward }) {
   const label = date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.month} pointerEvents="none">
       <Animated.Text
@@ -186,6 +190,7 @@ const MonthLabel = memo(function MonthLabel({ date, forward }) {
  * (to relabel the one slot that wrapped around) and when the wheel settles.
  */
 export default function DateWheel({ selected, onSelect, now, hasLectures, minDate, maxDate }) {
+  const styles = useThemedStyles(makeStyles);
   const [width, setWidth] = useState(0);
   // Day 0 is today at mount; the wheel runs on in both directions.
   const [origin] = useState(() => startOfDay(new Date()));
@@ -374,7 +379,8 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
   );
 }
 
-const styles = StyleSheet.create({
+// Colours come from the theme scope (light outside one, e.g. on Home).
+const makeStyles = (c) => StyleSheet.create({
   wrap: { height: HEIGHT, marginHorizontal: -20, overflow: "hidden" },
   stage: { position: "absolute", top: 0, width: ITEM, height: HEIGHT },
   // Sits under the middle day, where the curve leaves room.
@@ -389,7 +395,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     letterSpacing: 0.2,
-    color: c.light.colorTextSecondary,
+    color: c.textSecondary,
   },
   highlight: {
     position: "absolute",
@@ -397,7 +403,7 @@ const styles = StyleSheet.create({
     width: CARD_W,
     height: CARD_H,
     borderRadius: 18,
-    backgroundColor: c.light.colorPrimary,
+    backgroundColor: c.primary,
   },
   slot: { position: "absolute", top: 4, left: 0, width: ITEM, alignItems: "center" },
   card: {
@@ -411,15 +417,15 @@ const styles = StyleSheet.create({
   // Laid exactly over the plain face (both centred in the slot), so the
   // selected day's text sits in the middle of the blue highlight.
   selectedFace: { position: "absolute", top: 0, left: (ITEM - CARD_W) / 2 },
-  plainCard: { borderWidth: 1, borderColor: c.light.colorBorder, backgroundColor: "#ffffff" },
-  todayCard: { borderColor: c.light.colorPrimary },
-  weekday: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.light.colorTextMuted },
-  date: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 26, color: c.light.colorTextPrimary },
+  plainCard: { borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  todayCard: { borderColor: c.primary },
+  weekday: { fontFamily: "Poppins_500Medium", fontSize: 11, color: c.textMuted },
+  date: { fontFamily: "Poppins_700Bold", fontSize: 19, lineHeight: 26, color: c.textPrimary },
   onPrimary: { color: "#ffffff" },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
-  dotBusy: { backgroundColor: c.light.colorPrimary },
+  dotBusy: { backgroundColor: c.primary },
   dotOnPrimary: { backgroundColor: "#ffffff" },
-  capCard: { borderWidth: 1, borderStyle: "dashed", borderColor: c.light.colorBorder, backgroundColor: c.light.colorSurface, paddingHorizontal: 3 },
-  capLabel: { fontFamily: "Poppins_500Medium", fontSize: 10, color: c.light.colorTextMuted },
-  capDate: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: c.light.colorTextSecondary },
+  capCard: { borderWidth: 1, borderStyle: "dashed", borderColor: c.border, backgroundColor: c.cardMuted, paddingHorizontal: 3 },
+  capLabel: { fontFamily: "Poppins_500Medium", fontSize: 10, color: c.textMuted },
+  capDate: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: c.textSecondary },
 });

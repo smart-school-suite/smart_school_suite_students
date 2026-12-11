@@ -16,6 +16,8 @@ import { HomeFilled } from "../../assets/icons/HomeFilled";
 import { HomeLine } from "../../assets/icons/HomeLine";
 import { ResitFilled } from "../../assets/icons/ResitFilled";
 import { ResitLine } from "../../assets/icons/ResitLine";
+import { useResolvedScheme } from "../../hooks/useThemePreference";
+import { DARK } from "../../theme/palette";
 // Home is the tab a student lands on (e.g. right after signing in).
 export const unstable_settings = {
   anchor: "Home",
@@ -26,7 +28,23 @@ export function ErrorBoundary(props: { error: Error; retry: () => Promise<void> 
   return <ErrorFallback {...props} />;
 }
 
+const tabBarStyle = {
+  ...lightModeStyles.bgLight,
+  borderTopWidth: 0.5,
+  borderTopColor: colorPrimitives.light.colorBorder,
+  height: Platform.OS === "ios" ? 83 : 83,
+  paddingBottom: Platform.OS === "ios" ? 20 : 20,
+};
+
+// Dark mode is rolled out screen by screen: while a screen that supports it
+// is in front, the tab bar matches it.
+const darkTabBar = {
+  tabBarStyle: { ...tabBarStyle, backgroundColor: DARK.background, borderTopColor: DARK.border },
+  tabBarInactiveTintColor: DARK.textMuted,
+};
+
 export default function TabLayout() {
+  const dark = useResolvedScheme() === "dark";
   return (
     <Tabs
       backBehavior="initialRoute"
@@ -48,13 +66,7 @@ export default function TabLayout() {
             {children}
           </Text>
         ),
-        tabBarStyle: {
-          ...lightModeStyles.bgLight,
-          borderTopWidth: 0.5,
-          borderTopColor: colorPrimitives.light.colorBorder,
-          height: Platform.OS === "ios" ? 83 : 83,
-          paddingBottom: Platform.OS === "ios" ? 20 : 20,
-        },
+        tabBarStyle,
       }}
     >
       <Tabs.Screen
@@ -73,6 +85,7 @@ export default function TabLayout() {
         name={"Schedule"}
         options={{
           title: "Schedule",
+          ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => {
             if (focused) {
               return <CalendarFilled color={color} width={24} height={24} />;

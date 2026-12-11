@@ -7,26 +7,24 @@ import { ClockLine } from "../../assets/icons/ClockLine";
 import { CupLine } from "../../assets/icons/CupLine";
 import { Hash } from "../../assets/icons/Hash";
 import { Location } from "../../assets/icons/Location";
-import { colorPrimitives } from "../../constants/theme";
+import { tagTone } from "../../theme/palette";
+import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
 import { TAG_COLORS } from "../../utils/tagColors";
 import { JointPill, lecturerInitials } from "../course/courseParts";
 import Pill from "../home/Pill";
 import Avatar from "../ui/Avatar";
 
-const c = colorPrimitives;
-const red = c.danger;
-const fern = c.fern;
-
 // A live lecture keeps the normal card and border (red would feel urgent);
-// only its Live tag says so, and its progress runs in calm fern green. The
-// next one is outlined in primary; finished ones fade.
-const STATUS = {
-  ongoing: { accent: fern[500], border: c.light.colorBorder, pill: { label: "Live", color: red[700], backgroundColor: red[50], live: true } },
-  next: { accent: c.light.colorPrimary, border: c.primary[200], pill: { label: "Up next", color: c.primary[700], backgroundColor: c.primary[50] } },
-  upcoming: { accent: c.light.colorTextMuted, border: c.light.colorBorder, pill: null },
-  done: { accent: c.light.colorBorder, border: c.light.colorBorder, pill: { label: "Done", color: c.light.colorTextMuted, backgroundColor: c.light.colorSurface } },
-};
+// only its Live tag says so, and its progress runs in calm green. The next
+// one is outlined in primary; finished ones fade. Colours come from the
+// theme scope (light outside one, e.g. on Home).
+const statusStyles = (p) => ({
+  ongoing: { border: p.border, pill: { label: "Live", color: p.liveText, backgroundColor: p.liveSoft, live: true } },
+  next: { border: p.primaryBorder, pill: { label: "Up next", color: p.primaryText, backgroundColor: p.primarySoft } },
+  upcoming: { border: p.border, pill: null },
+  done: { border: p.border, pill: { label: "Done", color: p.textMuted, backgroundColor: p.cardMuted } },
+});
 
 // Rows slide in one after the other when a day opens.
 const entering = (index) => FadeInDown.delay(Math.min(index, 8) * 55).duration(320);
@@ -38,6 +36,7 @@ const clockParts = (date) => {
 };
 
 function Time({ date, strong, color }) {
+  const styles = useThemedStyles(makeStyles);
   const { time, period } = clockParts(date);
   return (
     <View style={styles.time}>
@@ -53,6 +52,7 @@ function Time({ date, strong, color }) {
 
 /** A dashed line that stretches to whatever height the row takes. */
 function Dashes({ color }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.dashes}>
       {/* Absolutely placed, so the line takes the row's height instead of setting it. */}
@@ -67,8 +67,10 @@ function Dashes({ color }) {
 
 /** "Ends in 25 min" / "Starts in 40 min", only for today. */
 function Countdown({ item, status }) {
-  if (status === "ongoing") return <Text style={[styles.countdown, { color: fern[700] }]}>Ends {formatCountdown(item.msToEnd)}</Text>;
-  if (status === "next") return <Text style={[styles.countdown, { color: c.primary[700] }]}>Starts {formatCountdown(item.msToStart)}</Text>;
+  const styles = useThemedStyles(makeStyles);
+  const p = useColors();
+  if (status === "ongoing") return <Text style={[styles.countdown, { color: p.successText }]}>Ends {formatCountdown(item.msToEnd)}</Text>;
+  if (status === "next") return <Text style={[styles.countdown, { color: p.primaryText }]}>Starts {formatCountdown(item.msToStart)}</Text>;
   return null;
 }
 
@@ -78,19 +80,22 @@ function Countdown({ item, status }) {
  * for today. Long names wrap or truncate; nothing pushes the layout out.
  */
 export function LectureRow({ item, index = 0, isToday, onPress }) {
+  const styles = useThemedStyles(makeStyles);
+  const p = useColors();
   const status = isToday ? item.status : "upcoming";
-  const v = STATUS[status] ?? STATUS.upcoming;
+  const statuses = statusStyles(p);
+  const v = statuses[status] ?? statuses.upcoming;
   const done = status === "done";
-  const fg = done ? c.light.colorTextMuted : c.light.colorTextPrimary;
-  const sub = done ? c.light.colorTextMuted : c.light.colorTextSecondary;
+  const fg = done ? p.textMuted : p.textPrimary;
+  const sub = done ? p.textMuted : p.textSecondary;
   const live = status === "ongoing";
 
   return (
     <Animated.View entering={entering(index)} style={styles.row}>
       <View style={styles.rail}>
         <Time date={item.start} strong color={fg} />
-        <Dashes color={live ? fern[200] : c.light.colorBorder} />
-        <Time date={item.end} color={c.light.colorTextMuted} />
+        <Dashes color={live ? p.successRail : p.border} />
+        <Time date={item.end} color={p.textMuted} />
       </View>
 
       <Pressable
@@ -107,16 +112,24 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
       >
         <View style={styles.topRow}>
           <View style={styles.tags}>
-            {item.types?.map((t) => (
-              <Pill key={t.id} label={t.label} color={done ? c.light.colorTextMuted : t.color} backgroundColor={done ? c.light.colorSurface : t.backgroundColor} />
-            ))}
-            {item.isLab ? <Pill label="Lab" color={TAG_COLORS.slate.color} backgroundColor={TAG_COLORS.slate.backgroundColor} /> : null}
+            {item.types?.map((t) => {
+              const tone = tagTone(t, p);
+              return (
+                <Pill
+                  key={t.id}
+                  label={t.label}
+                  color={done ? p.textMuted : tone.color}
+                  backgroundColor={done ? p.cardMuted : tone.backgroundColor}
+                />
+              );
+            })}
+            {item.isLab ? <Pill label="Lab" {...tagTone(TAG_COLORS.slate, p)} /> : null}
             {item.is_joint ? <JointPill /> : null}
           </View>
           {isToday && v.pill ? (
             <Pill
               {...v.pill}
-              icon={done ? <CheckFilled width={12} height={12} color={c.light.colorTextMuted} /> : null}
+              icon={done ? <CheckFilled width={12} height={12} color={p.textMuted} /> : null}
               style={styles.status}
             />
           ) : null}
@@ -186,26 +199,26 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
 
 // Breaks are a warm, solid card (time off); free periods a quiet dashed one
 // (no class, the time is the student's own).
-const GAP_TONES = {
+const gapTones = (p) => ({
   break: {
     title: "Break",
     Icon: CupLine,
-    card: { backgroundColor: "#fff8ec", borderColor: "#fbe3bd", borderStyle: "solid" },
-    tile: "#fdecd0",
-    icon: "#b45309",
-    rail: "#f6d4a0",
+    card: { backgroundColor: p.breakCard, borderColor: p.breakBorder, borderStyle: "solid" },
+    tile: p.breakTile,
+    icon: p.breakIcon,
+    rail: p.breakRail,
     hint: null,
   },
   free: {
     title: "Free period",
     Icon: BookLine,
-    card: { backgroundColor: TAG_COLORS.slate.backgroundColor, borderColor: "#cbd5e1", borderStyle: "dashed" },
-    tile: "#eef2f6",
-    icon: TAG_COLORS.slate.color,
-    rail: "#cbd5e1",
+    card: { backgroundColor: p.freeCard, borderColor: p.freeBorder, borderStyle: "dashed" },
+    tile: p.freeTile,
+    icon: p.freeIcon,
+    rail: p.freeRail,
     hint: "No class scheduled",
   },
-};
+});
 
 /** Where `now` sits against a break or free period: before, during or after. */
 const gapStatus = (item, now, isToday) => {
@@ -221,7 +234,9 @@ const gapStatus = (item, now, isToday) => {
  * down; those already over fade.
  */
 function GapRow({ kind, item, index = 0, now, isToday }) {
-  const tone = GAP_TONES[kind];
+  const styles = useThemedStyles(makeStyles);
+  const p = useColors();
+  const tone = gapTones(p)[kind];
   const status = gapStatus(item, now, isToday);
   const live = status === "ongoing";
   const done = status === "done";
@@ -232,9 +247,9 @@ function GapRow({ kind, item, index = 0, now, isToday }) {
   return (
     <Animated.View entering={entering(index)} style={styles.row}>
       <View style={styles.rail}>
-        <Time date={item.start} color={done ? c.light.colorTextMuted : c.light.colorTextSecondary} />
-        <Dashes color={done ? c.light.colorBorder : tone.rail} />
-        <Time date={item.end} color={c.light.colorTextMuted} />
+        <Time date={item.start} color={done ? p.textMuted : p.textSecondary} />
+        <Dashes color={done ? p.border : tone.rail} />
+        <Time date={item.end} color={p.textMuted} />
       </View>
       <View
         style={[styles.gap, tone.card, done && styles.gapDone]}
@@ -257,7 +272,7 @@ function GapRow({ kind, item, index = 0, now, isToday }) {
             </Text>
           ) : null}
         </View>
-        {live ? <Pill label="Now" color={tone.icon} backgroundColor="#ffffff" style={styles.status} /> : null}
+        {live ? <Pill label="Now" color={tone.icon} backgroundColor={p.card} style={styles.status} /> : null}
       </View>
     </Animated.View>
   );
@@ -269,13 +284,13 @@ export const BreakRow = (props) => <GapRow kind="break" {...props} />;
 /** Time with no class: a gap between lectures, or a free slot. */
 export const FreeRow = (props) => <GapRow kind="free" {...props} />;
 
-const styles = StyleSheet.create({
+const makeStyles = (c) => StyleSheet.create({
   row: { flexDirection: "row", gap: 10 },
   rail: { width: 50, alignItems: "center", paddingVertical: 6 },
   time: { alignItems: "center" },
   timeStrong: { fontFamily: "Poppins_600SemiBold", fontSize: 13, lineHeight: 18 },
   timeSoft: { fontFamily: "Poppins_500Medium", fontSize: 12, lineHeight: 17 },
-  period: { fontFamily: "Poppins_500Medium", fontSize: 10, lineHeight: 13, color: c.light.colorTextMuted },
+  period: { fontFamily: "Poppins_500Medium", fontSize: 10, lineHeight: 13, color: c.textMuted },
   dashes: { flex: 1, minHeight: 16, width: 2, marginVertical: 6 },
   card: {
     flex: 1,
@@ -283,10 +298,10 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderRadius: 20,
-    backgroundColor: "#ffffff",
+    backgroundColor: c.card,
   },
-  cardDone: { backgroundColor: c.light.colorSurface },
-  cardPressed: { backgroundColor: c.primary[50] },
+  cardDone: { backgroundColor: c.cardMuted },
+  cardPressed: { backgroundColor: c.pressed },
   topRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   tags: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 },
   status: { flexShrink: 0 },
@@ -303,13 +318,13 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: c.light.colorBorder,
+    borderTopColor: c.border,
   },
   teacher: { fontFamily: "Poppins_500Medium", fontSize: 13, flexShrink: 1 },
   progressRow: { gap: 6 },
   countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
-  track: { height: 4, borderRadius: 2, backgroundColor: fern[100], overflow: "hidden" },
-  fill: { height: 4, borderRadius: 2, backgroundColor: fern[500] },
+  track: { height: 4, borderRadius: 2, backgroundColor: c.successTrack, overflow: "hidden" },
+  fill: { height: 4, borderRadius: 2, backgroundColor: c.success },
   gap: {
     flex: 1,
     minWidth: 0,
@@ -325,7 +340,7 @@ const styles = StyleSheet.create({
   gapDone: { opacity: 0.55 },
   gapTile: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   gapBody: { flex: 1, minWidth: 0, gap: 1 },
-  gapTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.light.colorTextPrimary },
-  gapDetail: { fontFamily: "Poppins_500Medium", fontSize: 12, lineHeight: 17, color: c.light.colorTextSecondary },
-  gapHint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 17, color: c.light.colorTextMuted },
+  gapTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+  gapDetail: { fontFamily: "Poppins_500Medium", fontSize: 12, lineHeight: 17, color: c.textSecondary },
+  gapHint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 17, color: c.textMuted },
 });
