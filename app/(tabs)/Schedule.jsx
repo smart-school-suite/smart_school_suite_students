@@ -1,3 +1,5 @@
+import { useFocusEffect } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
 import { Skeleton } from "moti/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
@@ -8,15 +10,12 @@ import { CalendarLine } from "../../assets/icons/CalendarLine";
 import DateWheel from "../../components/schedule/DateWheel";
 import { BreakRow, FreeRow, LectureRow } from "../../components/schedule/LectureRow";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
-import { colorPrimitives } from "../../constants/theme";
 import { useSelector } from "react-redux";
 import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { useNow } from "../../hooks/useNow";
 import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { courseLectures, isLecture, toSchoolDays, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
-
-const c = colorPrimitives;
-
 
 const addDays = (date, n) => {
   const d = new Date(date);
@@ -26,6 +25,7 @@ const addDays = (date, n) => {
 
 /** Title shared by every state of the screen. */
 function Title() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Text style={styles.title} accessibilityRole="header">
       Schedule
@@ -34,18 +34,41 @@ function Title() {
 }
 
 function Loading() {
+  const mode = useColors().scheme;
   return (
     <View style={{ gap: 16 }} accessibilityLabel="Loading your timetable">
-      <Skeleton colorMode="light" width={180} height={14} />
+      <Skeleton colorMode={mode} width={180} height={14} />
       <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} colorMode="light" width={50} height={74} radius={18} />
+          <Skeleton key={i} colorMode={mode} width={50} height={74} radius={18} />
         ))}
       </View>
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} colorMode="light" width="100%" height={110} radius={20} />
+        <Skeleton key={i} colorMode={mode} width="100%" height={110} radius={20} />
       ))}
     </View>
+  );
+}
+
+/** While the screen is in front, the status bar text suits its background. */
+function useStatusBarFor(palette) {
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle(palette.statusBar);
+      return () => setStatusBarStyle("auto");
+    }, [palette.statusBar]),
+  );
+}
+
+/**
+ * Schedule follows the student's dark mode choice (the first screen to), so
+ * everything in it reads its colours from this scope.
+ */
+function ScheduleScreen() {
+  return (
+    <ThemeScope>
+      <ScheduleContent />
+    </ThemeScope>
   );
 }
 
@@ -54,7 +77,10 @@ function Loading() {
  * student follows and its weekly timetable. Shows loading, error and
  * "nothing yet" states around the schedule itself.
  */
-function ScheduleScreen() {
+function ScheduleContent() {
+  const styles = useThemedStyles(makeStyles);
+  const palette = useColors();
+  useStatusBarFor(palette);
   const user = useSelector((state) => state.auth.user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useStudentTimetable(user?.id);
   const payload = data?.data;
@@ -101,6 +127,8 @@ function ScheduleScreen() {
 }
 
 function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, onRefresh }) {
+  const styles = useThemedStyles(makeStyles);
+  const palette = useColors();
   const now = useNow(30000);
   // The timetable only runs during its semester, so the calendar does too.
   const [selected, setSelected] = useState(() => semester.clamp(new Date()));
@@ -145,7 +173,9 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
       : selected.toLocaleDateString("en-GB", { weekday: "long" });
 
   const open = (lecture) =>
-    SheetManager.show("lecture-sheet", { payload: { lecture, week: courseLectures(week, lecture.course_id) } });
+    SheetManager.show("lecture-sheet", {
+      payload: { lecture, week: courseLectures(week, lecture.course_id), scheme: palette.scheme },
+    });
 
   const weekday = selected.toLocaleDateString("en-GB", { weekday: "long" });
   const longDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -181,7 +211,7 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
               accessible
               accessibilityLabel={`${semester.name} runs from ${longDate(semester.start)} to ${longDate(semester.end)}`}
             >
-              <CalendarLine width={16} height={16} color={c.light.colorTextPrimary} />
+              <CalendarLine width={16} height={16} color={palette.textPrimary} />
               <Text style={styles.semesterText} numberOfLines={1}>
                 {range}
               </Text>
@@ -232,7 +262,7 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.light.colorPrimary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.primary} />}
       >
         {agenda.length ? (
           <View style={styles.agenda} key={dayKey}>
@@ -265,16 +295,17 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
 }
 export default ScheduleScreen;
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
-  top: { paddingHorizontal: 20, paddingTop: 10, gap: 16, backgroundColor: "#ffffff" },
-  divider: { height: 1, marginHorizontal: -20, backgroundColor: c.light.colorBorder },
+// Colours come from the theme scope.
+const makeStyles = (c) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.background },
+  top: { paddingHorizontal: 20, paddingTop: 10, gap: 16, backgroundColor: c.background },
+  divider: { height: 1, marginHorizontal: -20, backgroundColor: c.border },
   list: { flex: 1 },
   listContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: -14 },
   heading: { flex: 1, minWidth: 0, gap: 2 },
-  title: { flexShrink: 0, fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
-  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextSecondary },
+  title: { flexShrink: 0, fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
+  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
   semesterPill: {
     flexShrink: 0,
     flexDirection: "row",
@@ -283,22 +314,22 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: c.light.colorSurface,
+    backgroundColor: c.scheme === "dark" ? c.card : c.surface,
   },
-  pressed: { backgroundColor: c.primary[50] },
-  semesterText: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextPrimary },
+  pressed: { backgroundColor: c.pressed },
+  semesterText: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.textPrimary },
   dayHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
-  dayTitle: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: c.light.colorTextPrimary },
-  dayDate: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextMuted },
-  daySummary: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextSecondary },
+  dayTitle: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: c.textPrimary },
+  dayDate: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textMuted },
+  daySummary: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
   todayButton: {
     flexShrink: 0,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: c.light.colorBorder,
+    borderColor: c.border,
   },
-  todayText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorPrimary },
+  todayText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
   agenda: { gap: 12 },
 });
