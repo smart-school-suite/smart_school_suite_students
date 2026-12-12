@@ -10,6 +10,7 @@ import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
 import { useStudentCourses } from "../../hooks/api/course/useStudentCourses";
+import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { fromSemesterCourses, searchCourseGroups, toSemesterTabs } from "../../utils/courseData";
 import { getAcademicLine } from "../../utils/student";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
@@ -30,10 +31,19 @@ function CourseContent() {
   useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
   const academicLine = getAcademicLine(user);
-  const { semesters, coursesBySemester, isLoading, isError, error, refetch, isRefetching } = useStudentCourses(user?.id);
+  const courses = useStudentCourses(user?.id);
+  // Lecturers come from the timetable: the course list doesn't name them.
+  // If the timetable fails, courses still show, just without lecturers.
+  const timetable = useStudentTimetable(user?.id);
+  const { semesters, coursesBySemester, isError, error } = courses;
+  const isLoading = courses.isLoading || timetable.isLoading;
+  const isRefetching = courses.isRefetching || timetable.isRefetching;
+  const refetch = () => Promise.all([courses.refetch(), timetable.refetch()]);
+  // Same shape the Schedule tab reads: data.timetable is { version, timetable: [days] }.
+  const timetablePayload = timetable.data?.data?.timetable ?? null;
   const groups = useMemo(
-    () => fromSemesterCourses(semesters, coursesBySemester, user),
-    [semesters, coursesBySemester, user],
+    () => fromSemesterCourses(semesters, coursesBySemester, user, timetablePayload),
+    [semesters, coursesBySemester, user, timetablePayload],
   );
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
@@ -85,13 +95,6 @@ function CourseContent() {
           <QueryError error={error} onRetry={refetch} />
         ) : groups.length ? (
           <>
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search by course title or code"
-              accessibilityLabel="Search courses"
-            />
-
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -110,6 +113,13 @@ function CourseContent() {
               ))}
             </ScrollView>
 
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search by course, code or lecturer"
+              accessibilityLabel="Search courses"
+            />
+
             {searching && found ? (
               <Text style={styles.resultCount} accessibilityLiveRegion="polite">
                 {`${found} ${found === 1 ? "course matches" : "courses match"} “${query.trim()}”${inSemester}`}
@@ -121,7 +131,7 @@ function CourseContent() {
                 title="No courses found"
                 message={`Nothing matches “${query.trim()}”${inSemester}. Try a course code like ${
                   groups[0]?.courses[0]?.code || "SWE201"
-                } or part of its title.`}
+                } or a lecturer’s name.`}
               />
             ) : null}
 
