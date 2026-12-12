@@ -8,8 +8,9 @@ import SectionHeader from "../../components/home/SectionHeader";
 import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
 import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
+import SearchField from "../../components/ui/SearchField";
 import { useStudentCourses } from "../../hooks/api/course/useStudentCourses";
-import { fromSemesterCourses, toSemesterTabs } from "../../utils/courseData";
+import { fromSemesterCourses, searchCourseGroups, toSemesterTabs } from "../../utils/courseData";
 import { getAcademicLine } from "../../utils/student";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
@@ -34,12 +35,23 @@ function CourseContent() {
     () => fromSemesterCourses(semesters, coursesBySemester, user),
     [semesters, coursesBySemester, user],
   );
-  const tabs = useMemo(() => toSemesterTabs(semesters, groups), [semesters, groups]);
   const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  const matches = useMemo(() => searchCourseGroups(groups, query), [groups, query]);
+  // The tabs stay put while searching; their counts say how many match.
+  const tabs = useMemo(() => {
+    const base = toSemesterTabs(semesters, groups);
+    if (!searching) return base;
+    const counts = toSemesterTabs(semesters, matches);
+    return base.map((t) => ({ ...t, count: counts.find((m) => m.id === t.id)?.count ?? 0 }));
+  }, [semesters, groups, matches, searching]);
 
   // A tab whose semester has gone (after a refresh) falls back to "All".
   const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
-  const visible = activeTab === "all" ? groups : groups.filter((g) => g.semesterId === activeTab);
+  const visible = activeTab === "all" ? matches : matches.filter((g) => g.semesterId === activeTab);
+  const found = visible.reduce((sum, g) => sum + g.courses.length, 0);
+  const inSemester = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this semester"}`;
   const open = (course) => SheetManager.show("course-sheet", { payload: course });
 
   return (
@@ -47,6 +59,8 @@ function CourseContent() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl
             refreshing={isRefetching && !isLoading}
             onRefresh={refetch}
@@ -71,6 +85,13 @@ function CourseContent() {
           <QueryError error={error} onRetry={refetch} />
         ) : groups.length ? (
           <>
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search by course title or code"
+              accessibilityLabel="Search courses"
+            />
+
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -88,6 +109,21 @@ function CourseContent() {
                 />
               ))}
             </ScrollView>
+
+            {searching && found ? (
+              <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+                {`${found} ${found === 1 ? "course matches" : "courses match"} “${query.trim()}”${inSemester}`}
+              </Text>
+            ) : null}
+
+            {searching && !found ? (
+              <EmptyState
+                title="No courses found"
+                message={`Nothing matches “${query.trim()}”${inSemester}. Try a course code like ${
+                  groups[0]?.courses[0]?.code || "SWE201"
+                } or part of its title.`}
+              />
+            ) : null}
 
             {visible.map((group) => (
               <View key={group.semesterId} style={styles.group}>
@@ -123,4 +159,5 @@ const makeStyles = (c) =>
   tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
   tabs: { columnGap: 8, paddingHorizontal: 20 },
   group: { gap: 12 },
+  resultCount: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary, marginBottom: -4 },
   });

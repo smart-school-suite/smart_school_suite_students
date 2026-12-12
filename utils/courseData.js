@@ -156,3 +156,45 @@ export function fromSemesterCourses(semesters, coursesBySemester, user, timetabl
   }));
   return toCourseGroups(groups, detailsById, timetable);
 }
+
+// Lower case without accents, so "eco" finds "Économie".
+const fold = (text) =>
+  String(text ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+
+/** Everything a student might type to find a course: title, code, lecturers, types and description. */
+const searchText = (course) =>
+  fold(
+    [
+      course.title,
+      course.code,
+      // "SWE 201" should find "SWE201" too.
+      String(course.code ?? "").replace(/\s+/g, ""),
+      ...(course.lecturers ?? []).map((l) => l.name),
+      ...(course.types ?? []).map((t) => t.label),
+      course.joint ? "joint" : "",
+      course.description,
+    ].join(" "),
+  );
+
+/**
+ * Course groups narrowed to the courses that match `query`: every word of it
+ * must appear in the course's title, code, lecturers, types or description.
+ * Groups left empty are dropped and credits are recounted. A blank query
+ * returns the groups unchanged.
+ */
+export function searchCourseGroups(groups, query) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return groups ?? [];
+  return (groups ?? [])
+    .map((g) => {
+      const courses = g.courses.filter((course) => {
+        const text = searchText(course);
+        return words.every((w) => text.includes(w));
+      });
+      return { ...g, courses, credits: courses.reduce((sum, c) => sum + c.credit, 0) };
+    })
+    .filter((g) => g.courses.length);
+}
