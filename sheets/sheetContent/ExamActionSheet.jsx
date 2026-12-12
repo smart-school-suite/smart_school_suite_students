@@ -1,23 +1,35 @@
 import { CalendarLine } from "@/assets/icons/CalendarLine";
-import { typograpyPrimitives } from "@/constants/typograpy";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { Download } from "../../assets/icons/Download";
+import { Forward } from "../../assets/icons/Forward";
 import { Scale } from "../../assets/icons/Scale";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 
-// The exam's quick actions. `page` is the exam screen it opens, if any.
-const ACTIONS = [
-  { label: "Download Timetable PDF", Icon: Download },
-  { label: "Download Form B", Icon: Download },
-  { label: "Exam Timetable", Icon: CalendarLine, page: "exam-timetable" },
-  { label: "Exam Grade Scale", Icon: Scale, page: "exam-grading" },
+/**
+ * The exam's menu rows. `page` is the exam screen a row opens; a row without
+ * one has nothing behind it in the API yet, so it is shown as coming soon
+ * rather than as a button that does nothing.
+ */
+const actionsFor = ({ timetableReady }) => [
+  {
+    label: "Exam timetable",
+    Icon: CalendarLine,
+    page: "exam-timetable",
+    note: timetableReady ? "See dates, times and halls" : "Not published yet",
+    disabled: !timetableReady,
+  },
+  { label: "Grade scale", Icon: Scale, page: "exam-grading", note: "How marks turn into grades" },
+  { label: "Download Form B", Icon: Download, note: "Coming soon", disabled: true },
+  { label: "Download timetable PDF", Icon: Download, note: "Coming soon", disabled: true },
 ];
 
 /**
- * An exam's options, opened from its card. A `scheme` of "dark" in the
- * payload draws it dark, to match the page it was opened from.
+ * An exam's options, opened from its card's "⋯" button. The payload names the
+ * exam (`examId`, `examName`), says whether its timetable is out
+ * (`timetableReady`, true unless false) and may ask for a `scheme` of "dark"
+ * to match the page it was opened from.
  */
 function ExamActionSheet(props) {
   return (
@@ -32,6 +44,9 @@ function ExamActionSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const examId = props?.payload?.examId;
+  const examName = props?.payload?.examName;
+  const actions = actionsFor({ timetableReady: props?.payload?.timetableReady !== false });
+  const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
   // Close the sheet first so it does not stay on top of the next screen.
   const openExamPage = async (section) => {
     if (!examId) return;
@@ -44,18 +59,42 @@ function ExamActionSheetBody(props) {
   };
   return (
     <ActionSheet gestureEnabled containerStyle={styles.container} indicatorStyle={styles.handle} id={props.sheetId}>
-      <View style={styles.list}>
-        {ACTIONS.map(({ label, Icon, page }, i) => (
-          <Pressable key={label} style={styles.row} onPress={page ? () => openExamPage(page) : undefined}>
-            <View>
-              <Icon color={c.textPrimary} />
-            </View>
-            <View style={styles.labelCol}>
-              <Text style={styles.label}>{label}</Text>
-              {i < ACTIONS.length - 1 ? <View style={styles.divider} /> : null}
-            </View>
-          </Pressable>
-        ))}
+      <View style={styles.content}>
+        {examName ? (
+          <Text style={styles.heading} numberOfLines={1} accessibilityRole="header">
+            {examName}
+          </Text>
+        ) : null}
+        <View accessibilityRole="menu">
+          {actions.map(({ label, Icon, page, note, disabled }, i) => (
+            <Pressable
+              key={label}
+              disabled={disabled}
+              onPress={disabled ? undefined : () => openExamPage(page)}
+              accessibilityRole="menuitem"
+              accessibilityState={{ disabled: !!disabled }}
+              accessibilityLabel={`${label}, ${note}`}
+              style={({ pressed }) => [
+                styles.row,
+                // Dark text colours sit close together, so an unavailable row
+                // is dimmed as a whole to read as unavailable.
+                disabled && c.scheme === "dark" && styles.rowDisabledDark,
+                pressed && !disabled && { backgroundColor: c.pressed },
+              ]}
+            >
+              <View style={[styles.icon, disabled && styles.dim]}>
+                <Icon width={22} height={22} color={disabled ? muted : c.textPrimary} />
+              </View>
+              <View style={[styles.text, i < actions.length - 1 && styles.divider]}>
+                <View style={styles.textCol}>
+                  <Text style={[styles.label, disabled && { color: muted }]}>{label}</Text>
+                  <Text style={[styles.note, { color: muted }]}>{note}</Text>
+                </View>
+                {disabled ? null : <Forward width={16} height={16} color={muted} />}
+              </View>
+            </Pressable>
+          ))}
+        </View>
       </View>
     </ActionSheet>
   );
@@ -67,9 +106,21 @@ const makeStyles = (c) =>
     container: { height: "auto", borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: c.sheet },
     // Only recoloured: the default handle is light grey, which glares on a dark sheet.
     handle: c.scheme === "dark" ? { backgroundColor: c.border } : undefined,
-    list: { paddingHorizontal: 20, paddingTop: 20 },
-    row: { flexDirection: "row", alignItems: "flex-start", gap: 12, height: 50 },
-    labelCol: { flexDirection: "column", gap: 12, width: "90%" },
-    label: { fontFamily: "Poppins_500Medium", fontSize: typograpyPrimitives.md, color: c.textPrimary },
-    divider: { width: "100%", height: 0.5, backgroundColor: c.border },
+    content: { paddingTop: 12, paddingBottom: 24 },
+    heading: {
+      paddingHorizontal: 20,
+      paddingBottom: 8,
+      fontFamily: "Poppins_600SemiBold",
+      fontSize: 15,
+      color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
+    },
+    row: { flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: 20 },
+    rowDisabledDark: { opacity: 0.5 },
+    icon: { flexShrink: 0 },
+    dim: { opacity: 0.7 },
+    text: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 14, paddingRight: 20 },
+    divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+    textCol: { flex: 1, gap: 2 },
+    label: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+    note: { fontFamily: "Poppins_500Medium", fontSize: 12 },
   });

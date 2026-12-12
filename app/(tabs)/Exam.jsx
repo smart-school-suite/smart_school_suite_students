@@ -75,13 +75,6 @@ function ExamContent() {
           <QueryError error={error} onRetry={refetch} />
         ) : groups.length ? (
           <>
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search exams, e.g. CA or resit"
-              accessibilityLabel="Search exams"
-            />
-
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -93,6 +86,13 @@ function ExamContent() {
                 <FilterTab key={t.id} label={t.label} count={t.count} selected={activeTab === t.id} onPress={() => setTab(t.id)} />
               ))}
             </ScrollView>
+
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search exams, e.g. CA or resit"
+              accessibilityLabel="Search exams"
+            />
 
             {searching && found ? (
               <Text style={styles.resultCount} accessibilityLiveRegion="polite">
