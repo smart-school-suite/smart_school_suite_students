@@ -44,6 +44,7 @@ export default function ExamOverviewCard({ exam }) {
         examId: exam.exam_id,
         examName: name,
         timetableReady: exam.timetable_created !== false,
+        resultsReady: resultsOut,
         scheme: c.scheme,
       },
     });

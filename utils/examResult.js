@@ -45,6 +45,20 @@ function toCourse(c, i, examMax) {
   };
 }
 
+/** The `exam` block the result and standings responses share. */
+export function toExamInfo(exam) {
+  const e = exam && typeof exam === "object" ? exam : {};
+  return {
+    id: str(e.exam_id),
+    name: str(e.exam_name),
+    type: lower(e.exam_type),
+    semester: str(e.semester),
+    level: str(e.level_name),
+    specialty: str(e.specialty_name),
+    maxScore: num(e.max_score),
+  };
+}
+
 /** The response as the results screen shows it, or null when it isn't one. */
 export function toExamResult(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
@@ -56,15 +70,7 @@ export function toExamResult(data) {
     .map((c, i) => toCourse(c, i, examMax))
     .filter(Boolean);
   return {
-    exam: {
-      id: str(exam.exam_id),
-      name: str(exam.exam_name),
-      type: lower(exam.exam_type),
-      semester: str(exam.semester),
-      level: str(exam.level_name),
-      specialty: str(exam.specialty_name),
-      maxScore: examMax,
-    },
+    exam: toExamInfo(exam),
     released: data.released === true,
     publishedAt: str(data.published_at),
     result: r
@@ -86,7 +92,7 @@ export function toExamResult(data) {
   };
 }
 
-const fold = (value) =>
+export const fold = (value) =>
   String(value ?? "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

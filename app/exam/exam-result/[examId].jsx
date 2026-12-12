@@ -10,15 +10,14 @@ import { CheckFilled } from "../../../assets/icons/CheckFilled";
 import { Forward } from "../../../assets/icons/Forward";
 import { InfoLine } from "../../../assets/icons/InfoLine";
 import { Scale } from "../../../assets/icons/Scale";
-import Pill from "../../../components/home/Pill";
+import { Trophy } from "../../../assets/icons/Trophy";
+import ExamIntro from "../../../components/exam/ExamIntro";
 import { EmptyState, QueryError } from "../../../components/ui/QueryState";
 import SearchField from "../../../components/ui/SearchField";
 import SegmentedControl from "../../../components/ui/SegmentedControl";
 import { useGetExamResults } from "../../../hooks/api/results/useGetExamResults";
-import { tagTone } from "../../../theme/palette";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
-import { examDisplayName, examKind } from "../../../utils/examData";
 import { filterCourses, formatGpa, formatNumber, toExamResult } from "../../../utils/examResult";
 
 function ExamResultScreen() {
@@ -41,6 +40,7 @@ function ExamResultContent() {
   const view = useMemo(() => toExamResult(data?.data), [data]);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/Exam"));
   const openGradeScale = () => router.push(`/exam/exam-grading/${encodeURIComponent(examId)}`);
+  const openStandings = () => router.push(`/exam/exam-standings/${encodeURIComponent(examId)}`);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -68,7 +68,7 @@ function ExamResultContent() {
           <QueryError error={error} onRetry={refetch} />
         ) : (
           <>
-            {view?.exam?.name ? <ExamIntro exam={view.exam} /> : null}
+            <ExamIntro exam={view?.exam} />
             {!view ? (
               <EmptyState title="No results to show" message="We couldn’t read the results for this exam. Pull down to try again." />
             ) : !view.released ? (
@@ -85,6 +85,18 @@ function ExamResultContent() {
               <>
                 <Outcome result={view.result} />
                 <Courses courses={view.courses} />
+                <Pressable
+                  onPress={openStandings}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.linkRow, pressed && { backgroundColor: c.pressed }]}
+                >
+                  <Trophy width={20} height={20} color={c.textPrimary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.linkTitle}>See the standings</Text>
+                    <Text style={styles.linkNote}>Who came first, and your position in the class</Text>
+                  </View>
+                  <Forward width={16} height={16} color={c.textSecondary} />
+                </Pressable>
                 <Pressable
                   onPress={openGradeScale}
                   accessibilityRole="button"
@@ -103,21 +115,6 @@ function ExamResultContent() {
         )}
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-function ExamIntro({ exam }) {
-  const c = useColors();
-  const styles = useThemedStyles(makeStyles);
-  const kindBase = examKind(exam.name, exam.type);
-  const kind = { ...kindBase, ...tagTone(kindBase, c) };
-  const meta = [exam.specialty, exam.level, exam.semester].filter(Boolean).join(" · ");
-  return (
-    <View style={styles.intro}>
-      <Pill label={kind.label} color={kind.color} backgroundColor={kind.backgroundColor} style={{ alignSelf: "flex-start" }} />
-      <Text style={styles.examName}>{examDisplayName(exam.name)}</Text>
-      {meta ? <Text style={styles.examMeta}>{meta}</Text> : null}
-    </View>
   );
 }
 
@@ -329,9 +326,6 @@ const makeStyles = (c) => {
       paddingHorizontal: 48,
     },
     scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40, gap: 20, flexGrow: 1 },
-    intro: { gap: 6 },
-    examName: { fontFamily: "Poppins_700Bold", fontSize: 22, lineHeight: 30, color: c.textPrimary },
-    examMeta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
 
     outcome: { gap: 16, padding: 16, borderRadius: 20, borderWidth: 1, backgroundColor: c.card },
     verdict: {
