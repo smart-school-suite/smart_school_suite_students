@@ -205,7 +205,9 @@ function StandingRow({ row, last }) {
     <View
       style={[styles.row, !last && styles.rowDivider, row.isMe && styles.rowMine]}
       accessible
-      accessibilityLabel={`${ordinal(row.position)}${row.tied ? ", tied" : ""}: ${row.isMe ? "you, " : ""}${row.name}`}
+      accessibilityLabel={`${ordinal(row.position)}${row.tied ? ", tied" : ""}: ${row.isMe ? "you, " : ""}${row.name}${
+        row.gpa != null ? `, GPA ${formatGpa(row.gpa)}` : ""
+      }`}
     >
       <View style={[styles.badge, medal ? { backgroundColor: medal.backgroundColor } : null]}>
         <Text style={[styles.badgeText, medal && { color: medal.color }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -214,15 +216,23 @@ function StandingRow({ row, last }) {
       </View>
       <Avatar sources={row.avatar ? [row.avatar] : []} initials={row.initials} size={40} />
       <View style={styles.rowText}>
-        <Text style={styles.rowName} numberOfLines={1}>
-          {row.name}
-        </Text>
+        <View style={styles.nameLine}>
+          <Text style={styles.rowName} numberOfLines={1}>
+            {row.name}
+          </Text>
+          {row.isMe ? <Pill label="You" color={c.onPrimary} backgroundColor={c.primary} style={styles.youPill} /> : null}
+        </View>
         <Text style={styles.rowMeta}>
           {ordinal(row.position)}
           {row.tied ? " · tied" : ""}
         </Text>
       </View>
-      {row.isMe ? <Pill label="You" color={c.onPrimary} backgroundColor={c.primary} /> : null}
+      {row.gpa != null ? (
+        <View style={styles.rowGpa}>
+          <Text style={styles.rowGpaValue}>{formatGpa(row.gpa)}</Text>
+          <Text style={styles.rowMeta}>GPA</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -290,7 +300,11 @@ const makeStyles = (c) => {
     },
     badgeText: { fontFamily: "Poppins_700Bold", fontSize: 14, color: c.textSecondary },
     rowText: { flex: 1, gap: 0 },
-    rowName: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+    nameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+    rowName: { flexShrink: 1, fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+    youPill: { paddingVertical: 2, paddingHorizontal: 8 },
+    rowGpa: { alignItems: "flex-end" },
+    rowGpaValue: { fontFamily: "Poppins_700Bold", fontSize: 16, color: c.textPrimary },
     rowMeta: { fontFamily: "Poppins_500Medium", fontSize: 12, color: muted },
   });
 };

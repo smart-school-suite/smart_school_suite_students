@@ -4,7 +4,7 @@
 //           start_date, end_date, max_score },
 //   released, published_at, total_candidates,
 //   me: null | { position, tied, gpa, total_score, exam_status },
-//   standings: [{ position, tied, student_id, name, avatar_object_key, is_me }] }
+//   standings: [{ position, tied, student_id, name, avatar_object_key, gpa, is_me }] }
 // Students sharing a GPA and total share a position (1, 2, 2, 4). Anything
 // missing or malformed reads as "nothing to show" rather than failing.
 import { assetUrl } from "./assets";
@@ -45,6 +45,7 @@ function toRow(row, i) {
     name,
     initials: initialsOf(name),
     avatar: assetUrl(row.avatar_object_key),
+    gpa: num(row.gpa),
     isMe: row.is_me === true,
   };
 }
