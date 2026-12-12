@@ -2,28 +2,16 @@ import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
-import { CheckFilled } from "../../assets/icons/CheckFilled";
-import { ClockLine } from "../../assets/icons/ClockLine";
 import ExamOverviewCard from "../../components/exam/ExamOverviewCard";
 import SectionHeader from "../../components/home/SectionHeader";
 import { ExamListSkeleton, ExamScreenTabSkeleton } from "../../components/skeleton/ExamScreenSkeleton";
 import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
+import SearchField from "../../components/ui/SearchField";
 import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
-import { examSummary, toExamGroups, toExamTabs } from "../../utils/examData";
+import { searchExamGroups, toExamGroups, toExamTabs } from "../../utils/examData";
 import { getAcademicLine } from "../../utils/student";
-
-/** A small status chip under the title: what the student most wants to know at a glance. */
-function SummaryChip({ icon: Icon, label, color, backgroundColor }) {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={[styles.chip, { backgroundColor }]}>
-      <Icon width={14} height={14} color={color} />
-      <Text style={[styles.chipText, { color }]}>{label}</Text>
-    </View>
-  );
-}
 
 function ExamScreen() {
   const c = useColors();
@@ -32,17 +20,31 @@ function ExamScreen() {
   const academicLine = getAcademicLine(user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllExams(user?.id);
   const groups = useMemo(() => toExamGroups(data?.data), [data]);
-  const tabs = useMemo(() => toExamTabs(groups), [groups]);
-  const summary = useMemo(() => examSummary(groups), [groups]);
   const [tab, setTab] = useState("all");
-  const visible = tab === "all" ? groups : groups.filter((g) => g.semesterId === tab);
-  const hasSummary = summary.resultsOut + summary.ongoing + summary.upcoming > 0;
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  const matches = useMemo(() => searchExamGroups(groups, query), [groups, query]);
+  // The tabs stay put while searching; their counts say how many match.
+  const tabs = useMemo(() => {
+    const base = toExamTabs(groups);
+    if (!searching) return base;
+    const counts = toExamTabs(matches);
+    return base.map((t) => ({ ...t, count: counts.find((m) => m.id === t.id)?.count ?? 0 }));
+  }, [groups, matches, searching]);
+
+  // A tab whose semester has gone (after a refresh) falls back to "All".
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
+  const visible = activeTab === "all" ? matches : matches.filter((g) => g.semesterId === activeTab);
+  const found = visible.reduce((sum, g) => sum + g.exams.length, 0);
+  const inSemester = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this semester"}`;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.textSecondary} colors={[c.primary]} />
         }
@@ -63,34 +65,12 @@ function ExamScreen() {
           <QueryError error={error} onRetry={refetch} />
         ) : groups.length ? (
           <>
-            {hasSummary ? (
-              <View style={styles.summary} accessibilityRole="summary">
-                {summary.resultsOut ? (
-                  <SummaryChip
-                    icon={CheckFilled}
-                    label={`${summary.resultsOut} ${summary.resultsOut === 1 ? "result" : "results"} out`}
-                    color={c.successText}
-                    backgroundColor={c.successSoft}
-                  />
-                ) : null}
-                {summary.ongoing ? (
-                  <SummaryChip
-                    icon={ClockLine}
-                    label={`${summary.ongoing} ongoing`}
-                    color={c.liveText}
-                    backgroundColor={c.liveSoft}
-                  />
-                ) : null}
-                {summary.upcoming ? (
-                  <SummaryChip
-                    icon={ClockLine}
-                    label={`${summary.upcoming} upcoming`}
-                    color={c.primaryText}
-                    backgroundColor={c.primarySoft}
-                  />
-                ) : null}
-              </View>
-            ) : null}
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search exams, e.g. CA or resit"
+              accessibilityLabel="Search exams"
+            />
 
             <ScrollView
               horizontal
@@ -100,9 +80,22 @@ function ExamScreen() {
               accessibilityRole="tablist"
             >
               {tabs.map((t) => (
-                <FilterTab key={t.id} label={t.label} count={t.count} selected={tab === t.id} onPress={() => setTab(t.id)} />
+                <FilterTab key={t.id} label={t.label} count={t.count} selected={activeTab === t.id} onPress={() => setTab(t.id)} />
               ))}
             </ScrollView>
+
+            {searching && found ? (
+              <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+                {`${found} ${found === 1 ? "exam matches" : "exams match"} “${query.trim()}”${inSemester}`}
+              </Text>
+            ) : null}
+
+            {searching && !found ? (
+              <EmptyState
+                title="No exams found"
+                message={`Nothing matches “${query.trim()}”${inSemester}. Try an exam type like CA or resit, or a month like Dec.`}
+              />
+            ) : null}
 
             {visible.map((group) => (
               <View key={group.semesterId} style={styles.group}>
@@ -135,16 +128,11 @@ const makeStyles = (c) =>
     header: { gap: 2 },
     title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
     subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
-    summary: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: -4 },
-    chip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 999,
+    resultCount: {
+      fontFamily: "Poppins_500Medium",
+      fontSize: 13,
+      color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
     },
-    chipText: { fontFamily: "Poppins_600SemiBold", fontSize: 13 },
     tabsScroller: { marginHorizontal: -20, flexGrow: 0 },
     tabs: { columnGap: 8, paddingHorizontal: 20 },
     group: { gap: 12 },
