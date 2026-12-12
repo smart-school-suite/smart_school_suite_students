@@ -1,1531 +1,398 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "moti/skeleton";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../../assets/icons/Back";
-import { BookLine } from "../../../assets/icons/BookLine";
 import { CancelFilled } from "../../../assets/icons/CancelFilled";
-import { CancelLine } from "../../../assets/icons/CancelLine";
 import { CheckFilled } from "../../../assets/icons/CheckFilled";
-import { CheckLine } from "../../../assets/icons/CheckLine";
-import { Dot } from "../../../assets/icons/Dot";
-import { DoubleArrowDown } from "../../../assets/icons/DoubleArrowDown";
-import { DoubleArrowUp } from "../../../assets/icons/DoubleArrowUp";
-import { ExamLine } from "../../../assets/icons/ExamLine";
-import { ExamScoreLine } from "../../../assets/icons/ExamScoreLine";
-import { GpaLine } from "../../../assets/icons/GpaLine";
-import { Hash } from "../../../assets/icons/Hash";
-import { ResitLine } from "../../../assets/icons/ResitLine";
-import { Star } from "../../../assets/icons/Star";
-import { colorPrimitives } from "../../../constants/theme";
-import { useGetExamResults } from "../../../hooks/api/results/useGetExamResults";
-import { lightModeStyles } from "../../../styles/theme/light";
-import { utilityStyles } from "../../../styles/utility";
+import { Forward } from "../../../assets/icons/Forward";
+import { InfoLine } from "../../../assets/icons/InfoLine";
+import { Scale } from "../../../assets/icons/Scale";
+import Pill from "../../../components/home/Pill";
 import { EmptyState, QueryError } from "../../../components/ui/QueryState";
-import { asArray, safeJsonParse } from "../../../utils/safe";
+import SearchField from "../../../components/ui/SearchField";
+import SegmentedControl from "../../../components/ui/SegmentedControl";
+import { useGetExamResults } from "../../../hooks/api/results/useGetExamResults";
+import { tagTone } from "../../../theme/palette";
+import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
+import { useStatusBarFor } from "../../../theme/useStatusBarFor";
+import { examDisplayName, examKind } from "../../../utils/examData";
+import { filterCourses, formatGpa, formatNumber, toExamResult } from "../../../utils/examResult";
 
-// The API sends score_details as a JSON string (or already parsed).
-const getScoreDetails = (result) => asArray(safeJsonParse(result?.score_details, []));
 function ExamResultScreen() {
-  const { examId } = useLocalSearchParams();
-  const router = useRouter();
-  const authUser = useSelector((state) => state.auth.user);
-  const {
-    data: examResults,
-    isLoading: isExamResultsLoading,
-    isError,
-    error,
-    refetch,
-  } = useGetExamResults(authUser?.id, examId);
-  const result = asArray(examResults?.data)[0] ?? null;
-
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/Exam");
-  };
-
   return (
-    <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          utilityStyles.gMd,
-          {
-            backgroundColor: "#fff",
-          },
-        ]}
-      >
-        <ScrollView>
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
-            <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Go back">
-              <Back
-                width={24}
-                height={24}
-                color={colorPrimitives.light.colorTextPrimary}
-              />
-            </Pressable>
-            <View
-              style={[
-                utilityStyles.flexRow,
-                utilityStyles.alignCenter,
-                utilityStyles.justifyBetween,
-              ]}
-            >
-              <Text
-                style={[
-                  utilityStyles.text4Xl,
-                  utilityStyles.fontBold,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Exam Results
-              </Text>
-            </View>
-            <View
-              style={[
-                utilityStyles.flexRow,
-                utilityStyles.alignCenter,
-                utilityStyles.justifyBetween,
-              ]}
-            >
-              <Text
-                style={[
-                  utilityStyles.textMd,
-                  utilityStyles.fontMedium,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                {result?.exam?.examtype?.exam_name ?? "Exam"} - Results
-              </Text>
-            </View>
-            {isExamResultsLoading ? (
-              [...Array(5)].map((_items, index) => (
-                <Skeleton
-                  colorMode={"light"}
-                  width={"100%"}
-                  height={150}
-                  key={index}
-                />
-              ))
-            ) : (
-              isError ? (
-                <QueryError error={error} onRetry={refetch} />
-              ) : !result ? (
-                <EmptyState message="Your results for this exam are not available yet." />
-              ) : (
-                <>
-                  {result?.exam?.examtype?.type === "ca" ? (
-                    <CAResult result={result} />
-                  ) : (
-                    <ExamResult result={result} />
-                  )}
-                </>
-              )
-            )}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </>
+    <ThemeScope>
+      <ExamResultContent />
+    </ThemeScope>
   );
 }
 export default ExamResultScreen;
 
-function CAResult(props) {
-  const result = props.result ?? {};
-  const scoreDetails = getScoreDetails(result);
+function ExamResultContent() {
+  const router = useRouter();
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
+  const { examId } = useLocalSearchParams();
+  const user = useSelector((state) => state.auth.user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useGetExamResults(user?.id, examId);
+  const view = useMemo(() => toExamResult(data?.data), [data]);
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/Exam"));
+  const openGradeScale = () => router.push(`/exam/exam-grading/${encodeURIComponent(examId)}`);
+
   return (
-    <>
-      {scoreDetails.map((items, index) => (
-        <CaExamCard
-          resultData={items}
-          examData={result?.exam}
-          key={items?.course_id ?? index}
-        />
-      ))}
-      <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-        <Text
-          style={[
-            utilityStyles.textMd,
-            utilityStyles.fontMedium,
-            lightModeStyles.textLight,
-          ]}
-        >
-          Result Summary
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <View style={styles.header}>
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={12} style={styles.back}>
+          <Back width={22} height={22} color={c.textPrimary} />
+        </Pressable>
+        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>
+          Exam results
         </Text>
-        <View
-          style={[
-            utilityStyles.flexCol,
-            utilityStyles.pMd,
-            utilityStyles.roundedXl,
-            lightModeStyles.borderColor,
-            utilityStyles.gLg,
-            { borderWidth: 0.5 },
-          ]}
-        >
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <ExamLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            {result?.exam_status === "passed" ? (
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.gSm,
-                  { width: "90%" },
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.w100,
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.justifyBetween,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Exam Status
-                  </Text>
-                  <View
-                    style={[
-                      utilityStyles.bgSuccess100,
-                      utilityStyles.justifyCenter,
-                      utilityStyles.flexRow,
-                      utilityStyles.alignCenter,
-                      utilityStyles.g2Xs,
-                      {
-                        paddingHorizontal: 12,
-                        width: 75,
-                        height: 20,
-                        borderRadius: 4,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.success[400] },
-                      ]}
-                    >
-                      Passed
-                    </Text>
-                    <View>
-                      <CheckFilled
-                        height={15}
-                        width={15}
-                        color={colorPrimitives.success[400]}
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View
-                  style={{
-                    width: "100%",
-                    height: 0.5,
-                    backgroundColor: colorPrimitives.light.colorBorder,
-                  }}
-                ></View>
-              </View>
-            ) : (
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.gSm,
-                  { width: "90%" },
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.w100,
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.justifyBetween,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Exam Status
-                  </Text>
-                  <View
-                    style={[
-                      utilityStyles.justifyCenter,
-                      utilityStyles.flexRow,
-                      utilityStyles.alignCenter,
-                      utilityStyles.g2Xs,
-                      {
-                        paddingHorizontal: 10,
-                        width: 72,
-                        height: 20,
-                        borderRadius: 4,
-                        backgroundColor: colorPrimitives.danger[100],
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.danger[400] },
-                      ]}
-                    >
-                      Failed
-                    </Text>
-                    <View>
-                      <CheckFilled
-                        height={15}
-                        width={15}
-                        color={colorPrimitives.danger[400]}
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View
-                  style={{
-                    width: "100%",
-                    height: 0.5,
-                    backgroundColor: colorPrimitives.light.colorBorder,
-                  }}
-                ></View>
-              </View>
-            )}
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <BookLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Course Sat
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {scoreDetails.length}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <CheckLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Courses Pass
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {
-                    scoreDetails.filter(
-                      (items) => items?.grade_status === "passed"
-                    ).length
-                  }
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <CancelLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Courses Failed
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {
-                    scoreDetails.filter(
-                      (items) => items?.grade_status === "failed"
-                    ).length
-                  }
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <ExamScoreLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Total Score
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {result?.total_score ?? "-"}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <GpaLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  GPA
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {result?.gpa ?? "-"}/4.00
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: "transparent",
-                }}
-              ></View>
-            </View>
-          </View>
-        </View>
       </View>
-    </>
+
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.textSecondary} colors={[c.primary]} />
+        }
+      >
+        {isLoading || !user?.id ? (
+          <ResultSkeleton />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : (
+          <>
+            {view?.exam?.name ? <ExamIntro exam={view.exam} /> : null}
+            {!view ? (
+              <EmptyState title="No results to show" message="We couldn’t read the results for this exam. Pull down to try again." />
+            ) : !view.released ? (
+              <EmptyState
+                title="Results not released yet"
+                message="Your school hasn’t published the results for this exam yet. Check back once they are out."
+              />
+            ) : !view.result || !view.courses.length ? (
+              <EmptyState
+                title="No results for you"
+                message="There are no scores recorded for you in this exam. If you sat it, ask your school’s exam office."
+              />
+            ) : (
+              <>
+                <Outcome result={view.result} />
+                <Courses courses={view.courses} />
+                <Pressable
+                  onPress={openGradeScale}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.linkRow, pressed && { backgroundColor: c.pressed }]}
+                >
+                  <Scale width={20} height={20} color={c.textPrimary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.linkTitle}>See the grade scale</Text>
+                    <Text style={styles.linkNote}>How scores turn into grades for this exam</Text>
+                  </View>
+                  <Forward width={16} height={16} color={c.textSecondary} />
+                </Pressable>
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
-function ExamResult(props) {
-  const result = props.result ?? {};
-  const scoreDetails = getScoreDetails(result);
+
+function ExamIntro({ exam }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const kindBase = examKind(exam.name, exam.type);
+  const kind = { ...kindBase, ...tagTone(kindBase, c) };
+  const meta = [exam.specialty, exam.level, exam.semester].filter(Boolean).join(" · ");
   return (
-    <>
-      {scoreDetails.map((items, index) => (
-        <ExamCard
-          resultData={items}
-          examData={result?.exam}
-          key={items?.course_id ?? index}
+    <View style={styles.intro}>
+      <Pill label={kind.label} color={kind.color} backgroundColor={kind.backgroundColor} style={{ alignSelf: "flex-start" }} />
+      <Text style={styles.examName}>{examDisplayName(exam.name)}</Text>
+      {meta ? <Text style={styles.examMeta}>{meta}</Text> : null}
+    </View>
+  );
+}
+
+/** Passed or failed, the GPA against the pass mark, and the totals. */
+function Outcome({ result }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const tone = result.passed
+    ? { color: c.successText, backgroundColor: c.successSoft, border: c.successBorder }
+    : result.failed
+      ? { color: c.dangerStrong, backgroundColor: c.dangerSoft, border: c.dangerBorder }
+      : { color: c.textPrimary, backgroundColor: c.cardMuted, border: c.border };
+  const Icon = result.failed ? CancelFilled : CheckFilled;
+  const verdict = result.passed ? "You passed" : result.failed ? "You didn’t pass" : "Result recorded";
+  return (
+    <View style={[styles.outcome, { borderColor: tone.border }]}>
+      <View style={[styles.verdict, { backgroundColor: tone.backgroundColor }]}>
+        <Icon width={22} height={22} color={tone.color} />
+        <Text style={[styles.verdictText, { color: tone.color }]}>{verdict}</Text>
+      </View>
+
+      <View style={styles.gpaRow}>
+        <View style={{ gap: 2 }}>
+          <Text style={styles.statLabel}>GPA</Text>
+          <Text style={styles.gpa} accessibilityLabel={`GPA ${formatGpa(result.gpa)}`}>
+            {formatGpa(result.gpa)}
+          </Text>
+        </View>
+        {result.passingGpa != null ? (
+          <View style={styles.passMark}>
+            <Text style={styles.statLabel}>Pass mark</Text>
+            <Text style={styles.passMarkValue}>{`${formatGpa(result.passingGpa)} GPA`}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {result.failed && result.shortfall ? (
+        <View style={styles.note}>
+          <InfoLine width={16} height={16} color={c.textSecondary} />
+          <Text style={styles.noteText}>
+            {`You were ${formatGpa(result.shortfall)} GPA short of the pass mark.`}
+            {result.coursesFailed ? ` Courses you failed go to resit.` : ""}
+          </Text>
+        </View>
+      ) : result.coursesFailed ? (
+        <View style={styles.note}>
+          <InfoLine width={16} height={16} color={c.textSecondary} />
+          <Text style={styles.noteText}>
+            {`You passed overall, but ${result.coursesFailed} ${result.coursesFailed === 1 ? "course goes" : "courses go"} to resit.`}
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={styles.stats}>
+        <Stat
+          label="Total score"
+          value={formatNumber(result.totalScore)}
+          unit={result.maxTotalScore != null ? `/ ${formatNumber(result.maxTotalScore)}` : null}
         />
-      ))}
-      <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-        <Text
-          style={[
-            utilityStyles.textMd,
-            utilityStyles.fontMedium,
-            lightModeStyles.textLight,
-          ]}
-        >
-          Result Summary
+        <Stat label="Courses passed" value={`${result.coursesPassed}`} unit={`of ${result.courses}`} />
+        {result.credits != null ? <Stat label="Credits" value={formatNumber(result.credits)} /> : null}
+      </View>
+    </View>
+  );
+}
+
+function Stat({ label, value, unit }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.statValue} numberOfLines={1}>
+        {value}
+        {unit ? <Text style={styles.statUnit}>{` ${unit}`}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+/** Every course's score and grade, filterable by passed / resit and searchable. */
+function Courses({ courses }) {
+  const styles = useThemedStyles(makeStyles);
+  const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const passed = courses.filter((x) => x.passed).length;
+  const resit = courses.filter((x) => x.resit).length;
+  const shown = useMemo(() => filterCourses(courses, filter, query), [courses, filter, query]);
+  const segments = [
+    { id: "all", label: "All", count: courses.length },
+    { id: "passed", label: "Passed", count: passed },
+    ...(resit ? [{ id: "resit", label: "Resit", count: resit }] : []),
+  ];
+
+  return (
+    <View style={styles.coursesBlock}>
+      <Text style={styles.sectionTitle}>Courses</Text>
+      {segments.length > 2 || passed !== courses.length ? (
+        <SegmentedControl accessibilityLabel="Show courses" value={filter} onChange={setFilter} segments={segments} />
+      ) : null}
+      {courses.length > 4 ? (
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search by course title or code" accessibilityLabel="Search courses" />
+      ) : null}
+      {shown.length ? (
+        <View>
+          {shown.map((course, i) => (
+            <CourseRow key={course.id} course={course} last={i === shown.length - 1} />
+          ))}
+        </View>
+      ) : (
+        <Text style={styles.noMatch}>
+          {query.trim() ? `No course matches “${query.trim()}”.` : "No courses here."}
         </Text>
-        <View
-          style={[
-            utilityStyles.flexCol,
-            utilityStyles.pMd,
-            utilityStyles.roundedXl,
-            lightModeStyles.borderColor,
-            utilityStyles.gLg,
-            { borderWidth: 0.5 },
-          ]}
-        >
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <ExamLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            {result?.exam_status === "passed" ? (
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.gSm,
-                  { width: "90%" },
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.w100,
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.justifyBetween,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Exam Status
-                  </Text>
-                  <View
-                    style={[
-                      utilityStyles.bgSuccess100,
-                      utilityStyles.justifyCenter,
-                      utilityStyles.flexRow,
-                      utilityStyles.alignCenter,
-                      utilityStyles.g2Xs,
-                      {
-                        paddingHorizontal: 12,
-                        width: 75,
-                        height: 20,
-                        borderRadius: 4,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.success[400] },
-                      ]}
-                    >
-                      Passed
-                    </Text>
-                    <View>
-                      <CheckFilled
-                        height={15}
-                        width={15}
-                        color={colorPrimitives.success[400]}
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View
-                  style={{
-                    width: "100%",
-                    height: 0.5,
-                    backgroundColor: colorPrimitives.light.colorBorder,
-                  }}
-                ></View>
-              </View>
-            ) : (
-              <View
-                style={[
-                  utilityStyles.flexCol,
-                  utilityStyles.gSm,
-                  { width: "90%" },
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.w100,
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.justifyBetween,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.textSm,
-                      utilityStyles.fontMedium,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Exam Status
-                  </Text>
-                  <View
-                    style={[
-                      utilityStyles.justifyCenter,
-                      utilityStyles.flexRow,
-                      utilityStyles.alignCenter,
-                      utilityStyles.g2Xs,
-                      {
-                        paddingHorizontal: 10,
-                        width: 72,
-                        height: 20,
-                        borderRadius: 4,
-                        backgroundColor: colorPrimitives.danger[100],
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.danger[400] },
-                      ]}
-                    >
-                      Failed
-                    </Text>
-                    <View>
-                      <CheckFilled
-                        height={15}
-                        width={15}
-                        color={colorPrimitives.danger[400]}
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View
-                  style={{
-                    width: "100%",
-                    height: 0.5,
-                    backgroundColor: colorPrimitives.light.colorBorder,
-                  }}
-                ></View>
-              </View>
-            )}
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <BookLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Course Sat
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {scoreDetails.length}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <CheckLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Courses Pass
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {
-                    scoreDetails.filter(
-                      (items) => items?.grade_status === "passed"
-                    ).length
-                  }
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <CancelLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Courses Failed
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {
-                    scoreDetails.filter(
-                      (items) => items?.grade_status === "failed"
-                    ).length
-                  }
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <ExamScoreLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Total Score
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {result?.total_score ?? "-"}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <ResitLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Total Resit
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {
-                    scoreDetails.filter(
-                      (items) => items?.grade_status === "failed"
-                    ).length
-                  }
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: colorPrimitives.light.colorBorder,
-                }}
-              ></View>
-            </View>
-          </View>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.gMd,
-              utilityStyles.w100,
-              utilityStyles.alignStart,
-            ]}
-          >
-            <View>
-              <GpaLine color={colorPrimitives.light.colorTextPrimary} />
-            </View>
-            <View
-              style={[
-                utilityStyles.flexCol,
-                utilityStyles.gSm,
-                { width: "90%" },
-              ]}
-            >
-              <View
-                style={[
-                  utilityStyles.w100,
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  GPA
-                </Text>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {result?.gpa ?? "-"}/4.00
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 0.5,
-                  backgroundColor: "transparent",
-                }}
-              ></View>
-            </View>
-          </View>
-        </View>
-      </View>
-    </>
+      )}
+    </View>
   );
 }
-function CaExamCard(props) {
-  const resultData = props.resultData;
-  const examData = props.examData;
+
+function CourseRow({ course, last }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const tone = course.passed
+    ? { color: c.successText, backgroundColor: c.successSoft, bar: c.success }
+    : course.failed
+      ? { color: c.dangerStrong, backgroundColor: c.dangerSoft, bar: c.scheme === "dark" ? c.danger : c.dangerStrong }
+      : { color: c.textPrimary, backgroundColor: c.chip, bar: c.textSecondary };
+  const status = course.resit ? "Resit" : course.passed ? "Pass" : null;
+  const meta = [course.code, course.credit != null ? `${formatNumber(course.credit)} ${course.credit === 1 ? "credit" : "credits"}` : null]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <>
-      <View
-        style={[
-          utilityStyles.flexCol,
-          utilityStyles.pMd,
-          utilityStyles.roundedXl,
-          lightModeStyles.borderColor,
-          utilityStyles.gXl,
-          { borderWidth: 0.5 },
-        ]}
-      >
-        <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.alignCenter,
-              utilityStyles.justifyBetween,
-            ]}
-          >
-            <View>
-              <Text
-                style={[
-                  utilityStyles.textMd,
-                  utilityStyles.fontMedium,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                {resultData?.course_name}
-              </Text>
-            </View>
-            {resultData?.grade_status === "passed" ? (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.gXs,
-                  utilityStyles.alignCenter,
-                ]}
-              >
-                <View>
-                  <CheckFilled
-                    color={colorPrimitives.success[300]}
-                    height={20}
-                    width={20}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    { color: colorPrimitives.success[300] },
-                  ]}
-                >
-                  Passed
-                </Text>
-              </View>
-            ) : (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.gXs,
-                  utilityStyles.alignCenter,
-                ]}
-              >
-                <View>
-                  <CancelFilled
-                    color={colorPrimitives.danger[300]}
-                    height={20}
-                    width={20}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    { color: colorPrimitives.danger[300] },
-                  ]}
-                >
-                  Failed
-                </Text>
-              </View>
-            )}
-          </View>
-          <View
-            style={[
-              utilityStyles.flexCol,
-              utilityStyles.alignStart,
-              utilityStyles.justifyStart,
-              utilityStyles.gXs,
-            ]}
-          >
-            <View style={[utilityStyles.flexRow, utilityStyles.alignCenter]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <View>
-                  <Star
-                    height={20}
-                    width={20}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {resultData?.course_credit} Credit
-                </Text>
-              </View>
-              <View>
-                <Dot color={colorPrimitives.light.colorTextPrimary} />
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <View>
-                  <Hash
-                    height={20}
-                    width={20}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {resultData?.course_code}
-                </Text>
-              </View>
-            </View>
-            {resultData?.grade_status === "failed" ? (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <DoubleArrowUp
-                  color={colorPrimitives.danger[400]}
-                  height={20}
-                  width={20}
-                />
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    {
-                      color: colorPrimitives.danger[400],
-                    },
-                  ]}
-                >
-                  High Resit Potential
-                </Text>
-              </View>
-            ) : (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <DoubleArrowDown
-                  color={colorPrimitives.success[400]}
-                  height={20}
-                  width={20}
-                />
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textXs,
-                    {
-                      color: colorPrimitives.success[400],
-                    },
-                  ]}
-                >
-                  Low Resit Potential
-                </Text>
-              </View>
-            )}
-          </View>
+    <View
+      style={[styles.row, !last && styles.divider]}
+      accessible
+      accessibilityLabel={[
+        course.title,
+        course.code,
+        course.score != null ? `score ${formatNumber(course.score)}${course.max ? ` out of ${formatNumber(course.max)}` : ""}` : null,
+        `grade ${course.grade}`,
+        course.points != null ? `${formatNumber(course.points)} grade points` : null,
+        status,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+    >
+      <View style={[styles.letter, { backgroundColor: tone.backgroundColor }]}>
+        <Text style={[styles.letterText, { color: tone.color }]} numberOfLines={1} adjustsFontSizeToFit>
+          {course.grade}
+        </Text>
+      </View>
+      <View style={styles.rowBody}>
+        <View style={styles.rowTop}>
+          <Text style={styles.rowTitle} numberOfLines={2}>
+            {course.title}
+          </Text>
+          <Text style={styles.rowScore}>
+            {formatNumber(course.score)}
+            {course.max ? <Text style={styles.rowScoreMax}>{` / ${formatNumber(course.max)}`}</Text> : null}
+          </Text>
         </View>
-        <View style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}>
-          <Text
-            style={[
-              utilityStyles.fontSemiBold,
-              utilityStyles.textLg,
-              lightModeStyles.textLight,
-            ]}
-          >
-            {resultData?.score}/{examData?.weighted_mark}
+        {course.share != null ? (
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${course.share * 100}%`, backgroundColor: tone.bar }]} />
+          </View>
+        ) : null}
+        <View style={styles.rowBottom}>
+          <Text style={styles.rowMeta} numberOfLines={1}>
+            {meta}
           </Text>
-          <Text
-            style={[
-              utilityStyles.fontSemiBold,
-              utilityStyles.textLg,
-              lightModeStyles.textLight,
-            ]}
-          >
-            {resultData?.grade}
-          </Text>
+          <View style={styles.rowStatus}>
+            {course.points != null ? <Text style={styles.rowPoints}>{`${formatNumber(course.points)} GP`}</Text> : null}
+            {status ? (
+              <Text style={[styles.statusText, { color: course.resit ? c.dangerStrong : c.successText }]}>{status}</Text>
+            ) : null}
+          </View>
         </View>
       </View>
-    </>
+    </View>
   );
 }
-function ExamCard(props) {
-  const resultData = props.resultData;
-  const examData = props.examData;
+
+function ResultSkeleton() {
+  const mode = useColors().scheme;
   return (
-    <>
-      <View
-        style={[
-          utilityStyles.flexCol,
-          utilityStyles.pMd,
-          utilityStyles.roundedXl,
-          lightModeStyles.borderColor,
-          utilityStyles.gXl,
-          { borderWidth: 0.5 },
-        ]}
-      >
-        <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-          <View
-            style={[
-              utilityStyles.flexRow,
-              utilityStyles.alignCenter,
-              utilityStyles.justifyBetween,
-            ]}
-          >
-            <View>
-              <Text
-                style={[
-                  utilityStyles.textMd,
-                  utilityStyles.fontMedium,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                {resultData?.course_name}
-              </Text>
-            </View>
-            {resultData?.grade_status === "passed" ? (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.gXs,
-                  utilityStyles.alignCenter,
-                ]}
-              >
-                <View>
-                  <CheckFilled
-                    color={colorPrimitives.success[300]}
-                    height={20}
-                    width={20}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    { color: colorPrimitives.success[300] },
-                  ]}
-                >
-                  Passed
-                </Text>
-              </View>
-            ) : (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.gXs,
-                  utilityStyles.alignCenter,
-                ]}
-              >
-                <View>
-                  <CancelFilled
-                    color={colorPrimitives.danger[300]}
-                    height={20}
-                    width={20}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.textSm,
-                    utilityStyles.fontMedium,
-                    { color: colorPrimitives.danger[300] },
-                  ]}
-                >
-                  Failed
-                </Text>
-              </View>
-            )}
-          </View>
-          <View style={[utilityStyles.flexCol, utilityStyles.gXs]}>
-            <View style={[utilityStyles.flexRow, utilityStyles.alignCenter]}>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <View>
-                  <Star
-                    height={20}
-                    width={20}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {resultData?.course_credit} Credit
-                </Text>
-              </View>
-              <View>
-                <Dot color={colorPrimitives.light.colorTextPrimary} />
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <View>
-                  <Hash
-                    height={20}
-                    width={20}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  {resultData?.course_code}
-                </Text>
-              </View>
-            </View>
-            {resultData?.grade_status === "failed" && (
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignCenter,
-                  utilityStyles.g2Xs,
-                ]}
-              >
-                <View>
-                  <ResitLine
-                    height={20}
-                    width={20}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                </View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                  ]}
-                >
-                  Resit
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-        <View style={[utilityStyles.flexRow, utilityStyles.justifyBetween]}>
-          <Text
-            style={[
-              utilityStyles.fontSemiBold,
-              utilityStyles.textLg,
-              lightModeStyles.textLight,
-            ]}
-          >
-            {resultData?.score}/{examData?.weighted_mark}
-          </Text>
-          <Text
-            style={[
-              utilityStyles.fontSemiBold,
-              utilityStyles.textLg,
-              lightModeStyles.textLight,
-            ]}
-          >
-            {resultData?.grade}
-          </Text>
-        </View>
-      </View>
-    </>
+    <View style={{ gap: 16 }}>
+      <Skeleton colorMode={mode} width={80} height={24} radius={12} />
+      <Skeleton colorMode={mode} width={"70%"} height={28} />
+      <Skeleton colorMode={mode} width={"100%"} height={240} radius={20} />
+      {[...Array(4)].map((_, i) => (
+        <Skeleton key={i} colorMode={mode} width={"100%"} height={64} />
+      ))}
+    </View>
   );
 }
+
+const makeStyles = (c) => {
+  const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.background },
+    header: { minHeight: 44, justifyContent: "center", marginHorizontal: 20, marginTop: 6 },
+    back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+    heading: {
+      fontFamily: "Poppins_700Bold",
+      fontSize: 20,
+      lineHeight: 28,
+      color: c.textPrimary,
+      textAlign: "center",
+      paddingHorizontal: 48,
+    },
+    scroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40, gap: 20, flexGrow: 1 },
+    intro: { gap: 6 },
+    examName: { fontFamily: "Poppins_700Bold", fontSize: 22, lineHeight: 30, color: c.textPrimary },
+    examMeta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
+
+    outcome: { gap: 16, padding: 16, borderRadius: 20, borderWidth: 1, backgroundColor: c.card },
+    verdict: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      alignSelf: "flex-start",
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+    },
+    verdictText: { fontFamily: "Poppins_700Bold", fontSize: 15 },
+    gpaRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
+    gpa: { fontFamily: "Poppins_700Bold", fontSize: 40, lineHeight: 48, color: c.textPrimary },
+    passMark: { alignItems: "flex-end", gap: 2, paddingBottom: 6 },
+    passMarkValue: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+    note: { flexDirection: "row", gap: 8, padding: 12, borderRadius: 14, backgroundColor: c.cardMuted },
+    noteText: { flex: 1, fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 19, color: c.textSecondary },
+    stats: {
+      flexDirection: "row",
+      gap: 8,
+      paddingTop: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.border,
+    },
+    stat: { flex: 1, minWidth: 0, gap: 2 },
+    statLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: muted },
+    statValue: { fontFamily: "Poppins_700Bold", fontSize: 17, color: c.textPrimary },
+    statUnit: { fontFamily: "Poppins_500Medium", fontSize: 12, color: muted },
+
+    coursesBlock: { gap: 12 },
+    sectionTitle: { fontFamily: "Poppins_700Bold", fontSize: 18, lineHeight: 26, color: c.textPrimary },
+    noMatch: { fontFamily: "Poppins_500Medium", fontSize: 13, color: muted, paddingVertical: 8 },
+    row: { flexDirection: "row", gap: 14, paddingVertical: 14 },
+    divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+    letter: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+    letterText: { fontFamily: "Poppins_700Bold", fontSize: 17, paddingHorizontal: 4 },
+    rowBody: { flex: 1, minWidth: 0, gap: 6 },
+    rowTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+    rowTitle: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 21, color: c.textPrimary },
+    rowScore: { fontFamily: "Poppins_700Bold", fontSize: 15, lineHeight: 21, color: c.textPrimary },
+    rowScoreMax: { fontFamily: "Poppins_500Medium", fontSize: 12, color: muted },
+    track: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: c.chip },
+    fill: { height: 6, borderRadius: 3 },
+    rowBottom: { flexDirection: "row", alignItems: "center", gap: 8 },
+    rowMeta: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 12, color: c.textSecondary },
+    rowStatus: { flexDirection: "row", alignItems: "center", gap: 10 },
+    rowPoints: { fontFamily: "Poppins_500Medium", fontSize: 12, color: muted },
+    statusText: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
+
+    linkRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 14,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.card,
+    },
+    linkTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+    linkNote: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.textSecondary },
+  });
+};
