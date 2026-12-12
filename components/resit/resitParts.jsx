@@ -1,20 +1,20 @@
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { PendingLine } from "../../assets/icons/PendingLine";
 import { TuitionFee } from "../../assets/icons/TuitionFeeLine";
-import { colorPrimitives } from "../../constants/theme";
+import { useColors } from "../../theme/ThemeScope";
 import Pill from "../home/Pill";
 
-const c = colorPrimitives;
-
-export const PAYMENT_STATES = {
-  paid: { label: "Paid", color: "#1f7a1f", backgroundColor: c.success[100], Icon: CheckFilled },
-  partial: { label: "Part paid", color: "#8a5a00", backgroundColor: c.warning[100], Icon: PendingLine },
-  unpaid: { label: "Unpaid", color: c.danger[700], backgroundColor: c.danger[50], Icon: TuitionFee },
-};
+/** Label, icon and colours of each payment state, for the palette in scope. */
+export const paymentTone = (status, c) =>
+  ({
+    paid: { label: "Paid", color: c.okText, backgroundColor: c.okBg, bar: c.success, Icon: CheckFilled },
+    partial: { label: "Part paid", color: c.warnText, backgroundColor: c.warnSoft, bar: c.warnBar, Icon: PendingLine },
+    unpaid: { label: "Unpaid", color: c.dangerStrong, backgroundColor: c.dangerSoft, bar: c.danger, Icon: TuitionFee },
+  })[status] ?? paymentTone("unpaid", c);
 
 /** Paid / Part paid / Unpaid. */
 export function PaymentPill({ status }) {
-  const s = PAYMENT_STATES[status] ?? PAYMENT_STATES.unpaid;
+  const s = paymentTone(status, useColors());
   return (
     <Pill
       label={s.label}
@@ -27,14 +27,15 @@ export function PaymentPill({ status }) {
 
 /** Passed / Failed once the resit is graded. */
 export function ResultPill({ grade, gradeStatus }) {
+  const c = useColors();
   if (!grade && !gradeStatus) return null;
   const passed = /pass/i.test(String(gradeStatus ?? ""));
   const label = [gradeStatus ? (passed ? "Passed" : "Failed") : null, grade].filter(Boolean).join(" · ");
   return (
     <Pill
       label={label}
-      color={passed ? "#1f7a1f" : c.danger[700]}
-      backgroundColor={passed ? c.success[50] : c.danger[50]}
+      color={passed ? c.okText : c.dangerStrong}
+      backgroundColor={passed ? c.successSoft : c.dangerSoft}
     />
   );
 }

@@ -112,6 +112,7 @@ export default function TabLayout() {
         name={"Resit"}
         options={{
           title: "Resit",
+          ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => {
             if (focused) {
               return <ResitFilled color={color} width={24} height={24} />;

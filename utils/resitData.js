@@ -18,7 +18,7 @@ const paymentState = (status, fee, paid) => {
 const semesterFromType = (type) => String(type ?? "").replace(/\s*resit\s*$/i, "").trim();
 
 /**
- * Student resits (grouped list) + resit details -> one flat list:
+ * Student resits (grouped list, optionally with details by id) -> one flat list:
  * [{ id, code, title, credit, examName, semester, academicYear, specialty, level,
  *    fee, paid, balance, status, transactions, lastPaidAt, attempts, isCarryOver,
  *    score, grade, gradeStatus }]
@@ -29,7 +29,8 @@ export function toResits(groups, detailsById = {}) {
     const groupIsCarryOver = /carry\s*over/i.test(String(group?.type ?? ""));
     (Array.isArray(group?.resits) ? group.resits : []).forEach((r) => {
       if (!r?.id) return;
-      const d = detailsById?.[r.id] ?? {};
+      // The list describes each resit in full; details fetched on their own still win.
+      const d = detailsById?.[r.id] ?? r;
       const fee = num(d.resit_fee) ?? num(r.amount) ?? 0;
       const paid = num(d.amount_paid) ?? (String(r.payment_status).toLowerCase() === "paid" ? fee : 0);
       const balance = num(d.balance) ?? Math.max(fee - paid, 0);
@@ -90,3 +91,27 @@ export const resitTotals = (resits) => ({
   balance: resits.reduce((sum, r) => sum + r.balance, 0),
   settled: resits.filter((r) => r.status === "paid").length,
 });
+
+const PAYMENT_WORDS = { paid: "paid settled", partial: "part-paid partial", unpaid: "unpaid owing" };
+
+/**
+ * Sections narrowed to the resits matching `query`: every word must start a
+ * word of the course title, exam, semester or level, or of a payment state
+ * ("paid", "partial", "unpaid"), or appear in the course code. Sections left
+ * empty are dropped; an empty query keeps everything.
+ */
+export function searchResitSections(sections, query) {
+  const words = String(query ?? "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return sections;
+  const matches = (r) => {
+    const code = String(r.code ?? "").toLowerCase();
+    const tokens = [r.title, r.examName, r.semester, r.level, r.isCarryOver ? "carry-over carryover" : "", PAYMENT_WORDS[r.status]]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .split(/[\s,·()/]+/)
+      .filter(Boolean);
+    return words.every((w) => code.includes(w) || tokens.some((t) => t.startsWith(w)));
+  };
+  return sections.map((s) => ({ ...s, resits: s.resits.filter(matches) })).filter((s) => s.resits.length);
+}

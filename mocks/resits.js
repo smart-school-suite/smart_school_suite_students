@@ -18,6 +18,7 @@ const detail = (id, course_code, course_title, course_credit, semester, fee, pay
     course_credit,
     exam_name: semester === "first semester" ? "First Semester Examination" : "Second Semester Examination",
     semester,
+    semester_id: semesterIds[semester],
     academic_year: "2025/2026",
     ...level100,
     resit_fee: fee,
@@ -37,6 +38,8 @@ const detail = (id, course_code, course_title, course_credit, semester, fee, pay
   };
 };
 
+const semesterIds = { "first semester": "semester-1", "second semester": "semester-2" };
+
 const resitDetails = [
   detail("resit-mat101", "MAT101", "Calculus I", 3, "first semester", 3000, []),
   detail("resit-swe103", "SWE103", "Computer Architecture", 3, "first semester", 3000,
@@ -51,22 +54,13 @@ const resitDetails = [
     { attempts: 2, is_carry_over: true, exam_name: "Second Semester Examination" }),
 ];
 
-// The list endpoints only carry a summary of each resit.
-const toListItem = (d) => ({
-  id: d.id,
-  course_title: d.course_title,
-  course_code: d.course_code,
-  amount: d.resit_fee,
-  course_credit: d.course_credit,
-  specialty_name: d.specialty_name,
-  level_name: d.level_name,
-  attempts: d.attempts,
-  exam_name: d.exam_name,
-  payment_status: d.payment_status,
-});
+// The list endpoint describes each resit in full, as the detail endpoint
+// does, plus `amount` (the fee again, for older clients).
+const toListItem = (d) => ({ ...d, amount: d.resit_fee });
 
 // GET student-resit/student/{studentId}/resits (ResitService::getResitStudentId):
-// carry-overs first, then the other resits grouped by their exam's semester.
+// carry-overs first, then the other resits grouped by their exam's semester
+// (typeId is the semester id).
 const carryOvers = resitDetails.filter((d) => d.is_carry_over);
 const bySemester = {};
 resitDetails
@@ -75,11 +69,11 @@ resitDetails
 
 export const studentResitsResponse = [
   ...(carryOvers.length
-    ? [{ type: "Carry Over", typeId: "type-carry-over", resits: carryOvers.map(toListItem) }]
+    ? [{ type: "Carry Over", typeId: "carry-over", resits: carryOvers.map(toListItem) }]
     : []),
   ...Object.entries(bySemester).map(([semester, rows]) => ({
     type: `${semester} Resit`,
-    typeId: `type-${semester.replace(/\s+/g, "-")}`,
+    typeId: semesterIds[semester],
     resits: rows.map(toListItem),
   })),
 ];
