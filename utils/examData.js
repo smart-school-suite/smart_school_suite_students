@@ -68,22 +68,43 @@ export function examDays(start, end) {
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
-/** Where an exam stands today: "upcoming", "ongoing" or "ended". */
-export function examPhase(start, end, now = new Date()) {
-  const a = fromDateKey(start);
-  const b = fromDateKey(end);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (a && today < a) return "upcoming";
-  if (b && today > b) return "ended";
-  return "ongoing";
-}
+const fold = (text) =>
+  String(text ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
-/** Counts for the top of the Exams screen: results out, ongoing and upcoming exams. */
-export function examSummary(groups, now = new Date()) {
-  const exams = (groups ?? []).flatMap((g) => g.exams ?? []);
-  return {
-    resultsOut: exams.filter((e) => e.result_released).length,
-    ongoing: exams.filter((e) => examPhase(e.start_date, e.end_date, now) === "ongoing").length,
-    upcoming: exams.filter((e) => examPhase(e.start_date, e.end_date, now) === "upcoming").length,
-  };
+/** Everything a student might type to find an exam, folded for matching. */
+const examSearchText = (exam, semester) =>
+  fold(
+    [
+      examDisplayName(exam.exam_name),
+      exam.exam_name,
+      examKind(exam.exam_name, exam.exam_kind)?.label,
+      exam.specialty_name,
+      exam.level_name,
+      semester,
+      examPeriod(exam.start_date, exam.end_date),
+      exam.result_released ? "results released out" : "",
+    ].join(" "),
+  );
+
+/**
+ * Exam groups narrowed to the exams that match `query`: every word of it must
+ * appear in the exam's name, kind (CA, exam, resit), specialty, level,
+ * semester or dates ("dec"). Groups left empty are dropped. A blank query
+ * returns the groups unchanged.
+ */
+export function searchExamGroups(groups, query) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return groups ?? [];
+  return (groups ?? [])
+    .map((g) => ({
+      ...g,
+      exams: g.exams.filter((exam) => {
+        const text = examSearchText(exam, g.semester);
+        return words.every((w) => text.includes(w));
+      }),
+    }))
+    .filter((g) => g.exams.length);
 }
