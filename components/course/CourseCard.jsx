@@ -1,5 +1,6 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Star } from "../../assets/icons/Star";
+import { UserLine } from "../../assets/icons/UserLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import Avatar from "../ui/Avatar";
 import { CourseCodeRow, CourseTypePills, lecturerInitials } from "./courseParts";
@@ -10,6 +11,7 @@ export default function CourseCard({ course, onPress }) {
   const styles = useThemedStyles(makeStyles);
   const lecturer = course.lecturers[0];
   const others = course.lecturers.length - 1;
+  const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
 
   return (
     <Pressable
@@ -57,7 +59,23 @@ export default function CourseCard({ course, onPress }) {
               </Text>
             </View>
           </>
-        ) : null}
+        ) : (
+          // Lecturers come from the current timetable, so courses not on it
+          // (another semester, or not scheduled yet) have none to show.
+          <>
+            <View style={styles.noLecturerIcon}>
+              <UserLine width={18} height={18} color={muted} />
+            </View>
+            <View style={styles.people}>
+              <Text style={[styles.lecturer, { color: c.textSecondary }]} numberOfLines={1}>
+                Lecturer not listed yet
+              </Text>
+              <Text style={styles.role} numberOfLines={1}>
+                Not on the current timetable
+              </Text>
+            </View>
+          </>
+        )}
         <View style={styles.credits}>
           <Star width={14} height={14} color={c.primaryText} />
           <Text style={styles.creditsText}>
@@ -87,6 +105,16 @@ const makeStyles = (c) =>
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
   footer: { flexDirection: "row", alignItems: "center", gap: 10 },
   people: { flex: 1, minWidth: 0 },
+  noLecturerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: c.border,
+  },
   lecturer: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.textPrimary },
   more: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   role: { fontFamily: "Poppins_400Regular", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
