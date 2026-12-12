@@ -1,5 +1,6 @@
 // Turns the course API responses (semesters, courses per semester) into what
 // the Courses screen shows. Every function tolerates missing or partial data.
+import { assetUrl } from "./assets";
 import { TAG_COLORS } from "./tagColors";
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -62,10 +63,22 @@ const sessionsFor = (courseId, timetable) =>
     );
 
 /**
+ * The course list's `lecturers` ([{ id, name, first_name, last_name,
+ * avatar_object_key }]) as the app shows them: { id, name, avatar }.
+ */
+const fromCourseLecturers = (list) =>
+  (Array.isArray(list) ? list : [])
+    .map((l) => {
+      const name = String(l?.name ?? "").trim() || [l?.first_name, l?.last_name].filter(Boolean).join(" ").trim();
+      return name ? { id: l?.id ?? name, name, avatar: assetUrl(l?.avatar_object_key) ?? null } : null;
+    })
+    .filter(Boolean);
+
+/**
  * Student courses (grouped by semester) + course details + semester timetable
  * -> [{ semesterId, semester, credits, courses: Course[] }].
  *
- * Lecturers come from the semester timetable, the only place the API has them.
+ * Lecturers come from the course list, or failing that the semester timetable.
  */
 export function toCourseGroups(groups, detailsById = {}, timetable = null) {
   return (Array.isArray(groups) ? groups : [])
@@ -76,12 +89,16 @@ export function toCourseGroups(groups, detailsById = {}, timetable = null) {
           const detail = detailsById?.[c.id] ?? {};
           const spec = detail.course_specialty?.specialty ?? null;
           const sessions = sessionsFor(c.id, timetable);
-          const lecturers = [];
-          sessions.forEach((s) => {
-            if (s.teacher_name && !lecturers.some((l) => l.name === s.teacher_name)) {
-              lecturers.push({ id: s.teacher_id ?? s.teacher_name, name: s.teacher_name, avatar: s.teacher_avatar ?? null });
-            }
-          });
+          // The course list names its lecturers; an older API that doesn't
+          // falls back to whoever teaches it on the current timetable.
+          let lecturers = fromCourseLecturers(c.lecturers ?? detail.lecturers);
+          if (!lecturers.length) {
+            sessions.forEach((s) => {
+              if (s.teacher_name && !lecturers.some((l) => l.name === s.teacher_name)) {
+                lecturers.push({ id: s.teacher_id ?? s.teacher_name, name: s.teacher_name, avatar: s.teacher_avatar ?? null });
+              }
+            });
+          }
           return {
             id: c.id,
             code: c.course_code ?? detail.course_code ?? "",
