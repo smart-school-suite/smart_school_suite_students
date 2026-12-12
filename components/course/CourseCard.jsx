@@ -60,18 +60,17 @@ export default function CourseCard({ course, onPress }) {
             </View>
           </>
         ) : (
-          // Lecturers come from the current timetable, so courses not on it
-          // (another semester, or not scheduled yet) have none to show.
+          // No teacher is assigned to the course yet.
           <>
             <View style={styles.noLecturerIcon}>
               <UserLine width={18} height={18} color={muted} />
             </View>
             <View style={styles.people}>
               <Text style={[styles.lecturer, { color: c.textSecondary }]} numberOfLines={1}>
-                Lecturer not listed yet
+                Lecturer not assigned yet
               </Text>
               <Text style={styles.role} numberOfLines={1}>
-                Not on the current timetable
+                Your school will assign one
               </Text>
             </View>
           </>
