@@ -18,7 +18,7 @@ const paymentState = (status, fee, paid) => {
 const semesterFromType = (type) => String(type ?? "").replace(/\s*resit\s*$/i, "").trim();
 
 /**
- * Student resits (grouped list) + resit details -> one flat list:
+ * Student resits (grouped list, optionally with details by id) -> one flat list:
  * [{ id, code, title, credit, examName, semester, academicYear, specialty, level,
  *    fee, paid, balance, status, transactions, lastPaidAt, attempts, isCarryOver,
  *    score, grade, gradeStatus }]
@@ -29,7 +29,8 @@ export function toResits(groups, detailsById = {}) {
     const groupIsCarryOver = /carry\s*over/i.test(String(group?.type ?? ""));
     (Array.isArray(group?.resits) ? group.resits : []).forEach((r) => {
       if (!r?.id) return;
-      const d = detailsById?.[r.id] ?? {};
+      // The list describes each resit in full; details fetched on their own still win.
+      const d = detailsById?.[r.id] ?? r;
       const fee = num(d.resit_fee) ?? num(r.amount) ?? 0;
       const paid = num(d.amount_paid) ?? (String(r.payment_status).toLowerCase() === "paid" ? fee : 0);
       const balance = num(d.balance) ?? Math.max(fee - paid, 0);
