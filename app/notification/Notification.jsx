@@ -8,7 +8,6 @@ import { Announcement } from "../../assets/icons/Announcement";
 import { Back } from "../../assets/icons/Back";
 import { BellLine } from "../../assets/icons/BellLine";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
-import { CheckLine } from "../../assets/icons/CheckLine";
 import { ElectionFilled } from "../../assets/icons/ElectionFilled";
 import { ExamLine } from "../../assets/icons/ExamLine";
 import { ExamScoreLine } from "../../assets/icons/ExamScoreLine";
@@ -61,7 +60,9 @@ function RichText({ text, style, boldStyle, numberOfLines }) {
   );
 }
 
-const NotificationRow = memo(function NotificationRow({ item, now, index }) {
+// A flat row: no card or fill. Unread ones say so with a dot and a bolder
+// title, and rows are split by hairlines that start where the text does.
+const NotificationRow = memo(function NotificationRow({ item, now, index, last }) {
   const [expanded, setExpanded] = useState(false);
   const palette = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -80,13 +81,13 @@ const NotificationRow = memo(function NotificationRow({ item, now, index }) {
         accessibilityLabel={`${item.read ? "" : "Unread. "}${CATEGORY_LABELS[item.category]}. ${
           item.title
         }. ${item.body.replace(/\*\*/g, "")}. ${when}`}
-        style={({ pressed }) => [styles.row, !item.read && styles.rowUnread, pressed && styles.rowPressed]}
+        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       >
         <View style={[styles.icon, { backgroundColor: look.bg }]}>
           <Icon width={20} height={20} color={look.fg} />
         </View>
 
-        <View style={styles.content}>
+        <View style={[styles.content, !last && styles.divider]}>
           <View style={styles.titleRow}>
             <Text style={[styles.title, item.read && styles.titleRead]} numberOfLines={2}>
               {item.title}
@@ -155,12 +156,6 @@ function NotificationContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const groups = useMemo(() => groupByDay(visible, now), [visible]);
 
-  const summary = unreadCount
-    ? `${unreadCount} unread`
-    : all.length
-    ? "You're all caught up"
-    : null;
-
   let body;
   if (isLoading) body = <LoadingList />;
   else if (isError) body = <QueryError error={error} onRetry={refetch} />;
@@ -185,9 +180,9 @@ function NotificationContent() {
         <Text style={styles.groupTitle} accessibilityRole="header">
           {group.title}
         </Text>
-        <View style={styles.groupList}>
+        <View>
           {group.items.map((item, i) => (
-            <NotificationRow key={item.id} item={item} now={now} index={i} />
+            <NotificationRow key={item.id} item={item} now={now} index={i} last={i === group.items.length - 1} />
           ))}
         </View>
       </View>
@@ -196,8 +191,9 @@ function NotificationContent() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.top}>
-        {/* As in Settings: the title is centred on the screen and the back
-            chevron sits at the left edge of the same row. */}
+        {/* As in Settings: the title is centred on the screen, with the back
+            chevron at the left edge of the same row and "Mark all read" at
+            the right, while anything is unread. */}
         <View style={styles.header}>
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/Home"))}
@@ -208,9 +204,21 @@ function NotificationContent() {
           >
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.heading} accessibilityRole="header">
+          <Text style={styles.heading} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
             Notifications
           </Text>
+          {unreadCount ? (
+            <Pressable
+              onPress={() => markAll.mutate()}
+              disabled={markAll.isPending}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Mark all ${unreadCount} as read`}
+              style={({ pressed }) => [styles.markAll, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={styles.markAllText}>Mark all read</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {all.length ? (
@@ -225,24 +233,6 @@ function NotificationContent() {
           />
         ) : null}
 
-        {summary ? (
-          <View style={styles.summaryRow}>
-            <Text style={styles.summary}>{summary}</Text>
-            {unreadCount ? (
-              <Pressable
-                onPress={() => markAll.mutate()}
-                disabled={markAll.isPending}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={`Mark all ${unreadCount} as read`}
-                style={({ pressed }) => [styles.markAll, pressed && { backgroundColor: c.pressed }]}
-              >
-                <CheckLine width={16} height={16} color={styles.markAllText.color} />
-                <Text style={styles.markAllText}>Mark all as read</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
       </View>
 
       <ScrollView
@@ -277,34 +267,32 @@ const makeStyles = (c) =>
     },
     header: { minHeight: 44, justifyContent: "center" },
     back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
-    heading: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
-    summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
-    summary: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
-    markAll: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingVertical: 6,
-      paddingHorizontal: 10,
-      marginRight: -10,
-      borderRadius: 999,
+    // Room is kept on both sides so the centred title never runs under
+    // "Mark all read".
+    heading: {
+      fontFamily: "Poppins_700Bold",
+      fontSize: 20,
+      lineHeight: 28,
+      color: c.textPrimary,
+      textAlign: "center",
+      paddingHorizontal: 100,
     },
+    markAll: { position: "absolute", right: 0, zIndex: 1, paddingVertical: 6 },
     markAllText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
-    list: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 40, gap: 20, flexGrow: 1 },
-    group: { gap: 4 },
+    list: { paddingTop: 16, paddingBottom: 40, gap: 20, flexGrow: 1 },
+    group: { gap: 0 },
     groupTitle: {
-      paddingHorizontal: 8,
-      paddingBottom: 4,
+      paddingHorizontal: 20,
+      paddingBottom: 2,
       fontFamily: "Poppins_600SemiBold",
       fontSize: 13,
       color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
     },
-    groupList: { gap: 2 },
-    row: { flexDirection: "row", gap: 12, padding: 12, borderRadius: 16 },
-    rowUnread: { backgroundColor: c.primarySoft },
-    rowPressed: { opacity: 0.8 },
+    row: { flexDirection: "row", gap: 14, paddingHorizontal: 20, paddingTop: 16 },
+    rowPressed: { backgroundColor: c.pressed },
     icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-    content: { flex: 1, minWidth: 0, gap: 4 },
+    content: { flex: 1, minWidth: 0, gap: 4, paddingBottom: 16 },
+    divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
     titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     title: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 21, color: c.textPrimary },
     titleRead: { fontFamily: "Poppins_500Medium", color: c.textSecondary },
