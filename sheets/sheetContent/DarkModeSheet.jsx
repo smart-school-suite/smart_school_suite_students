@@ -82,7 +82,7 @@ function DarkModeSheetBody(props) {
         <View style={styles.note}>
           <InfoLine width={18} height={18} color={c.primaryText} />
           <Text style={styles.noteText}>
-            Dark mode is coming to the app one screen at a time. For now it applies to Home, Schedule, Courses, Settings and My account.
+            Dark mode is coming to the app one screen at a time. For now it applies to Home, Schedule, Courses, Notifications, Settings and My account.
           </Text>
         </View>
       </View>

@@ -14,27 +14,35 @@ import { ExamLine } from "../../assets/icons/ExamLine";
 import { ExamScoreLine } from "../../assets/icons/ExamScoreLine";
 import { FlagLine } from "../../assets/icons/FlagLine";
 import { TuitionFee } from "../../assets/icons/TuitionFeeLine";
-import FilterTab from "../../components/ui/FilterTab";
+import SegmentedControl from "../../components/ui/SegmentedControl";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
-import { colorPrimitives } from "../../constants/theme";
 import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
 import { useMarkAllNotificationsRead } from "../../hooks/api/notification/useMarkAllNotificationsRead";
 import { CATEGORY_LABELS, groupByDay, parseBold, toNotificationList } from "../../utils/notifications";
+import { colorPrimitives as cp } from "../../constants/theme";
+import { softTone } from "../../theme/palette";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { timeAgo } from "../../utils/schedule";
 
-const c = colorPrimitives;
-
 // Icon and soft tint per kind of notification, so the list can be scanned
-// by colour before reading.
+// by colour before reading. On a dark page the tints are lifted to stay
+// readable (see softTone).
 const CATEGORY_STYLE = {
-  result: { Icon: ExamScoreLine, fg: c.fern[700], bg: c.fern[100] },
-  exam: { Icon: ExamLine, fg: c.primary[700], bg: c.primary[100] },
+  result: { Icon: ExamScoreLine, fg: cp.fern[700], bg: cp.fern[100] },
+  exam: { Icon: ExamLine, fg: cp.primary[700], bg: cp.primary[100] },
   fee: { Icon: TuitionFee, fg: "#9a6700", bg: "#fdefc3" },
-  timetable: { Icon: CalendarLine, fg: "#0e7490", bg: c.info[100] },
+  timetable: { Icon: CalendarLine, fg: "#0e7490", bg: cp.info[100] },
   event: { Icon: FlagLine, fg: "#6d43c7", bg: "#ebe3fd" },
-  election: { Icon: ElectionFilled, fg: c.primary[700], bg: c.primary[100] },
-  announcement: { Icon: Announcement, fg: c.primary[700], bg: c.primary[100] },
-  general: { Icon: BellLine, fg: c.light.colorTextSecondary, bg: "#e6ecf0" },
+  election: { Icon: ElectionFilled, fg: cp.primary[700], bg: cp.primary[100] },
+  announcement: { Icon: Announcement, fg: cp.primary[700], bg: cp.primary[100] },
+  general: { Icon: BellLine, fg: cp.light.colorTextSecondary, bg: "#e6ecf0" },
+};
+
+const categoryLook = (category, palette) => {
+  const base = CATEGORY_STYLE[category] ?? CATEGORY_STYLE.general;
+  const tone = softTone(base.fg, base.bg, palette);
+  return { Icon: base.Icon, fg: tone.color, bg: tone.backgroundColor };
 };
 
 function RichText({ text, style, boldStyle, numberOfLines }) {
@@ -55,7 +63,9 @@ function RichText({ text, style, boldStyle, numberOfLines }) {
 
 const NotificationRow = memo(function NotificationRow({ item, now, index }) {
   const [expanded, setExpanded] = useState(false);
-  const look = CATEGORY_STYLE[item.category] ?? CATEGORY_STYLE.general;
+  const palette = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const look = categoryLook(item.category, palette);
   const { Icon } = look;
   const when = item.createdAt ? timeAgo(item.createdAt, now) : "";
   const long = item.body.length > 120;
@@ -103,15 +113,16 @@ const NotificationRow = memo(function NotificationRow({ item, now, index }) {
 });
 
 function LoadingList() {
+  const mode = useColors().scheme;
   return (
     <View style={{ gap: 20, paddingTop: 8 }}>
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <View key={i} style={{ flexDirection: "row", gap: 12 }}>
-          <Skeleton colorMode="light" width={40} height={40} radius="round" />
+          <Skeleton colorMode={mode} width={40} height={40} radius="round" />
           <View style={{ flex: 1, gap: 8 }}>
-            <Skeleton colorMode="light" width="70%" height={14} />
-            <Skeleton colorMode="light" width="100%" height={10} />
-            <Skeleton colorMode="light" width="85%" height={10} />
+            <Skeleton colorMode={mode} width="70%" height={14} />
+            <Skeleton colorMode={mode} width="100%" height={10} />
+            <Skeleton colorMode={mode} width="85%" height={10} />
           </View>
         </View>
       ))}
@@ -119,8 +130,20 @@ function LoadingList() {
   );
 }
 
+/** Notifications follow the student's dark mode choice. */
 export default function NotificationScreen() {
+  return (
+    <ThemeScope>
+      <NotificationContent />
+    </ThemeScope>
+  );
+}
+
+function NotificationContent() {
   const router = useRouter();
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllNotifications();
   const markAll = useMarkAllNotificationsRead();
   const [filter, setFilter] = useState("all");
@@ -132,15 +155,11 @@ export default function NotificationScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const groups = useMemo(() => groupByDay(visible, now), [visible]);
 
-  const subtitle = isLoading
-    ? "Loading…"
-    : isError
-    ? null
-    : unreadCount
+  const summary = unreadCount
     ? `${unreadCount} unread`
     : all.length
     ? "You're all caught up"
-    : "Nothing yet";
+    : null;
 
   let body;
   if (isLoading) body = <LoadingList />;
@@ -177,47 +196,51 @@ export default function NotificationScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.top}>
-        <View style={styles.nav}>
+        {/* As in Settings: the title is centred on the screen and the back
+            chevron sits at the left edge of the same row. */}
+        <View style={styles.header}>
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/Home"))}
             accessibilityRole="button"
             accessibilityLabel="Go back"
-            hitSlop={6}
-            style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: c.primary[50] }]}
+            hitSlop={12}
+            style={styles.back}
           >
-            <Back width={24} height={24} color={c.light.colorTextPrimary} />
+            <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-
-          {unreadCount ? (
-            <Pressable
-              onPress={() => markAll.mutate()}
-              disabled={markAll.isPending}
-              accessibilityRole="button"
-              accessibilityLabel={`Mark all ${unreadCount} as read`}
-              style={({ pressed }) => [styles.markAll, pressed && { backgroundColor: c.primary[50] }]}
-            >
-              <CheckLine width={16} height={16} color={c.light.colorPrimary} />
-              <Text style={styles.markAllText}>Mark all read</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View style={{ gap: 2 }}>
           <Text style={styles.heading} accessibilityRole="header">
             Notifications
           </Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
 
         {all.length ? (
-          <View style={styles.tabs} accessibilityRole="tablist">
-            <FilterTab label="All" count={all.length} selected={filter === "all"} onPress={() => setFilter("all")} />
-            <FilterTab
-              label="Unread"
-              count={unreadCount}
-              selected={filter === "unread"}
-              onPress={() => setFilter("unread")}
-            />
+          <SegmentedControl
+            accessibilityLabel="Show notifications"
+            value={filter}
+            onChange={setFilter}
+            segments={[
+              { id: "all", label: "All", count: all.length },
+              { id: "unread", label: "Unread", count: unreadCount },
+            ]}
+          />
+        ) : null}
+
+        {summary ? (
+          <View style={styles.summaryRow}>
+            <Text style={styles.summary}>{summary}</Text>
+            {unreadCount ? (
+              <Pressable
+                onPress={() => markAll.mutate()}
+                disabled={markAll.isPending}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Mark all ${unreadCount} as read`}
+                style={({ pressed }) => [styles.markAll, pressed && { backgroundColor: c.pressed }]}
+              >
+                <CheckLine width={16} height={16} color={styles.markAllText.color} />
+                <Text style={styles.markAllText}>Mark all as read</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -229,7 +252,9 @@ export default function NotificationScreen() {
           <RefreshControl
             refreshing={isRefetching && !isLoading}
             onRefresh={refetch}
-            tintColor={c.light.colorPrimary}
+            tintColor={c.primary}
+            colors={[c.primary]}
+            progressBackgroundColor={c.card}
           />
         }
       >
@@ -239,55 +264,55 @@ export default function NotificationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
-  top: {
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 14,
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: c.light.colorBorder,
-  },
-  nav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginLeft: -8 },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  markAll: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: c.light.colorBorder,
-  },
-  markAllText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.light.colorPrimary },
-  heading: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.light.colorTextPrimary },
-  subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.light.colorTextSecondary },
-  tabs: { flexDirection: "row", gap: 8 },
-  list: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 40, gap: 20, flexGrow: 1 },
-  group: { gap: 4 },
-  groupTitle: {
-    paddingHorizontal: 8,
-    paddingBottom: 4,
-    fontFamily: "Poppins_600SemiBold",
-    fontSize: 13,
-    color: c.light.colorTextMuted,
-  },
-  groupList: { gap: 2 },
-  row: { flexDirection: "row", gap: 12, padding: 12, borderRadius: 16 },
-  rowUnread: { backgroundColor: c.primary[50] },
-  rowPressed: { opacity: 0.8 },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  content: { flex: 1, minWidth: 0, gap: 4 },
-  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  title: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 21, color: c.light.colorTextPrimary },
-  titleRead: { fontFamily: "Poppins_500Medium", color: c.light.colorTextSecondary },
-  unreadDot: { width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: c.light.colorPrimary },
-  body: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 21, color: c.light.colorTextSecondary },
-  bodyBold: { fontFamily: "Poppins_600SemiBold", color: c.light.colorTextPrimary },
-  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 2 },
-  category: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
-  time: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  more: { marginLeft: "auto", fontFamily: "Poppins_600SemiBold", fontSize: 12, color: c.light.colorPrimary },
-});
+const makeStyles = (c) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.background },
+    top: {
+      paddingHorizontal: 20,
+      paddingTop: 10,
+      paddingBottom: 12,
+      gap: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
+    header: { minHeight: 44, justifyContent: "center" },
+    back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+    heading: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
+    summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
+    summary: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
+    markAll: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      marginRight: -10,
+      borderRadius: 999,
+    },
+    markAllText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
+    list: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 40, gap: 20, flexGrow: 1 },
+    group: { gap: 4 },
+    groupTitle: {
+      paddingHorizontal: 8,
+      paddingBottom: 4,
+      fontFamily: "Poppins_600SemiBold",
+      fontSize: 13,
+      color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
+    },
+    groupList: { gap: 2 },
+    row: { flexDirection: "row", gap: 12, padding: 12, borderRadius: 16 },
+    rowUnread: { backgroundColor: c.primarySoft },
+    rowPressed: { opacity: 0.8 },
+    icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+    content: { flex: 1, minWidth: 0, gap: 4 },
+    titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+    title: { flex: 1, fontFamily: "Poppins_600SemiBold", fontSize: 15, lineHeight: 21, color: c.textPrimary },
+    titleRead: { fontFamily: "Poppins_500Medium", color: c.textSecondary },
+    unreadDot: { width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: c.primary },
+    body: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 21, color: c.textSecondary },
+    bodyBold: { fontFamily: "Poppins_600SemiBold", color: c.textPrimary },
+    metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 2 },
+    category: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
+    time: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+    more: { marginLeft: "auto", fontFamily: "Poppins_600SemiBold", fontSize: 12, color: c.scheme === "dark" ? c.primaryText : c.primary },
+  });
