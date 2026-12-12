@@ -9,10 +9,8 @@ import { SchoolLine } from "../../assets/icons/SchoolLine";
 import { Star } from "../../assets/icons/Star";
 import { CourseCode } from "../../components/course/courseParts";
 import { PaymentPill, attemptLabel } from "../../components/resit/resitParts";
-import { colorPrimitives } from "../../constants/theme";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatAmount } from "../../utils/student";
-
-const c = colorPrimitives;
 
 const formatDate = (value) => {
   const d = value ? new Date(value) : null;
@@ -21,6 +19,7 @@ const formatDate = (value) => {
 };
 
 function SectionTitle({ children }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Text style={styles.sectionTitle} accessibilityRole="header">
       {children}
@@ -29,6 +28,7 @@ function SectionTitle({ children }) {
 }
 
 function FeeRow({ label, value, strong }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.feeRow}>
       <Text style={[styles.feeLabel, strong && styles.feeLabelStrong]}>{label}</Text>
@@ -38,6 +38,7 @@ function FeeRow({ label, value, strong }) {
 }
 
 function DetailRow({ icon, label, value }) {
+  const styles = useThemedStyles(makeStyles);
   if (!value && value !== 0) return null;
   return (
     <View style={styles.detailRow}>
@@ -50,8 +51,22 @@ function DetailRow({ icon, label, value }) {
   );
 }
 
-/** Everything about one resit. Opened with SheetManager.show("resit-sheet", { payload: { resit, currency } }). */
+/**
+ * Everything about one resit. Opened with
+ * SheetManager.show("resit-sheet", { payload: { resit, currency, scheme } }),
+ * where `scheme` ("dark" or "light") matches the page it was opened from.
+ */
 export default function ResitSheet(props) {
+  return (
+    <ThemeScope scheme={props?.payload?.scheme === "dark" ? "dark" : "light"}>
+      <ResitSheetBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function ResitSheetBody(props) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const r = props?.payload?.resit ?? {};
   const currency = props?.payload?.currency ?? "FCFA";
@@ -59,7 +74,7 @@ export default function ResitSheet(props) {
   const lastPaid = formatDate(r.lastPaidAt);
   const graded = r.score !== null && r.score !== undefined;
   const passed = /pass/i.test(String(r.gradeStatus ?? ""));
-  const iconColor = c.primary[700];
+  const iconColor = c.accentIcon;
   const meta = [r.isCarryOver ? "Carry-over" : r.semester, r.academicYear].filter(Boolean).join(" · ");
 
   return (
@@ -107,7 +122,7 @@ export default function ResitSheet(props) {
                 </View>
                 {r.grade ? (
                   <View style={styles.grade}>
-                    <Text style={[styles.gradeText, { color: passed ? "#1f7a1f" : c.danger[700] }]}>{r.grade}</Text>
+                    <Text style={[styles.gradeText, { color: passed ? c.okText : c.dangerStrong }]}>{r.grade}</Text>
                   </View>
                 ) : null}
               </View>
@@ -153,69 +168,72 @@ export default function ResitSheet(props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#ffffff" },
-  handle: { width: 44, height: 5, backgroundColor: c.light.colorBorder, marginTop: 10 },
-  content: { paddingHorizontal: 20, paddingTop: 12, gap: 18 },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.light.colorTextPrimary },
-  meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextMuted },
-  balanceCard: { padding: 16, borderRadius: 16, backgroundColor: c.primary[50], gap: 2 },
-  balanceLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextSecondary },
-  balanceValue: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 36, color: c.primary[800] },
-  balanceCurrency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextSecondary },
-  feeRows: { gap: 6, marginTop: 10 },
-  feeRow: { flexDirection: "row", justifyContent: "space-between" },
-  feeLabel: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.light.colorTextSecondary },
-  feeLabelStrong: { fontFamily: "Poppins_600SemiBold", color: c.light.colorTextPrimary },
-  feeValue: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.light.colorTextPrimary },
-  feeValueStrong: { fontFamily: "Poppins_700Bold" },
-  feeDivider: { height: 1, backgroundColor: c.primary[100] },
-  payments: { marginTop: 8, fontFamily: "Poppins_400Regular", fontSize: 12, color: c.light.colorTextMuted },
-  section: { gap: 10 },
-  sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  result: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16 },
-  resultPassed: { backgroundColor: c.success[50] },
-  resultFailed: { backgroundColor: c.danger[50] },
-  resultTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.light.colorTextPrimary },
-  resultText: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.light.colorTextSecondary },
-  grade: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#ffffff",
-  },
-  gradeText: { fontFamily: "Poppins_700Bold", fontSize: 20 },
-  empty: { padding: 14, borderRadius: 16, borderWidth: 1, borderStyle: "dashed", borderColor: c.light.colorBorder },
-  muted: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.light.colorTextMuted },
-  details: {
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: c.light.colorSurface,
-    borderWidth: 1,
-    borderColor: c.light.colorBorder,
-  },
-  detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  detailIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: c.primary[50],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.light.colorTextMuted },
-  detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.light.colorTextPrimary },
-  footer: { paddingHorizontal: 20, paddingTop: 12 },
-  button: {
-    height: 52,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.light.colorPrimary,
-  },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: "#ffffff" },
-});
+const makeStyles = (c) => {
+  const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
+  return StyleSheet.create({
+    container: { borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.sheet },
+    handle: { width: 44, height: 5, backgroundColor: c.border, marginTop: 10 },
+    content: { paddingHorizontal: 20, paddingTop: 12, gap: 18 },
+    topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    title: { fontFamily: "Poppins_700Bold", fontSize: 21, lineHeight: 29, color: c.textPrimary },
+    meta: { fontFamily: "Poppins_500Medium", fontSize: 13, color: muted },
+    balanceCard: { padding: 16, borderRadius: 16, backgroundColor: c.primarySoft, gap: 2 },
+    balanceLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.textSecondary },
+    balanceValue: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 36, color: c.noteText },
+    balanceCurrency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textSecondary },
+    feeRows: { gap: 6, marginTop: 10 },
+    feeRow: { flexDirection: "row", justifyContent: "space-between" },
+    feeLabel: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.textSecondary },
+    feeLabelStrong: { fontFamily: "Poppins_600SemiBold", color: c.textPrimary },
+    feeValue: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textPrimary },
+    feeValueStrong: { fontFamily: "Poppins_700Bold" },
+    feeDivider: { height: 1, backgroundColor: c.primaryTrack },
+    payments: { marginTop: 8, fontFamily: "Poppins_400Regular", fontSize: 12, color: muted },
+    section: { gap: 10 },
+    sectionTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+    result: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16 },
+    resultPassed: { backgroundColor: c.successSoft },
+    resultFailed: { backgroundColor: c.dangerSoft },
+    resultTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
+    resultText: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.textSecondary },
+    grade: {
+      width: 48,
+      height: 48,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.card,
+    },
+    gradeText: { fontFamily: "Poppins_700Bold", fontSize: 20 },
+    empty: { padding: 14, borderRadius: 16, borderWidth: 1, borderStyle: "dashed", borderColor: c.border },
+    muted: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: muted },
+    details: {
+      gap: 12,
+      padding: 14,
+      borderRadius: 16,
+      backgroundColor: c.cardMuted,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    detailRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+    detailIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: c.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: muted },
+    detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
+    footer: { paddingHorizontal: 20, paddingTop: 12 },
+    button: {
+      height: 52,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+    },
+    buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
+  });
+};
