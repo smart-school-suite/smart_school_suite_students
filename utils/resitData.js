@@ -90,3 +90,27 @@ export const resitTotals = (resits) => ({
   balance: resits.reduce((sum, r) => sum + r.balance, 0),
   settled: resits.filter((r) => r.status === "paid").length,
 });
+
+const PAYMENT_WORDS = { paid: "paid settled", partial: "part-paid partial", unpaid: "unpaid owing" };
+
+/**
+ * Sections narrowed to the resits matching `query`: every word must start a
+ * word of the course title, exam, semester or level, or of a payment state
+ * ("paid", "partial", "unpaid"), or appear in the course code. Sections left
+ * empty are dropped; an empty query keeps everything.
+ */
+export function searchResitSections(sections, query) {
+  const words = String(query ?? "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return sections;
+  const matches = (r) => {
+    const code = String(r.code ?? "").toLowerCase();
+    const tokens = [r.title, r.examName, r.semester, r.level, r.isCarryOver ? "carry-over carryover" : "", PAYMENT_WORDS[r.status]]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .split(/[\s,·()/]+/)
+      .filter(Boolean);
+    return words.every((w) => code.includes(w) || tokens.some((t) => t.startsWith(w)));
+  };
+  return sections.map((s) => ({ ...s, resits: s.resits.filter(matches) })).filter((s) => s.resits.length);
+}

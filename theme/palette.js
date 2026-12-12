@@ -62,6 +62,9 @@ export const LIGHT = {
   dangerSolid: c.danger[700],
   dangerTitle: c.danger[800],
   dangerBody: c.danger[900],
+  warnText: "#8a5a00",
+  warnSoft: c.warning[100],
+  warnBar: "#d97706",
   statusBar: "dark",
 };
 
@@ -118,6 +121,9 @@ export const DARK = {
   dangerSoft: "rgba(239, 68, 68, 0.16)",
   dangerPressed: "rgba(239, 68, 68, 0.26)",
   dangerBorder: "rgba(239, 68, 68, 0.3)",
+  warnText: "#fcd34d",
+  warnSoft: "rgba(245, 158, 11, 0.16)",
+  warnBar: "#fbbf24",
   dangerSolid: "#dc2626",
   dangerTitle: "#fecaca",
   dangerBody: "#fca5a5",
