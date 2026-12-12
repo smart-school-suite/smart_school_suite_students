@@ -36,6 +36,9 @@ function Action({ icon: Icon, label, note, state, onPress }) {
       style={({ pressed }) => [
         styles.action,
         ready && { backgroundColor: c.primarySoft },
+        // Dark text colours sit close together, so a tile that isn't ready is
+        // dimmed as a whole to read as unavailable.
+        !enabled && c.scheme === "dark" && styles.actionWaitingDark,
         pressed && enabled && styles.actionPressed,
       ]}
     >
@@ -74,7 +77,7 @@ export default function ExamOverviewCard({ exam }) {
   const id = encodeURIComponent(exam.exam_id);
   const go = (section) => router.push(`/exam/${section}/${id}`);
   const mutedText = c.scheme === "dark" ? c.textSecondary : c.textMuted;
-  const openDetails = () => SheetManager.show("exam-sheet", { payload: { exam } });
+  const openDetails = () => SheetManager.show("exam-sheet", { payload: { exam, scheme: c.scheme } });
 
   return (
     <View style={[styles.card, resultsOut && styles.cardResults]}>
@@ -242,6 +245,7 @@ const makeStyles = (c) =>
       backgroundColor: c.cardMuted,
     },
     actionPressed: { opacity: 0.7 },
+    actionWaitingDark: { opacity: 0.5 },
     actionLabel: { marginTop: 4, fontFamily: "Poppins_600SemiBold", fontSize: 12, color: c.textPrimary },
     actionLabelWaiting: { color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
     actionNote: { fontFamily: "Poppins_500Medium", fontSize: 11 },

@@ -99,6 +99,7 @@ export default function TabLayout() {
         name={"Exam"}
         options={{
           title: "Exam",
+          ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => {
             if (focused) {
               return <ExamFilled color={color} width={24} height={24} />;
