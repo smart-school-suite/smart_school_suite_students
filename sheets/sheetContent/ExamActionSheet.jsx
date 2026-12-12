@@ -5,6 +5,7 @@ import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { Download } from "../../assets/icons/Download";
 import { Forward } from "../../assets/icons/Forward";
 import { Scale } from "../../assets/icons/Scale";
+import { Trophy } from "../../assets/icons/Trophy";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 
 /**
@@ -12,7 +13,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
  * one has nothing behind it in the API yet, so it is shown as coming soon
  * rather than as a button that does nothing.
  */
-const actionsFor = ({ timetableReady }) => [
+const actionsFor = ({ timetableReady, resultsReady }) => [
   {
     label: "Exam timetable",
     Icon: CalendarLine,
@@ -21,15 +22,22 @@ const actionsFor = ({ timetableReady }) => [
     disabled: !timetableReady,
   },
   { label: "Grade scale", Icon: Scale, page: "exam-grading", note: "How marks turn into grades" },
+  {
+    label: "Standings",
+    Icon: Trophy,
+    page: "exam-standings",
+    note: resultsReady ? "Who came first, and your position" : "Once results are out",
+    disabled: !resultsReady,
+  },
   { label: "Download Form B", Icon: Download, note: "Coming soon", disabled: true },
   { label: "Download timetable PDF", Icon: Download, note: "Coming soon", disabled: true },
 ];
 
 /**
  * An exam's options, opened from its card's "⋯" button. The payload names the
- * exam (`examId`, `examName`), says whether its timetable is out
- * (`timetableReady`, true unless false) and may ask for a `scheme` of "dark"
- * to match the page it was opened from.
+ * exam (`examId`, `examName`), says whether its timetable (`timetableReady`)
+ * and its results (`resultsReady`) are out, both true unless false, and may
+ * ask for a `scheme` of "dark" to match the page it was opened from.
  */
 function ExamActionSheet(props) {
   return (
@@ -45,7 +53,10 @@ function ExamActionSheetBody(props) {
   const styles = useThemedStyles(makeStyles);
   const examId = props?.payload?.examId;
   const examName = props?.payload?.examName;
-  const actions = actionsFor({ timetableReady: props?.payload?.timetableReady !== false });
+  const actions = actionsFor({
+    timetableReady: props?.payload?.timetableReady !== false,
+    resultsReady: props?.payload?.resultsReady !== false,
+  });
   const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
   // Close the sheet first so it does not stay on top of the next screen.
   const openExamPage = async (section) => {
