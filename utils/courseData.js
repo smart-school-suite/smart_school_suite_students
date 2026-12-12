@@ -47,8 +47,8 @@ export function toCourseType(type) {
  * [{ id, day, start_time, end_time, minutes, hall_name, hall_location, hall_types, teacher_id, teacher_name }].
  */
 const sessionsFor = (courseId, timetable) =>
-  (timetable?.timetable ?? [])
-    .flatMap((d) => d?.slots ?? [])
+  (Array.isArray(timetable?.timetable) ? timetable.timetable : [])
+    .flatMap((d) => (Array.isArray(d?.slots) ? d.slots : []))
     .filter((s) => s && !s.break && s.course_id === courseId)
     .map((s) => {
       const start = toMinutes(s.start_time);
