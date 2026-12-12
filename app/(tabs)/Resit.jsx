@@ -1,38 +1,59 @@
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Skeleton } from "moti/skeleton";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import SectionHeader from "../../components/home/SectionHeader";
 import ResitCard from "../../components/resit/ResitCard";
 import FilterTab from "../../components/ui/FilterTab";
-import { EmptyState } from "../../components/ui/QueryState";
+import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
-import { resitDetailsResponses, studentResitsResponse } from "../../mocks/resits";
+import { useGetAllResit } from "../../hooks/api/resit/useGetAllResit";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { searchResitSections, toResits, toResitSections, toResitTabs } from "../../utils/resitData";
 import { getCurrencyLabel } from "../../utils/student";
 
-// Until the API is wired in, the mocks stand in for its responses.
-const MOCK_SECTIONS = toResitSections(toResits(studentResitsResponse, resitDetailsResponses));
-
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function ResitScreen(props) {
+/** Tabs and cards while the resits load. */
+function ResitSkeleton() {
+  const mode = useColors().scheme;
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {[90, 150, 160].map((w) => (
+          <Skeleton key={w} colorMode={mode} width={w} height={40} radius={999} />
+        ))}
+      </View>
+      <Skeleton colorMode={mode} width={"100%"} height={48} radius={16} />
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={{ gap: 12 }}>
+          {i === 0 ? <Skeleton colorMode={mode} width={140} height={22} /> : null}
+          <Skeleton colorMode={mode} width={"100%"} height={250} radius={20} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ResitScreen() {
   return (
     <ThemeScope>
-      <ResitContent {...props} />
+      <ResitContent />
     </ThemeScope>
   );
 }
 
-function ResitContent({ sections = MOCK_SECTIONS }) {
+function ResitContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
   const currency = getCurrencyLabel(user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllResit(user?.id);
+  const sections = useMemo(() => toResitSections(toResits(data?.data)), [data]);
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const searching = query.trim().length > 0;
@@ -60,6 +81,9 @@ function ResitContent({ sections = MOCK_SECTIONS }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.textSecondary} colors={[c.primary]} />
+        }
       >
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
@@ -68,7 +92,11 @@ function ResitContent({ sections = MOCK_SECTIONS }) {
           <Text style={styles.subtitle}>Courses you need to retake and their fees</Text>
         </View>
 
-        {sections.length ? (
+        {isLoading || !user?.id ? (
+          <ResitSkeleton />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : sections.length ? (
           <>
             <ScrollView
               horizontal
