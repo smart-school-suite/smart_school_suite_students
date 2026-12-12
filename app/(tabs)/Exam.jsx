@@ -9,13 +9,23 @@ import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
 import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
-import { useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { searchExamGroups, toExamGroups, toExamTabs } from "../../utils/examData";
 import { getAcademicLine } from "../../utils/student";
 
 function ExamScreen() {
+  return (
+    <ThemeScope>
+      <ExamContent />
+    </ThemeScope>
+  );
+}
+
+function ExamContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
   const academicLine = getAcademicLine(user);
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllExams(user?.id);
