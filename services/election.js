@@ -1,0 +1,9 @@
+import axiosInstance from "../axios/authAxios";
+
+// GET election/student/upcoming-elections (ElectionService::getParticipantElections):
+// the elections the signed-in student takes part in, with what they can do
+// now (application_open, voting_open, has_voted, results_published...).
+export const getStudentElections = async () => {
+  const response = await axiosInstance.get("election/student/upcoming-elections");
+  return response.data;
+};

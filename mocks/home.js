@@ -301,4 +301,41 @@ export const studentElectionsResponse = [
   },
 ];
 
+// ── School events ──────────────────────────────────────────────────────────
+// GET school-event/student/event-upcoming (EventService::getStudentUpcomingEvents):
+// the events the student is invited to that have not ended, soonest first.
+// Pictures are object keys (utils/assets.js assetUrl makes the URL); dates
+// are Laravel datetimes (ISO). POST school-event/{id}/like toggles the
+// student's like and returns { event_id, likes_count, is_liked }.
+export const studentEventsResponse = [
+  {
+    event_id: "ev-cultural-week",
+    title: "Cultural Week Activities",
+    description: "A week of music, dance and food from every region.",
+    images: [{ id: "img-1", object_key: "school-events/ev-cultural-week/cover.jpg", width: 1200, height: 800 }],
+    location: "Main Campus Square",
+    organizer: "Student Union",
+    start_date: hoursFromNow(24),
+    end_date: hoursFromNow(6 * 24),
+    category: "Culture",
+    tags: [{ id: "tag-culture", name: "Culture" }],
+    likes_count: 200,
+    is_liked: false,
+  },
+  {
+    event_id: "ev-career-fair",
+    title: "Career Fair",
+    description: "Meet recruiters and learn about internships.",
+    images: [],
+    location: "Main Auditorium",
+    organizer: "Career Services",
+    start_date: hoursFromNow(10 * 24),
+    end_date: hoursFromNow(10 * 24 + 6),
+    category: "Careers",
+    tags: [],
+    likes_count: 12,
+    is_liked: true,
+  },
+];
+
 export { studentExamsResponse } from "./exams";
