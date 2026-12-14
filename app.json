@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "sss-student",
+    "name": "SSS Student",
     "slug": "sss-student",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,9 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "bundleIdentifier": "com.schoolsmartsuite.student",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.schoolsmartsuite.student",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
