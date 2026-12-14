@@ -1,15 +1,7 @@
-// The device's FCM token, kept locally, and the one place that will hand it
-// to the school's server once the API has device registration endpoints.
-//
-// There is no server side yet, so no adapter is set and nothing is sent. To
-// connect it later, call setPushTokenSyncAdapter() once at start-up with an
-// object that calls the API. For example, with whatever routes the API ends
-// up with (these do not exist yet; see docs/PUSH_NOTIFICATIONS.md):
-//
-//   setPushTokenSyncAdapter({
-//     register: (registration) => authAxios.post("student/devices", registration),
-//     unregister: (registration) => authAxios.delete(`student/devices/${registration.device_id}`),
-//   });
+// The device's FCM token, kept locally, and the one place that hands it to
+// the school's server. The adapter that calls the API is set once at
+// start-up (components/PushNotificationsBridge.jsx, with deviceApi.js);
+// without one the token is only kept locally.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";

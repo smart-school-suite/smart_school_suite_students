@@ -97,9 +97,18 @@ export async function registerForPushNotifications({ prompt = true } = {}) {
 }
 
 /**
- * On sign-out: tells the server (once connected) to stop sending to this
- * device, deletes the token so the next student gets a fresh one, and forgets
- * which notifications were shown.
+ * Tells the server to stop pushing to this device. Call it on sign-out
+ * before the session is ended: the request needs the student's token.
+ */
+export async function forgetDeviceOnServer() {
+  await unsyncToken();
+}
+
+/**
+ * On sign-out: tells the server to stop sending to this device, deletes the
+ * token so the next student gets a fresh one, and forgets which
+ * notifications were shown. Call forgetDeviceOnServer() first, while the
+ * session is still valid; here it is a no-op if that already ran.
  */
 export async function unregisterPushNotifications() {
   await unsyncToken();
