@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,10 +8,11 @@ import { useSelector } from "react-redux";
 import { Back } from "../../../assets/icons/Back";
 import { TransactionIcon, kindStyle } from "../../../components/finance/transactionParts";
 import FilterTab from "../../../components/ui/FilterTab";
-import { EmptyState } from "../../../components/ui/QueryState";
+import FinanceSkeleton from "../../../components/finance/FinanceSkeleton";
+import { EmptyState, QueryError } from "../../../components/ui/QueryState";
+import { useStudentTransactions } from "../../../hooks/api/finance/useStudentFinance";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
-import { studentTransactionsResponse } from "../../../mocks/transactions";
 import {
   KINDS,
   groupByMonth,
@@ -21,9 +22,6 @@ import {
   transactionTotals,
 } from "../../../utils/transactionData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
-
-// Until the API is wired in, the mock stands in for its response.
-const MOCK_TRANSACTIONS = toTransactions(studentTransactionsResponse);
 
 const FILTERS = [{ key: "all", label: "All" }, ...Object.entries(KINDS).map(([key, k]) => ({ key, label: k.label }))];
 
@@ -111,13 +109,15 @@ export default function TransactionScreen(props) {
   );
 }
 
-function TransactionContent({ transactions = MOCK_TRANSACTIONS }) {
+function TransactionContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const router = useRouter();
   const user = useSelector((state) => state.auth.user);
   const currency = getCurrencyLabel(user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useStudentTransactions(user?.id);
+  const transactions = useMemo(() => toTransactions(data), [data]);
   const [filter, setFilter] = useState("all");
 
   const totals = useMemo(() => transactionTotals(transactions), [transactions]);
@@ -136,7 +136,13 @@ function TransactionContent({ transactions = MOCK_TRANSACTIONS }) {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.textSecondary} colors={[c.primary]} />
+        }
+      >
         <View style={styles.header}>
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
@@ -146,7 +152,11 @@ function TransactionContent({ transactions = MOCK_TRANSACTIONS }) {
           </Text>
         </View>
 
-        {transactions.length ? (
+        {isLoading || !user?.id ? (
+          <FinanceSkeleton tabs={4} rows={4} />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : transactions.length ? (
           <>
             <Summary totals={totals} currency={currency} />
 

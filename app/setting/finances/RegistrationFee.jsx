@@ -1,22 +1,20 @@
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Back } from "../../../assets/icons/Back";
 import { CheckFilled } from "../../../assets/icons/CheckFilled";
 import { InfoLine } from "../../../assets/icons/InfoLine";
 import { UserPlusFilled } from "../../../assets/icons/UserPlusFilled";
-import { EmptyState } from "../../../components/ui/QueryState";
-import { registrationFeesResponse } from "../../../mocks/registrationFees";
+import FinanceSkeleton from "../../../components/finance/FinanceSkeleton";
+import { EmptyState, QueryError } from "../../../components/ui/QueryState";
+import { useStudentRegistrationFees } from "../../../hooks/api/finance/useStudentFinance";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { formatDay } from "../../../utils/additionalFeeData";
 import { registrationTotals, toRegistrationFees } from "../../../utils/registrationFeeData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
-
-// Until the API is wired in, the mock stands in for its response.
-const MOCK_FEES = toRegistrationFees(registrationFeesResponse);
 
 /** Label and colours per state: fern once paid, red while unpaid, neutral when written off. */
 const stateTone = (state, c) =>
@@ -59,7 +57,13 @@ function FeeRow({ fee, currency, last }) {
   const styles = useThemedStyles(makeStyles);
   const tone = stateTone(fee.state, c);
   const meta = [fee.specialty, fee.billedAt ? `Billed ${formatDay(fee.billedAt, true)}` : null].filter(Boolean).join(" · ");
-  const status = fee.state === "paid" && fee.paidAt ? `Paid ${formatDay(fee.paidAt, true)}` : tone.label;
+  const partPaid = fee.state === "unpaid" && fee.amountPaid > 0;
+  const status =
+    fee.state === "paid" && fee.paidAt
+      ? `Paid ${formatDay(fee.paidAt, true)}`
+      : partPaid
+        ? `${formatAmount(fee.amount - fee.amountPaid)} left`
+        : tone.label;
   return (
     <View
       style={styles.row}
@@ -104,19 +108,27 @@ export default function RegistrationFeeScreen(props) {
   );
 }
 
-function RegistrationFeeContent({ fees = MOCK_FEES }) {
+function RegistrationFeeContent() {
   const router = useRouter();
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const user = useSelector((state) => state.auth.user);
   const currency = getCurrencyLabel(user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useStudentRegistrationFees(user?.id);
+  const fees = useMemo(() => toRegistrationFees(data), [data]);
   const totals = useMemo(() => registrationTotals(fees), [fees]);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.textSecondary} colors={[c.primary]} />
+        }
+      >
         <View style={styles.header}>
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
@@ -126,7 +138,11 @@ function RegistrationFeeContent({ fees = MOCK_FEES }) {
           </Text>
         </View>
 
-        {fees.length ? (
+        {isLoading || !user?.id ? (
+          <FinanceSkeleton rows={2} summaryHeight={130} />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
+        ) : fees.length ? (
           <>
             <Summary totals={totals} currency={currency} count={fees.length} />
 

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,15 +10,13 @@ import { CheckFilled } from "../../../assets/icons/CheckFilled";
 import { WarningFilled } from "../../../assets/icons/WarningFilled";
 import { FeeIcon, feeTone } from "../../../components/fees/feeParts";
 import FilterTab from "../../../components/ui/FilterTab";
-import { EmptyState } from "../../../components/ui/QueryState";
+import FinanceSkeleton from "../../../components/finance/FinanceSkeleton";
+import { EmptyState, QueryError } from "../../../components/ui/QueryState";
+import { useStudentAdditionalFees } from "../../../hooks/api/finance/useStudentFinance";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
-import { additionalFeesResponses } from "../../../mocks/additionalFees";
 import { dueLabel, feeSections, feeTotals, formatDay, toFeeLists } from "../../../utils/additionalFeeData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
-
-// Until the API is wired in, the mocks stand in for its responses.
-const MOCK_FEES = toFeeLists(additionalFeesResponses);
 
 /** What is left to pay, how much of everything billed is paid, and what is urgent. */
 function Summary({ totals, currency, count }) {
@@ -139,13 +137,15 @@ export default function AdditionalFeeScreen(props) {
   );
 }
 
-function AdditionalFeeContent({ fees = MOCK_FEES }) {
+function AdditionalFeeContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const router = useRouter();
   const user = useSelector((state) => state.auth.user);
   const currency = getCurrencyLabel(user);
+  const { data, isLoading, isError, error, refetch, isRefetching } = useStudentAdditionalFees(user?.id);
+  const fees = useMemo(() => toFeeLists(data), [data]);
   const [tab, setTab] = useState("toPay");
   const totals = useMemo(() => feeTotals(fees), [fees]);
   const sections = useMemo(() => feeSections(tab === "paid" ? fees.paid : fees.toPay, tab), [fees, tab]);
@@ -155,7 +155,13 @@ function AdditionalFeeContent({ fees = MOCK_FEES }) {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.textSecondary} colors={[c.primary]} />
+        }
+      >
         <View style={styles.header}>
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
@@ -165,41 +171,49 @@ function AdditionalFeeContent({ fees = MOCK_FEES }) {
           </Text>
         </View>
 
-        <Summary totals={totals} currency={currency} count={fees.toPay.length} />
-
-        <View style={styles.tabs} accessibilityRole="tablist">
-          <FilterTab label="To pay" count={fees.toPay.length} selected={tab === "toPay"} onPress={() => setTab("toPay")} />
-          <FilterTab label="Paid" count={fees.paid.length} selected={tab === "paid"} onPress={() => setTab("paid")} />
-        </View>
-
-        {sections.length ? (
-          <View style={{ gap: 20 }} key={tab}>
-            {sections.map((section, g) => (
-              <Animated.View key={section.key} entering={FadeInDown.duration(260).delay(Math.min(g, 6) * 50)} style={{ gap: 8 }}>
-                <View style={styles.groupRow}>
-                  <Text style={[styles.groupTitle, section.key === "overdue" && { color: c.dangerStrong }]}>{section.title}</Text>
-                  <Text style={styles.groupTotal}>
-                    {formatAmount(section.total)} {currency}
-                  </Text>
-                </View>
-                <View style={[styles.card, section.key === "overdue" && styles.cardOverdue]}>
-                  {section.items.map((fee, i) => (
-                    <FeeRow
-                      key={fee.id}
-                      fee={fee}
-                      currency={currency}
-                      last={i === section.items.length - 1}
-                      onPress={() => open(fee)}
-                    />
-                  ))}
-                </View>
-              </Animated.View>
-            ))}
-          </View>
-        ) : tab === "toPay" ? (
-          <EmptyState mascot="happy" title="Nothing to pay" message="You have no unpaid additional fees." />
+        {isLoading || !user?.id ? (
+          <FinanceSkeleton tabs={2} />
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} />
         ) : (
-          <EmptyState mascot="sad" title="No paid fees yet" message="Fees you pay will be listed here." />
+          <>
+            <Summary totals={totals} currency={currency} count={fees.toPay.length} />
+
+            <View style={styles.tabs} accessibilityRole="tablist">
+              <FilterTab label="To pay" count={fees.toPay.length} selected={tab === "toPay"} onPress={() => setTab("toPay")} />
+              <FilterTab label="Paid" count={fees.paid.length} selected={tab === "paid"} onPress={() => setTab("paid")} />
+            </View>
+
+            {sections.length ? (
+              <View style={{ gap: 20 }} key={tab}>
+                {sections.map((section, g) => (
+                  <Animated.View key={section.key} entering={FadeInDown.duration(260).delay(Math.min(g, 6) * 50)} style={{ gap: 8 }}>
+                    <View style={styles.groupRow}>
+                      <Text style={[styles.groupTitle, section.key === "overdue" && { color: c.dangerStrong }]}>{section.title}</Text>
+                      <Text style={styles.groupTotal}>
+                        {formatAmount(section.total)} {currency}
+                      </Text>
+                    </View>
+                    <View style={[styles.card, section.key === "overdue" && styles.cardOverdue]}>
+                      {section.items.map((fee, i) => (
+                        <FeeRow
+                          key={fee.id}
+                          fee={fee}
+                          currency={currency}
+                          last={i === section.items.length - 1}
+                          onPress={() => open(fee)}
+                        />
+                      ))}
+                    </View>
+                  </Animated.View>
+                ))}
+              </View>
+            ) : tab === "toPay" ? (
+              <EmptyState mascot="happy" title="Nothing to pay" message="You have no unpaid additional fees." />
+            ) : (
+              <EmptyState mascot="sad" title="No paid fees yet" message="Fees you pay will be listed here." />
+            )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
