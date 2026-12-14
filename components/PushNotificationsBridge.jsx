@@ -2,11 +2,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRootNavigationState, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
+import authAxios from "../axios/authAxios";
 import {
+  createDeviceApiAdapter,
   registerForPushNotifications,
+  setPushTokenSyncAdapter,
   startPushNotifications,
   unregisterPushNotifications,
 } from "../services/push";
+
+// The token reaches the API through these endpoints (student/devices).
+setPushTokenSyncAdapter(createDeviceApiAdapter(authAxios));
 
 /**
  * Connects the push notification service to the app. Renders nothing.

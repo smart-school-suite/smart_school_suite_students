@@ -103,6 +103,30 @@ test("token: kept, refreshed, synced through an adapter only once per token, rem
   sync.setPushTokenSyncAdapter(null);
 });
 
+test("the API adapter registers on student/devices and unregisters with token and device id", async () => {
+  const { createDeviceApiAdapter } = await import("./deviceApi.mjs");
+  const posts = [];
+  const http = { post: async (url, body, options) => posts.push([url, body, options?.timeout ?? null]) };
+  const adapter = createDeviceApiAdapter(http);
+  const registration = await sync.buildDeviceRegistration("tok-api");
+  await adapter.register(registration);
+  await adapter.unregister(registration);
+  assert.equal(posts[0][0], "student/devices");
+  assert.deepEqual(Object.keys(posts[0][1]).sort(), ["app_build", "app_version", "device_id", "device_model", "device_name", "os_version", "platform", "provider", "token"]);
+  assert.deepEqual(posts[1], ["student/devices/unregister", { token: "tok-api", device_id: registration.device_id }, 5000]);
+});
+
+test("sign-out: the device is removed on the server once, before the session ends", async () => {
+  const calls = [];
+  h.token = "tok-5";
+  sync.setPushTokenSyncAdapter({ register: async (r) => calls.push(["register", r.token]), unregister: async (r) => calls.push(["unregister", r.token]) });
+  await svc.registerForPushNotifications({ prompt: false });
+  await svc.forgetDeviceOnServer(); // logout, while the bearer token is valid
+  await svc.unregisterPushNotifications(); // the bridge, after the session is cleared
+  assert.deepEqual(calls, [["register", "tok-5"], ["unregister", "tok-5"]]);
+  sync.setPushTokenSyncAdapter(null);
+});
+
 test("without an adapter the token is kept locally and nothing is sent", async () => {
   h.token = "tok-3";
   const res = await svc.registerForPushNotifications();

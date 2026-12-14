@@ -26,7 +26,7 @@ const rewrites = [
 ];
 
 try {
-  for (const name of ["payload", "dedupe", "tokenSync", "pushService", "background"]) {
+  for (const name of ["payload", "dedupe", "tokenSync", "pushService", "background", "deviceApi"]) {
     let code = readFileSync(join(source, `${name}.js`), "utf8");
     for (const [pattern, replacement] of rewrites) code = code.replace(pattern, replacement);
     writeFileSync(join(work, `${name}.mjs`), code);

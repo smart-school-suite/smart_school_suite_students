@@ -2,9 +2,9 @@
 
 The SSS Student app receives push notifications through Firebase Cloud
 Messaging (FCM) on Android and iOS (FCM delivers to iOS through APNs). This
-document covers the mobile side only. The Laravel side (storing device tokens
-and sending messages) is a later phase; [what it needs](#what-the-laravel-side-will-need)
-is listed at the end.
+document covers the mobile side. The Laravel side (device tokens, sending,
+preferences) is described in the API repo's `docs/notifications.md`; how
+the two connect is under [Server connection](#server-connection).
 
 - Firebase project: `smartschoolsuite-60e0b`
 - Android package / iOS bundle id: `com.schoolsmartsuite.student`
@@ -26,7 +26,8 @@ services/push/
     background.js             FCM messages while the app is in the background or quit
     payload.js                one shape for every source, duplicate key, tap route  (pure)
     dedupe.js                 "already shown?" memory, persisted                     (pure)
-    tokenSync.js              token storage + the adapter that will send it to Laravel
+    tokenSync.js              token storage + the adapter that sends it to the API
+    deviceApi.js              that adapter: POST student/devices, student/devices/unregister
     firebase.native.js        the only file using @react-native-firebase/messaging
     firebase.js               web stub
     localNotifications.native.js  expo-notifications: channel, permission, showing, taps
@@ -121,7 +122,8 @@ The JavaScript bundles for both platforms were exported (`npx expo export`). The
 - A random installation id (`push.deviceId`) lets the server tell the student's devices apart.
 - In development builds the token is logged as `[push] FCM token ready: …`, so you can send test messages to it.
 - The token is fetched even if permission is denied. It identifies the device, and the server can start sending as soon as the student allows notifications in Settings.
-- On sign-out the token is deleted (`deleteToken`), so a different student on the same phone gets a new one.
+- The token is sent to the API (`POST student/devices`) when it is new, refreshed, or the app version changes; a failed send is retried at the next start or refresh.
+- On sign-out, logout first calls `forgetDeviceOnServer()` (`POST student/devices/unregister`) while the session is still valid, then the token is deleted (`deleteToken`), so a different student on the same phone gets a new one.
 
 ## Notification lifecycle
 
@@ -180,7 +182,7 @@ How duplicates are detected:
 - **First copy wins.** The first copy is shown; later copies, from either source, only refresh data. Tapping a notification also marks it as shown.
 - **Taps.** A tap reported twice (iOS reports it to both Firebase and `expo-notifications`, and a cold start through both launch APIs) opens the screen once.
 
-For this to work across FCM and Ably, Laravel must put the same notification id in both. Broadcasts already carry it as `id`; FCM messages must send it as `data.notification_id`.
+This works across FCM and Ably because the API puts the same notification id in both: broadcasts carry it as `id`, FCM messages as `data.notification_id`.
 
 ## Manual Firebase and Apple configuration still required
 
@@ -188,7 +190,7 @@ For this to work across FCM and Ably, Laravel must put the same notification id 
    - In the Apple Developer portal, go to Certificates, IDs & Profiles → Keys and create a key with Apple Push Notifications service (APNs). Download the `.p8` file (it can only be downloaded once) and note the Key ID and Team ID.
    - In the Firebase console, go to Project settings → Cloud Messaging → Apple app configuration, and upload it for `com.schoolsmartsuite.student`.
 2. **Push capability on the App ID** `com.schoolsmartsuite.student`. EAS enables it when it manages credentials and sees `aps-environment`; otherwise tick Push Notifications on the identifier yourself. Then regenerate the provisioning profiles.
-3. **Firebase Cloud Messaging API (V1)** must be enabled. Check it in Firebase console → Project settings → Cloud Messaging. The legacy API is gone; the Laravel phase will use V1 with a service account.
+3. **Firebase Cloud Messaging API (V1)** must be enabled. Check it in Firebase console → Project settings → Cloud Messaging. The legacy API is gone; the API sends with V1 and a service account.
 4. **EAS project.** Run `eas init` once. It adds `extra.eas.projectId` to `app.json`.
 5. **Notification icon.** `assets/images/notification-icon.png` is generated from `android-icon-monochrome.png`, which is still Expo's template glyph. Replace both with the SSS logo as a 96×96, white-on-transparent PNG (Android uses only the alpha channel).
 6. **Google service files.** `google-services.json` and `GoogleService-Info.plist` are committed. Firebase client config isn't secret, but if you'd rather not commit them, delete them and supply them as EAS file variables (see CI). After adding an Android SHA-1/SHA-256 in Firebase (only needed for other Firebase features, not for FCM), download a new `google-services.json`.
@@ -228,39 +230,24 @@ Check each case:
 | 9 | Android 13+ fresh install | The permission prompt appears after sign-in. |
 | 10 | Reinstall, sign in again | A new token is logged. |
 
-## What the Laravel side will need
+## Server connection
 
-These are requirements for the later phase. None of this exists yet, and nothing in the app calls it.
+`components/PushNotificationsBridge.jsx` sets the token sync adapter once at start-up:
 
-1. **Device token storage.** One row per student device. The app sends this payload:
-   ```json
-   { "token": "…", "provider": "fcm", "platform": "android|ios", "device_id": "android-…",
-     "device_name": "Pixel 9", "device_model": "Pixel 9", "os_version": "16",
-     "app_version": "1.0.0", "app_build": "7" }
-   ```
-   Upsert by (`student_id`, `device_id`), store the latest `token`, and keep `school_branch_id`.
-2. **Two authenticated student endpoints:** register/update a device, and remove it on sign-out. Then connect them in one place in the app:
-   ```js
-   import authAxios from "../axios/authAxios";
-   import { setPushTokenSyncAdapter } from "../services/push";
-   setPushTokenSyncAdapter({
-     register: (registration) => authAxios.post("<register path>", registration),
-     unregister: (registration) => authAxios.post("<unregister path>", registration),
-   });
-   ```
-   The app re-sends only when the token or app version changes, and retries on the next start or refresh.
-3. **Sending.** Use FCM HTTP v1 with a service account; a Laravel notification channel can wrap it. Each message needs:
-   - `notification.title` / `notification.body`
-   - `data.notification_id`: the same UUID as the database notification. This is what prevents duplicates with Ably.
-   - `data.type`: the existing `toArray()` types work (`exam_results_available`, `fee_schedule_available`, …).
-   - The ids the screen needs, such as `data.exam_id`.
-   - Optionally `data.route`, an app path from the allowed list.
-   - `android.notification.channel_id: "sss-general"`
-   - `apns.payload.aps.sound: "default"`
+```js
+setPushTokenSyncAdapter(createDeviceApiAdapter(authAxios));
+```
 
-   All `data` values must be strings.
-4. **Token hygiene.** Remove a token when FCM returns `UNREGISTERED`, or `INVALID_ARGUMENT` for a malformed token. Send to every device of the student. Never send to a device after its unregister call.
-5. **Ably.** Keep broadcasting on `App.Models.Student.{id}`; the payload already includes `id`. When the student app subscribes, both channels share the id, so the student sees one notification.
+| Step | App | API |
+|---|---|---|
+| Sign-in, start-up, token refresh | `POST student/devices` with `{token, provider, platform, device_id, device_name, device_model, os_version, app_version, app_build}` | Stores or refreshes the device for the signed-in student; a token used by another student moves to this one |
+| Sign-out | `POST student/devices/unregister` with `{token, device_id}`, before `auth/student/logout` | Removes the device; pushes still queued for it are not sent |
+| Notification sent | — | FCM v1 message with `data.notification_id` (= in-app id = Ably `id`), `data.type`, `data.category`, ids such as `data.exam_id`; Android channel `sss-general` |
+| Token rejected by FCM | — | The device is removed; the app registers its new token on the next start or refresh |
+
+If the session expires (a 401), the app signs out without the unregister call; the API removes the old token the first time FCM rejects it.
+
+To test end to end: sign in on a physical device with a development build, background the app, and call `POST student/notifications/test` with the student's bearer token (or use the API's staging steps in its `docs/notifications.md`).
 
 ## CI/CD (later): what it will need
 
