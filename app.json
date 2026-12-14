@@ -10,10 +10,12 @@
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "com.schoolsmartsuite.student",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": true
     },
     "android": {
       "package": "com.schoolsmartsuite.student",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -50,7 +52,8 @@
       ],
       "expo-font",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      "@react-native-firebase/messaging"
     ],
     "experiments": {
       "typedRoutes": true,
