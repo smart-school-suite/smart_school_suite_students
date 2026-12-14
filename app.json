@@ -53,7 +53,8 @@
       "expo-font",
       "expo-secure-store",
       "expo-web-browser",
-      "@react-native-firebase/messaging"
+      "@react-native-firebase/messaging",
+      "@react-native-firebase/app"
     ],
     "experiments": {
       "typedRoutes": true,
