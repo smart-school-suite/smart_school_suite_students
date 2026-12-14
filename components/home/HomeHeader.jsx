@@ -135,21 +135,35 @@ const makeStyles = (c) =>
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtnPressed: { backgroundColor: c.pressed },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  // The unread count on the bell: a pill that grows with "9+", ringed in the
+  // page colour so it stands off the icon.
   badge: {
     position: "absolute",
-    top: 4,
-    right: 3,
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: 4,
-    borderRadius: 9,
+    top: 1,
+    right: 0,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: 11,
     borderWidth: 2,
     borderColor: c.page,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: c.primary,
   },
-  badgeText: { fontFamily: "Poppins_700Bold", fontSize: 10, lineHeight: 12, color: "#ffffff" },
+  // Poppins' line box is about 1.4x its size: a line height of 15 for 11pt
+  // text fits it, so the digits sit in the middle on both platforms. Android
+  // would otherwise add font padding above and push them down.
+  badgeText: {
+    fontFamily: "Poppins_700Bold",
+    fontSize: 11,
+    lineHeight: 15,
+    color: "#ffffff",
+    textAlign: "center",
+    textAlignVertical: "center",
+    includeFontPadding: false,
+    fontVariant: ["tabular-nums"],
+  },
   // Not a card: just the amount owed.
   balance: { gap: 4 },
   balanceTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
