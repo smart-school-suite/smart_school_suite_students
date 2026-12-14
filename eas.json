@@ -1,0 +1,21 @@
+{
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "APS_ENVIRONMENT": "development" }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": { "APS_ENVIRONMENT": "production" }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": { "APS_ENVIRONMENT": "production" }
+    }
+  }
+}

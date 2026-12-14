@@ -17,6 +17,7 @@ import {
 } from "../features/slices/authSlice";
 import { getApiErrorMessage, isValidEmail } from "../utils/safe";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
+import { forgetDeviceOnServer } from "../services/push";
 
 const AuthContext = createContext(null);
 
@@ -425,6 +426,8 @@ export const AuthProvider = ({ children }) => {
   const handleLogout = useCallback(
     () =>
       run("logout", async () => {
+        // While the session is still valid: stop pushes to this phone.
+        await forgetDeviceOnServer().catch(() => {});
         try {
           await authAxios.post("auth/student/logout");
         } catch {
