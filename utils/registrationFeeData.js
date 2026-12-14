@@ -1,5 +1,6 @@
-// Turns registration fee rows (see mocks/registrationFees.js for their shape)
-// into what the Registration fees screen shows. Tolerates missing data.
+// Turns GET registration-fees/student/registration-fees (see
+// mocks/registrationFees.js for its shape) into what the Registration fees
+// screen shows. Tolerates missing data.
 
 const num = (v) => {
   if (v === null || v === undefined || v === "") return null;
@@ -20,11 +21,12 @@ const stateOf = (status) => {
 };
 
 /**
- * Rows -> [{ id, title, amount, state, level, levelNumber, specialty, billedAt, paidAt }],
- * the latest level first.
+ * The response (or its rows) -> [{ id, title, amount, amountPaid, state, level,
+ * levelNumber, specialty, billedAt, paidAt }], the latest level first.
  */
-export function toRegistrationFees(rows) {
-  return (Array.isArray(rows) ? rows : [])
+export function toRegistrationFees(response) {
+  const rows = Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
+  return rows
     .filter((r) => r && r.id)
     .map((r) => {
       const state = stateOf(r.status);
@@ -32,13 +34,15 @@ export function toRegistrationFees(rows) {
         id: String(r.id),
         title: r.level_name ?? "Registration fee",
         amount: num(r.amount) ?? 0,
+        amountPaid: num(r.amount_paid) ?? (state === "paid" ? num(r.amount) ?? 0 : 0),
         state,
         level: r.level_name ?? null,
         levelNumber: num(r.level_number),
         specialty: r.specialty_name ?? null,
         billedAt: date(r.created_at),
-        // The row is updated when it is paid.
-        paidAt: state === "paid" ? date(r.updated_at) : null,
+        // When the last payment was recorded; older responses without it
+        // fall back to the row's update, which happens when it is paid.
+        paidAt: state === "paid" ? date(r.paid_at) ?? date(r.updated_at) : null,
       };
     })
     .sort((a, b) => (b.levelNumber ?? 0) - (a.levelNumber ?? 0) || (b.billedAt ?? 0) - (a.billedAt ?? 0));
@@ -47,12 +51,12 @@ export function toRegistrationFees(rows) {
 /** What was billed, what is paid and what is left, and how many fees are still to pay. */
 export function registrationTotals(fees) {
   const billed = fees.reduce((sum, f) => sum + f.amount, 0);
-  const paid = fees.filter((f) => f.state === "paid").reduce((sum, f) => sum + f.amount, 0);
+  const paid = fees.reduce((sum, f) => sum + (f.state === "paid" ? f.amount : Math.min(f.amountPaid ?? 0, f.amount)), 0);
   const toPay = fees.filter((f) => f.state === "unpaid");
   return {
     billed,
     paid,
-    outstanding: toPay.reduce((sum, f) => sum + f.amount, 0),
+    outstanding: toPay.reduce((sum, f) => sum + Math.max(f.amount - (f.amountPaid ?? 0), 0), 0),
     toPay: toPay.length,
     settled: fees.filter((f) => f.state === "paid").length,
   };

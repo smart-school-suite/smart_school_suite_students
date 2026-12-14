@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,18 +13,15 @@ import { InfoLine } from "../../../assets/icons/InfoLine";
 import { WarningFilled } from "../../../assets/icons/WarningFilled";
 import { TransactionIcon } from "../../../components/finance/transactionParts";
 import FilterTab from "../../../components/ui/FilterTab";
-import { EmptyState } from "../../../components/ui/QueryState";
+import FinanceSkeleton from "../../../components/finance/FinanceSkeleton";
+import { EmptyState, QueryError } from "../../../components/ui/QueryState";
+import { useStudentFeeSchedule, useStudentTransactions } from "../../../hooks/api/finance/useStudentFinance";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
-import { studentTransactionsResponse } from "../../../mocks/transactions";
-import { studentFeeScheduleResponse } from "../../../mocks/tuition";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
 import { shortWhen, toTransactions } from "../../../utils/transactionData";
 import { defaultLevelId, dueText, formatDay, stateLabel, toTuitionLevels } from "../../../utils/tuitionData";
 
-// Until the API is wired in, the mocks stand in for its responses.
-const MOCK_LEVELS = toTuitionLevels(studentFeeScheduleResponse);
-const MOCK_PAYMENTS = toTransactions(studentTransactionsResponse).filter((t) => t.kind === "tuition");
 const PAYMENTS_SHOWN = 4;
 
 // Colour per installment state, for the palette in scope: green once paid on
@@ -275,14 +272,23 @@ export default function TuitionFeeScreen(props) {
   );
 }
 
-function TuitionFeeContent({ levels = MOCK_LEVELS, payments = MOCK_PAYMENTS }) {
+function TuitionFeeContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
   const router = useRouter();
   const user = useSelector((state) => state.auth.user);
   const currency = getCurrencyLabel(user);
-  const [levelId, setLevelId] = useState(() => defaultLevelId(levels));
+  const schedule = useStudentFeeSchedule(user?.id);
+  // The recent payments list is extra: if it fails the page still shows.
+  const history = useStudentTransactions(user?.id);
+  const levels = useMemo(() => toTuitionLevels(schedule.data), [schedule.data]);
+  const payments = useMemo(() => toTransactions(history.data).filter((t) => t.kind === "tuition"), [history.data]);
+  // The level the student picked, else the one that needs attention.
+  const [picked, setLevelId] = useState(null);
+  const levelId = picked ?? defaultLevelId(levels);
+  const refreshing = schedule.isRefetching || history.isRefetching;
+  const refresh = () => Promise.all([schedule.refetch(), history.refetch()]);
   const level = useMemo(() => levels.find((l) => l.id === levelId) ?? levels[levels.length - 1], [levels, levelId]);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
@@ -292,7 +298,11 @@ function TuitionFeeContent({ levels = MOCK_LEVELS, payments = MOCK_PAYMENTS }) {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.textSecondary} colors={[c.primary]} />}
+      >
         <View style={styles.header}>
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
@@ -302,7 +312,11 @@ function TuitionFeeContent({ levels = MOCK_LEVELS, payments = MOCK_PAYMENTS }) {
           </Text>
         </View>
 
-        {!level ? (
+        {schedule.isLoading || !user?.id ? (
+          <FinanceSkeleton tabs={2} tabsFirst summaryHeight={320} />
+        ) : schedule.isError ? (
+          <QueryError error={schedule.error} onRetry={schedule.refetch} />
+        ) : !level ? (
           <EmptyState mascot="sad" title="No tuition fee yet" message="Your tuition fee and its installments will show here once your school bills it." />
         ) : (
           <>
