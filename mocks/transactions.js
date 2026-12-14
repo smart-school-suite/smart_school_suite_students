@@ -1,5 +1,5 @@
 // Placeholder data for the Transactions screen, shaped exactly like the
-// backend: GET fee-payment/student/transactions
+// backend: GET tuition-fee/student/transactions
 // (TuitionFeePaymentService::getStudentFinancialTransactions). It merges the
 // student's tuition, additional fee and registration fee payments, newest
 // first. `amount` is a decimal string, `payment_date` the row's created_at,
