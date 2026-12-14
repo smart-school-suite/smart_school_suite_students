@@ -1,662 +1,203 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useSelector } from "react-redux";
 import { Back } from "../../../assets/icons/Back";
-import { CalendarLine } from "../../../assets/icons/CalendarLine";
 import { CheckFilled } from "../../../assets/icons/CheckFilled";
-import { CheckLine } from "../../../assets/icons/CheckLine";
-import { Dot } from "../../../assets/icons/Dot";
-import { Level } from "../../../assets/icons/Level";
-import { colorPrimitives } from "../../../constants/theme";
-import { lightModeStyles } from "../../../styles/theme/light";
-import { utilityStyles } from "../../../styles/utility";
-function RegistrationFeeScreen() {
-  const router = useRouter();
+import { InfoLine } from "../../../assets/icons/InfoLine";
+import { UserPlusFilled } from "../../../assets/icons/UserPlusFilled";
+import { EmptyState } from "../../../components/ui/QueryState";
+import { registrationFeesResponse } from "../../../mocks/registrationFees";
+import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
+import { useStatusBarFor } from "../../../theme/useStatusBarFor";
+import { formatDay } from "../../../utils/additionalFeeData";
+import { registrationTotals, toRegistrationFees } from "../../../utils/registrationFeeData";
+import { formatAmount, getCurrencyLabel } from "../../../utils/student";
+
+// Until the API is wired in, the mock stands in for its response.
+const MOCK_FEES = toRegistrationFees(registrationFeesResponse);
+
+/** Label and colours per state: fern once paid, red while unpaid, neutral when written off. */
+const stateTone = (state, c) =>
+  ({
+    paid: { label: "Paid", fg: c.successText, bg: c.successSoft },
+    unpaid: { label: "Unpaid", fg: c.dangerStrong, bg: c.dangerSoft },
+    writtenOff: { label: "Written off", fg: c.textSecondary, bg: c.chip },
+  })[state] ?? { label: "Unpaid", fg: c.dangerStrong, bg: c.dangerSoft };
+
+/** What is left to pay, or that everything is paid. */
+function Summary({ totals, currency, count }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const clear = totals.outstanding <= 0;
   return (
-    <>
-      <SafeAreaView
-        style={[
-          utilityStyles.flex1,
-          utilityStyles.flexCol,
-          lightModeStyles.bgSurface,
-          utilityStyles.gMd,
-        ]}
-      >
-        <ScrollView>
-          <View
-            style={[
-              utilityStyles.flex1,
-              utilityStyles.flexCol,
-              utilityStyles.gMd,
-              { paddingInline: 20, paddingTop: 10 },
-            ]}
-          >
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace("/setting"))}
-              hitSlop={12}
-              accessibilityLabel="Go back"
-            >
-              <Back
-                width={24}
-                height={24}
-                color={colorPrimitives.light.colorTextPrimary}
-              />
-            </Pressable>
-            <View>
-              <Text
-                style={[
-                  utilityStyles.text4Xl,
-                  utilityStyles.fontBold,
-                  lightModeStyles.textLight,
-                ]}
-              >
-                Registration Fee
-              </Text>
-            </View>
-            <View
-              style={[
-                utilityStyles.roundedXl,
-                utilityStyles.pMd,
-                lightModeStyles.borderColor,
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                { backgroundColor: "#fff", borderWidth: 0.5 },
-              ]}
-            >
-              <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.justifyBetween,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textMd,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Registration Fee Level 100
-                  </Text>
-                  <View style={[utilityStyles.flexRow, utilityStyles.gXs]}>
-                    <CheckLine
-                      width={16}
-                      height={16}
-                      color={colorPrimitives.info[400]}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.info[400] },
-                      ]}
-                    >
-                      Unpaid
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.g2Xs,
-                  ]}
-                >
-                  <View
-                    style={[
-                      utilityStyles.flexRow,
-                      utilityStyles.g2Xs,
-                      utilityStyles.alignCenter,
-                    ]}
-                  >
-                    <Level
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Software Engineering
-                    </Text>
-                  </View>
-                  <View>
-                    <Dot
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View>
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Level 200
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                    {
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Perspiciatis nesciunt fuga, numquam quia atque esse
-                </Text>
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignEnd,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.gXs,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <CalendarLine
-                    width={16}
-                    height={16}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                  <Text
-                    style={[
-                      utilityStyles.fontMedium,
-                      utilityStyles.textSm,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Date Incurred: 10 Dec 2026
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textLg,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    65,000 ₣
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View
-              style={[
-                utilityStyles.roundedXl,
-                utilityStyles.pMd,
-                lightModeStyles.borderColor,
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                { backgroundColor: "#fff", borderWidth: 0.5 },
-              ]}
-            >
-              <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.justifyBetween,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textMd,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Registration Fee Level 100
-                  </Text>
-                  <View style={[utilityStyles.flexRow, utilityStyles.gXs]}>
-                    <CheckLine
-                      width={16}
-                      height={16}
-                      color={colorPrimitives.info[400]}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.info[400] },
-                      ]}
-                    >
-                      Unpaid
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.g2Xs,
-                  ]}
-                >
-                  <View
-                    style={[
-                      utilityStyles.flexRow,
-                      utilityStyles.g2Xs,
-                      utilityStyles.alignCenter,
-                    ]}
-                  >
-                    <Level
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Software Engineering
-                    </Text>
-                  </View>
-                  <View>
-                    <Dot
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View>
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Level 200
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                    {
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Perspiciatis nesciunt fuga, numquam quia atque esse
-                </Text>
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignEnd,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.gXs,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <CalendarLine
-                    width={16}
-                    height={16}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                  <Text
-                    style={[
-                      utilityStyles.fontMedium,
-                      utilityStyles.textSm,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Date Incurred: 10 Dec 2026
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textLg,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    65,000 ₣
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View
-              style={[
-                utilityStyles.roundedXl,
-                utilityStyles.pMd,
-                lightModeStyles.borderColor,
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                { backgroundColor: "#fff", borderWidth: 0.5 },
-              ]}
-            >
-              <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.justifyBetween,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textMd,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Registration Fee Level 100
-                  </Text>
-                  <View style={[utilityStyles.flexRow, utilityStyles.gXs]}>
-                    <CheckLine
-                      width={16}
-                      height={16}
-                      color={colorPrimitives.info[400]}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.info[400] },
-                      ]}
-                    >
-                      Unpaid
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.g2Xs,
-                  ]}
-                >
-                  <View
-                    style={[
-                      utilityStyles.flexRow,
-                      utilityStyles.g2Xs,
-                      utilityStyles.alignCenter,
-                    ]}
-                  >
-                    <Level
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Software Engineering
-                    </Text>
-                  </View>
-                  <View>
-                    <Dot
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View>
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Level 200
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                    {
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Perspiciatis nesciunt fuga, numquam quia atque esse
-                </Text>
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignEnd,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.gXs,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <CalendarLine
-                    width={16}
-                    height={16}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                  <Text
-                    style={[
-                      utilityStyles.fontMedium,
-                      utilityStyles.textSm,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Date Incurred: 10 Dec 2026
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textLg,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    65,000 ₣
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View
-              style={[
-                utilityStyles.roundedXl,
-                utilityStyles.pMd,
-                lightModeStyles.borderColor,
-                utilityStyles.flexCol,
-                utilityStyles.gMd,
-                { backgroundColor: "#fff", borderWidth: 0.5 },
-              ]}
-            >
-              <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.justifyBetween,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textMd,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Registration Fee Level 100
-                  </Text>
-                  <View style={[utilityStyles.flexRow, utilityStyles.gXs]}>
-                    <CheckFilled
-                      width={16}
-                      height={16}
-                      color={colorPrimitives.success[400]}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        { color: colorPrimitives.success[400] },
-                      ]}
-                    >
-                      Paid
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.alignCenter,
-                    utilityStyles.g2Xs,
-                  ]}
-                >
-                  <View
-                    style={[
-                      utilityStyles.flexRow,
-                      utilityStyles.g2Xs,
-                      utilityStyles.alignCenter,
-                    ]}
-                  >
-                    <Level
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Software Engineering
-                    </Text>
-                  </View>
-                  <View>
-                    <Dot
-                      width={20}
-                      height={20}
-                      color={colorPrimitives.light.colorTextPrimary}
-                    />
-                  </View>
-                  <View>
-                    <Text
-                      style={[
-                        utilityStyles.fontMedium,
-                        utilityStyles.textSm,
-                        lightModeStyles.textLight,
-                      ]}
-                    >
-                      Level 200
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <View>
-                <Text
-                  style={[
-                    utilityStyles.fontMedium,
-                    utilityStyles.textSm,
-                    lightModeStyles.textLight,
-                    {
-                      lineHeight: 20,
-                    },
-                  ]}
-                >
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit.
-                  Perspiciatis nesciunt fuga, numquam quia atque esse
-                </Text>
-              </View>
-              <View
-                style={[
-                  utilityStyles.flexRow,
-                  utilityStyles.alignEnd,
-                  utilityStyles.justifyBetween,
-                ]}
-              >
-                <View
-                  style={[
-                    utilityStyles.flexRow,
-                    utilityStyles.gXs,
-                    utilityStyles.alignCenter,
-                  ]}
-                >
-                  <CalendarLine
-                    width={16}
-                    height={16}
-                    color={colorPrimitives.light.colorTextPrimary}
-                  />
-                  <Text
-                    style={[
-                      utilityStyles.fontMedium,
-                      utilityStyles.textSm,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    Date Incurred: 10 Dec 2026
-                  </Text>
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      utilityStyles.fontSemiBold,
-                      utilityStyles.textLg,
-                      lightModeStyles.textLight,
-                    ]}
-                  >
-                    65,000 ₣
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </>
+    <View style={styles.summary}>
+      <Text style={styles.summaryLabel}>{clear ? "Registration fees" : "Left to pay"}</Text>
+      {clear ? (
+        <View style={styles.clearRow}>
+          <CheckFilled width={24} height={24} color={c.success} />
+          <Text style={styles.clearText}>All paid</Text>
+        </View>
+      ) : (
+        <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.outstanding)} ${currency} left to pay`}>
+          {formatAmount(totals.outstanding)}
+          <Text style={styles.summaryCurrency}> {currency}</Text>
+        </Text>
+      )}
+      <Text style={styles.summaryMeta}>
+        {clear
+          ? `${formatAmount(totals.paid)} ${currency} paid across ${count} ${count === 1 ? "level" : "levels"}`
+          : `${totals.toPay} ${totals.toPay === 1 ? "fee" : "fees"} to pay · ${totals.settled} of ${count} paid`}
+      </Text>
+    </View>
   );
 }
-export default RegistrationFeeScreen;
+
+function FeeRow({ fee, currency, last }) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const tone = stateTone(fee.state, c);
+  const meta = [fee.specialty, fee.billedAt ? `Billed ${formatDay(fee.billedAt, true)}` : null].filter(Boolean).join(" · ");
+  const status = fee.state === "paid" && fee.paidAt ? `Paid ${formatDay(fee.paidAt, true)}` : tone.label;
+  return (
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={`${fee.title} registration fee, ${formatAmount(fee.amount)} ${currency}, ${status}`}
+    >
+      <View style={[styles.icon, { backgroundColor: fee.state === "paid" ? c.successSoft : c.primarySoft }]}>
+        <UserPlusFilled width={20} height={20} color={fee.state === "paid" ? c.successText : c.primaryText} />
+      </View>
+      <View style={[styles.rowBody, !last && styles.divider]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {fee.title}
+          </Text>
+          {meta ? (
+            <Text style={styles.rowMeta} numberOfLines={2}>
+              {meta}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.rowEnd}>
+          <Text style={[styles.rowAmount, fee.state !== "unpaid" && styles.rowAmountSettled]}>
+            {formatAmount(fee.amount)}
+            <Text style={styles.rowCurrency}> {currency}</Text>
+          </Text>
+          <View style={[styles.chip, { backgroundColor: tone.bg }]}>
+            <Text style={[styles.chipText, { color: tone.fg }]} numberOfLines={1}>
+              {status}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export default function RegistrationFeeScreen(props) {
+  return (
+    <ThemeScope>
+      <RegistrationFeeContent {...props} />
+    </ThemeScope>
+  );
+}
+
+function RegistrationFeeContent({ fees = MOCK_FEES }) {
+  const router = useRouter();
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  useStatusBarFor(c);
+  const user = useSelector((state) => state.auth.user);
+  const currency = getCurrencyLabel(user);
+  const totals = useMemo(() => registrationTotals(fees), [fees]);
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+            <Back width={22} height={22} color={c.textPrimary} />
+          </Pressable>
+          <Text style={styles.title} accessibilityRole="header">
+            Registration fees
+          </Text>
+        </View>
+
+        {fees.length ? (
+          <>
+            <Summary totals={totals} currency={currency} count={fees.length} />
+
+            <View style={{ gap: 8 }}>
+              <Text style={styles.sectionTitle}>By level</Text>
+              <View style={styles.card}>
+                {fees.map((fee, i) => (
+                  <FeeRow key={fee.id} fee={fee} currency={currency} last={i === fees.length - 1} />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.note}>
+              <InfoLine width={18} height={18} color={c.accentIcon} />
+              <Text style={styles.noteText}>
+                {totals.outstanding > 0
+                  ? "Pay at your school's finance office. A fee shows as paid here once the payment is recorded."
+                  : "Your school bills a registration fee each time you move up a level. Receipts are under Transactions."}
+              </Text>
+            </View>
+          </>
+        ) : (
+          <EmptyState mascot="sad" title="No registration fees" message="Registration fees your school bills will show here." />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const makeStyles = (c) => {
+  const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.page },
+    scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 40, gap: 20 },
+    // Same header as the other finance pages: the title is centred and the
+    // back button sits on top of the row at the left edge.
+    header: { minHeight: 44, justifyContent: "center" },
+    back: { position: "absolute", left: 0, zIndex: 1, padding: 4, marginLeft: -4 },
+    title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
+
+    summary: { gap: 2, padding: 18, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+    summaryLabel: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
+    summaryAmount: { fontFamily: "Poppins_700Bold", fontSize: 30, lineHeight: 40, color: c.textPrimary },
+    summaryCurrency: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textSecondary },
+    summaryMeta: { fontFamily: "Poppins_400Regular", fontSize: 13, color: c.textSecondary },
+    clearRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+    clearText: { fontFamily: "Poppins_700Bold", fontSize: 24, lineHeight: 32, color: c.successText },
+
+    sectionTitle: {
+      paddingHorizontal: 4,
+      fontFamily: "Poppins_500Medium",
+      fontSize: 12,
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
+      color: c.textSecondary,
+    },
+    card: { backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.border, overflow: "hidden" },
+    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14 },
+    icon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+    rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 72, paddingVertical: 12, paddingRight: 16 },
+    divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
+    rowTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+    rowMeta: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
+    rowEnd: { alignItems: "flex-end", gap: 4, flexShrink: 0, maxWidth: "48%" },
+    rowAmount: { fontFamily: "Poppins_700Bold", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+    rowAmountSettled: { color: c.textSecondary },
+    rowCurrency: { fontFamily: "Poppins_500Medium", fontSize: 11, color: muted },
+    chip: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999 },
+    chipText: { fontFamily: "Poppins_600SemiBold", fontSize: 11 },
+
+    note: { flexDirection: "row", gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.primarySoft },
+    noteText: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 20, color: c.noteText },
+  });
+};
