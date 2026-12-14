@@ -21,7 +21,14 @@ export const CATEGORY_STYLES = {
   info: { Line: InfoLine, Filled: InfoFilled, label: "General", color: "#0e7f91", backgroundColor: "#eefcfd" },
 };
 
-export const categoryStyle = (id) => CATEGORY_STYLES[id] ?? CATEGORY_STYLES.info;
+/** A label the app has no style for keeps the General look, under its own name. */
+export const categoryStyle = (id) => {
+  if (CATEGORY_STYLES[id]) return CATEGORY_STYLES[id];
+  const name = String(id ?? "").trim();
+  return name
+    ? { ...CATEGORY_STYLES.info, label: name.charAt(0).toUpperCase() + name.slice(1) }
+    : CATEGORY_STYLES.info;
+};
 
 /**
  * Style for a backend label (urgent, important, info, all): our icons and
