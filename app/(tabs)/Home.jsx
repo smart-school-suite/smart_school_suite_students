@@ -20,7 +20,10 @@ import { useAuth } from "../../context/authContext";
 import Announcement from "../../components/home/Announcement";
 import LiveTimetable from "../../components/home/LiveTimetable";
 import SectionHeader from "../../components/home/SectionHeader";
-import { studentElectionsResponse, studentExamsResponse } from "../../mocks/home";
+import { studentElectionsResponse } from "../../mocks/home";
+import { useGetAnnouncementLabels } from "../../hooks/api/announcement/useGetAnnouncementLabel";
+import { useMarkAnnouncementSeen, useStudentAnnouncements } from "../../hooks/api/announcement/useStudentAnnouncements";
+import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
 import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
 import { pickUpcomingExam } from "../../utils/homeData";
 import { toElectionCards } from "../../utils/electionData";
@@ -28,8 +31,8 @@ import ElectionCard from "../../components/home/ElectionCard";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 
-// The upcoming exam and the elections still come from the mocks until those
-// cards are wired in.
+// The elections and events still come from the mocks until those cards are
+// wired in.
 
 // Where each election card's action leads.
 const ELECTION_ROUTES = {
@@ -96,7 +99,14 @@ function HomeContent() {
   // Shares its cache with the Schedule tab.
   const timetable = useStudentTimetable(authUser?.id);
   const refetchTimetable = timetable.refetch;
-  const upcomingExam = useMemo(() => pickUpcomingExam(studentExamsResponse), []);
+  const announcements = useStudentAnnouncements(authUser?.id);
+  const announcementLabels = useGetAnnouncementLabels();
+  const markSeen = useMarkAnnouncementSeen(authUser?.id);
+  // Shares its cache with the Exams tab.
+  const exams = useGetAllExams(authUser?.id);
+  const upcomingExam = useMemo(() => pickUpcomingExam(exams.data?.data), [exams.data]);
+  const { refetch: refetchAnnouncements } = announcements;
+  const { refetch: refetchExams } = exams;
   const elections = useMemo(() => toElectionCards(studentElectionsResponse), []);
   const { width: screenWidth } = useWindowDimensions();
   const electionWidth = Math.min(Math.round(screenWidth * 0.82), 340);
@@ -107,16 +117,16 @@ function HomeContent() {
       .filter(Boolean)
       .join(" · ") || `${elections.length} ${elections.length === 1 ? "election" : "elections"}`;
   const [refreshing, setRefreshing] = useState(false);
-  // Pull down to reload the student's details (name, avatar, tuition owed)
-  // and their timetable.
+  // Pull down to reload the student's details (name, avatar, tuition owed),
+  // their timetable, announcements and exams.
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([getAuthenticatedUser(), refetchTimetable()]);
+      await Promise.allSettled([getAuthenticatedUser(), refetchTimetable(), refetchAnnouncements(), refetchExams()]);
     } finally {
       setRefreshing(false);
     }
-  }, [getAuthenticatedUser, refetchTimetable]);
+  }, [getAuthenticatedUser, refetchTimetable, refetchAnnouncements, refetchExams]);
   return (
     <>
       <SafeAreaView style={styles.screen}>
@@ -134,7 +144,11 @@ function HomeContent() {
           <View style={styles.content}>
             <HomeHeader user={authUser} />
             <LiveTimetable query={timetable} />
-            <Announcement />
+            <Announcement
+              query={announcements}
+              labelsQuery={announcementLabels}
+              onSeen={(id) => markSeen.mutate(id)}
+            />
             {upcomingExam ? (
               <View style={{ gap: 12 }}>
                 <SectionHeader

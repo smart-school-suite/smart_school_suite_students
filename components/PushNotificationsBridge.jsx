@@ -25,10 +25,23 @@ setPushTokenSyncAdapter(createDeviceApiAdapter(authAxios));
  *   channel for realtime in-app notifications (shown once, even when FCM
  *   delivers the same one).
  * - A new notification refreshes the notifications list and the bell's
- *   unread count.
+ *   unread count, and Home's announcements or exams when it is about them.
  * - A tap opens the notification's screen once navigation is ready and the
  *   student is signed in. A tap while signed out waits until they sign in.
  */
+/**
+ * Other lists a notification makes stale, by its type (the API's machine
+ * name, e.g. "announcement", "exam_timetable_published"): Home's
+ * announcements and its upcoming exam refresh as soon as one arrives.
+ */
+export function queriesToRefresh(notification) {
+  const hint = `${notification?.type ?? ""} ${notification?.data?.category ?? ""}`.toLowerCase();
+  const keys = [["notifications"]];
+  if (hint.includes("announcement")) keys.push(["announcements"]);
+  if (/exam|resit/.test(hint)) keys.push(["exams"]);
+  return keys;
+}
+
 export default function PushNotificationsBridge() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -40,7 +53,8 @@ export default function PushNotificationsBridge() {
   useEffect(
     () =>
       startPushNotifications({
-        onReceive: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        onReceive: (notification) =>
+          queriesToRefresh(notification).forEach((queryKey) => queryClient.invalidateQueries({ queryKey })),
         onOpen: (notification) => {
           setPendingRoute(notification.route);
           queryClient.invalidateQueries({ queryKey: ["notifications"] });

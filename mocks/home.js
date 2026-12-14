@@ -194,8 +194,11 @@ const tag = (name) => ({ id: `tag-${name.toLowerCase().replace(/\W+/g, "-")}`, n
 const hoursAgo = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
 const inDays = (from, d) => new Date(new Date(from).getTime() + d * 86400 * 1000).toISOString();
 
-// One row per announcement the student received: the recipient record
-// (seen_at) with its announcement, category and label loaded.
+// GET announcement/student/announcements (AnnouncementService::getAllStudentAnnouncements):
+// one row per announcement the student received, newest first: the recipient
+// record (seen_at) with its announcement, category and label loaded. Only
+// active, published, unexpired announcements. Content is HTML from the
+// editor; utils/homeData.js turns it into text.
 const received = (n, labelName, category, title, content, tags, publishedHoursAgo, seen) => {
   const published_at = hoursAgo(publishedHoursAgo);
   return {
@@ -205,7 +208,7 @@ const received = (n, labelName, category, title, content, tags, publishedHoursAg
     announcement: {
       id: `ann-${n}`,
       title,
-      content,
+      content: `<p>${content}</p>`, // HTML from the editor
       status: "active",
       published_at,
       expires_at: inDays(published_at, 7), // the backend sets publish + 7 days

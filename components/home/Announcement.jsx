@@ -1,10 +1,11 @@
+import { Skeleton } from "moti/skeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useNow } from "../../hooks/useNow";
-import { announcementLabelsResponse, studentAnnouncementsResponse } from "../../mocks/home";
 import { toAnnouncements, toAnnouncementTabs } from "../../utils/homeData";
+import { describeApiError } from "../../utils/safe";
 import FilterTab from "../ui/FilterTab";
 import AnnouncementCard from "./AnnouncementCard";
 import { categoryStyle } from "./announcementStyles";
@@ -25,15 +26,48 @@ function CategoryTab({ id, label, count, selected, onPress }) {
   );
 }
 
+/** A compact message in place of the cards: nothing to show, or a failure with a retry. */
+function Notice({ title, message, onRetry }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {message ? <Text style={styles.emptyText}>{message}</Text> : null}
+      {onRetry ? (
+        <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function Loading({ width }) {
+  const mode = useColors().scheme;
+  return (
+    <View style={{ gap: 12 }} accessibilityLabel="Loading announcements">
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {[90, 100, 110].map((w) => (
+          <Skeleton key={w} colorMode={mode} width={w} height={36} radius={18} />
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Skeleton colorMode={mode} width={width} height={220} radius={20} />
+        <Skeleton colorMode={mode} width={60} height={220} radius={20} />
+      </View>
+    </View>
+  );
+}
+
 /**
  * Announcements with category tabs ("All" selected by default). Tapping a
  * card opens a bottom sheet with all its details and marks it as read.
+ *
+ * `query` is useStudentAnnouncements' result (GET announcement/student/announcements),
+ * `labelsQuery` useGetAnnouncementLabels' (GET announcement-label), for the
+ * tabs' order and colours. `onSeen(id)` tells the API an announcement was read.
  */
-// Until the API is wired in, the mocks stand in for its responses.
-const MOCK_ITEMS = toAnnouncements(studentAnnouncementsResponse);
-const MOCK_TABS = toAnnouncementTabs(announcementLabelsResponse);
-
-function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
+function Announcement({ query, labelsQuery, onSeen }) {
   const styles = useThemedStyles(makeStyles);
   const { scheme } = useColors();
   const now = useNow(60000);
@@ -41,6 +75,10 @@ function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
   const cardWidth = Math.min(Math.round(screenWidth * 0.82), 360);
   const [category, setCategory] = useState("all");
   const [readIds, setReadIds] = useState(() => new Set());
+  const rows = query?.data?.data;
+  const items = useMemo(() => toAnnouncements(rows), [rows]);
+  const labels = labelsQuery?.data?.data;
+  const tabs = useMemo(() => toAnnouncementTabs(labels, items), [labels, items]);
 
   const list = useMemo(
     () =>
@@ -66,8 +104,27 @@ function Announcement({ items = MOCK_ITEMS, tabs = MOCK_TABS }) {
   // Opening an announcement shows all its details and marks it read.
   const open = (announcement) => {
     setReadIds((prev) => (prev.has(announcement.id) ? prev : new Set(prev).add(announcement.id)));
+    if (!announcement.seen) onSeen?.(announcement.id);
     SheetManager.show("announcement-sheet", { payload: { ...announcement, seen: true, scheme } });
   };
+
+  // A failed refresh keeps the announcements already shown.
+  if (query?.isLoading || !list.length) {
+    let body;
+    if (query?.isLoading) body = <Loading width={cardWidth} />;
+    else if (query?.isError) {
+      const { title, message } = describeApiError(query.error);
+      body = <Notice title={title} message={message} onRetry={() => query.refetch()} />;
+    } else {
+      body = <Notice title="No announcements" message="Announcements from your school will show here." />;
+    }
+    return (
+      <View style={styles.section}>
+        <SectionHeader title="Announcements" />
+        {body}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.section}>
@@ -145,4 +202,6 @@ const makeStyles = (c) =>
   },
   emptyTitle: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary },
   emptyText: { fontFamily: "Poppins_400Regular", fontSize: 13, textAlign: "center", color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
+  retry: { marginTop: 8, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, backgroundColor: c.primary },
+  retryText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: "#ffffff" },
   });
