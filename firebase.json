@@ -1,0 +1,10 @@
+{
+  "react-native": {
+    "messaging_auto_init_enabled": true,
+    "messaging_ios_auto_register_for_remote_messages": true,
+    "messaging_ios_foreground_presentation_options": [],
+    "messaging_android_notification_channel_id": "sss-general",
+    "messaging_android_headless_task_timeout": 30000,
+    "messaging_android_notification_color": "@color/notification_icon_color"
+  }
+}

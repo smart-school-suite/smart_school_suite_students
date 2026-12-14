@@ -136,6 +136,9 @@ or yarn install
 
 2. **Open on your device:** Scan the QR code displayed in your terminal with the Expo Go app on your phone, or click to run on an iOS simulator or Android emulator from the Expo Dev Tools UI in your browser.
 
+#### Push notifications
+Push notifications use React Native Firebase, which Expo Go cannot load. Expo Go still runs the rest of the app, with push turned off. To test notifications, build a development client (`eas build --profile development`) and start Metro with `npx expo start --dev-client`. Setup, the manual Firebase and Apple steps, and device testing are described in [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md). Run the push service tests with `npm run test:push`.
+
 ## USAGE
 Once the SSS Students application is successfully running on your device or emulator:
 
