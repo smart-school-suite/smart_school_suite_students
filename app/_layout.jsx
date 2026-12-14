@@ -14,7 +14,7 @@ import {
 } from "@react-navigation/native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SheetProvider } from "react-native-actions-sheet";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
@@ -36,7 +36,34 @@ export function ErrorBoundary(props) {
   return <ErrorFallback {...props} />;
 }
 
+// The native splash screen (configured in app.json) stays up until the app
+// can draw its first real screen: see useAppReady below.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/**
+ * True once the saved session has been read back from storage. Until then
+ * PersistGate draws nothing and the app doesn't yet know whether the student
+ * is signed in, so hiding the splash earlier shows a blank frame (or the
+ * sign-in screen for a moment). redux-persist gives up after its timeout, so
+ * this always becomes true.
+ */
+function useStoreRehydrated() {
+  const [rehydrated, setRehydrated] = useState(
+    () => persistor.getState().bootstrapped,
+  );
+
+  useEffect(() => {
+    if (rehydrated) return undefined;
+    const check = () => {
+      if (persistor.getState().bootstrapped) setRehydrated(true);
+    };
+    const unsubscribe = persistor.subscribe(check);
+    check(); // it may have finished before we subscribed
+    return unsubscribe;
+  }, [rehydrated]);
+
+  return rehydrated;
+}
 
 // Created once: building it inside the component dropped the whole cache on
 // every re-render of the root layout.
@@ -68,13 +95,19 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
+  const rehydrated = useStoreRehydrated();
+  // A font that fails to load falls back to the system font rather than
+  // keeping the splash up.
+  const fontsReady = loaded || Boolean(error);
+  const ready = fontsReady && rehydrated;
+
   useEffect(() => {
-    if (loaded || error) {
+    if (ready) {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [loaded, error]);
+  }, [ready]);
 
-  if (!loaded && !error) {
+  if (!ready) {
     return null;
   }
   return (
