@@ -1,0 +1,63 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useRootNavigationState, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import {
+  registerForPushNotifications,
+  startPushNotifications,
+  unregisterPushNotifications,
+} from "../services/push";
+
+/**
+ * Connects the push notification service to the app. Renders nothing.
+ *
+ * - Listens for notifications and taps for as long as the app runs.
+ * - After sign-in (or at start-up with a saved session) asks for notification
+ *   permission and gets the FCM token; on sign-out removes it.
+ * - A new notification refreshes the notifications list and the bell's
+ *   unread count.
+ * - A tap opens the notification's screen once navigation is ready and the
+ *   student is signed in. A tap while signed out waits until they sign in.
+ */
+export default function PushNotificationsBridge() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const navigationReady = Boolean(useRootNavigationState()?.key);
+  const isAuthenticated = useSelector((state) => Boolean(state.auth?.isAuthenticated));
+  const [pendingRoute, setPendingRoute] = useState(null);
+
+  useEffect(
+    () =>
+      startPushNotifications({
+        onReceive: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+        onOpen: (notification) => {
+          setPendingRoute(notification.route);
+          queryClient.invalidateQueries({ queryKey: ["notifications"] });
+        },
+      }),
+    [queryClient],
+  );
+
+  const wasAuthenticated = useRef(isAuthenticated);
+  useEffect(() => {
+    if (isAuthenticated) {
+      registerForPushNotifications({ prompt: true }).catch(() => {});
+    } else if (wasAuthenticated.current) {
+      unregisterPushNotifications().catch(() => {});
+    }
+    wasAuthenticated.current = isAuthenticated;
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!pendingRoute || !navigationReady || !isAuthenticated) return undefined;
+    // After this commit: on sign-in AppContent first sends the student to
+    // Home, and the notification's screen should open on top of it.
+    const timer = setTimeout(() => {
+      router.push(pendingRoute);
+      setPendingRoute(null);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [pendingRoute, navigationReady, isAuthenticated, router]);
+
+  return null;
+}

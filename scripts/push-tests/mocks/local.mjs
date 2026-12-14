@@ -1,0 +1,10 @@
+export const l = { presented: [], tap: null, launch: null, permission: "granted", requested: 0 };
+export const ANDROID_CHANNEL_ID = "sss-general";
+export const ensureAndroidChannel = async () => {};
+export const configureForegroundPresentation = () => {};
+export const presentLocalNotification = async (n) => { l.presented.push(n); };
+export const getPermission = async () => ({ status: l.permission, canAskAgain: true });
+export const requestPermission = async () => { l.requested += 1; return { status: l.permission, canAskAgain: true }; };
+export const onNotificationTapped = (fn) => { l.tap = fn; return () => { l.tap = null; }; };
+export const takeLaunchNotificationTap = async () => l.launch;
+export const tappedNotificationData = (r) => ({ data: r.data, title: r.title ?? null, body: null, messageId: r.messageId ?? null });
