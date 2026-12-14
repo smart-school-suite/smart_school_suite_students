@@ -47,9 +47,10 @@ The service detects that and turns itself off, so use a development build (below
 | `unregisterPushNotifications()` | Sign-out. Unregisters on the server (once connected), deletes the FCM token so the next student gets a new one, and clears local state. |
 | `startPushNotifications({ onReceive, onOpen })` | Starts the message and tap listeners. The bridge calls this once. |
 | `receiveRealtimeNotification(payload)` | Entry point for a Laravel broadcast notification received over Ably. It shares duplicate detection with FCM. |
+| `startRealtimeNotifications({ http, studentId, onResync })` | Connects to Ably and listens on the student's notification channel (see [Realtime in-app notifications](#realtime-in-app-notifications-ably)). Returns a function that disconnects. The bridge calls it while a student is signed in. |
 | `handleIncomingNotification(n)` | The shared path every source goes through. |
 | `getPushState()` / `subscribePushState(fn)` | `{ available, permission, token }`, for a future settings row. |
-| `setPushTokenSyncAdapter({ register, unregister })` | Connects token sync to the API. Not set yet, so nothing is sent. |
+| `setPushTokenSyncAdapter({ register, unregister })` | Connects token sync to the API. The bridge sets it to `createDeviceApiAdapter(authAxios)`. |
 | `buildDeviceRegistration(token)` | The payload the server will receive (see below). |
 | `routeForNotification(data)` | The screen a notification opens. |
 
@@ -63,6 +64,7 @@ The service detects that and turns itself off, so use a development build (below
 | `expo-build-properties` | ~58.0.11 | iOS `useFrameworks: "dynamic"`, which Firebase iOS SDK 13+ (Swift Package Manager only) requires. |
 | `expo-device` | ~58.0.5 | Device name, model and OS version for the token registration. |
 | `expo-dev-client` | ~58.0.15 | Development builds, because Expo Go cannot load React Native Firebase. |
+| `@ably/pubsub-device` | ^3.4.0 | Ably's realtime client for apps on users' devices (it replaces `new Ably.Realtime` from the `ably` package with `createClient`). Pure JavaScript: no native code or config plugin. Metro picks its React Native build. |
 
 Versions follow the Expo SDK 58 list (`expo/bundledNativeModules.json`).
 
@@ -168,9 +170,7 @@ iOS only delivers data-only messages to a suspended app when they set `content-a
 
 ## Duplicates (FCM and Ably)
 
-**Ably status:** the student app has no Ably client today. Ably is used by the desktop admin app, and the API's Ably token route exists. The app's in-app notifications come from `GET student/notifications`, which is unchanged. The bell count and the notifications screen now also refresh whenever a push arrives.
-
-When Ably is added to the student app, its listener on `private-App.Models.Student.{id}` should call `receiveRealtimeNotification(payload)` and display nothing itself.
+While the app is open, a notification can arrive over Ably and over FCM (see [Realtime in-app notifications](#realtime-in-app-notifications-ably)). Both go through `handleIncomingNotification`, so the student sees it once.
 
 How duplicates are detected:
 
@@ -183,6 +183,19 @@ How duplicates are detected:
 - **Taps.** A tap reported twice (iOS reports it to both Firebase and `expo-notifications`, and a cold start through both launch APIs) opens the screen once.
 
 This works across FCM and Ably because the API puts the same notification id in both: broadcasts carry it as `id`, FCM messages as `data.notification_id`.
+
+## Realtime in-app notifications (Ably)
+
+`services/push/realtime.js`, started by `PushNotificationsBridge` while a student is signed in.
+
+- **Channel.** `private:App.Models.Student.{id}`. Laravel broadcasts every notification there. The message name is `Illuminate\Notifications\Events\BroadcastNotificationCreated`, and the data is the notification's fields plus `id` (the same id as the in-app list and FCM's `data.notification_id`) and `type` (the PHP class; the notification's own type is in the data). Other messages are ignored.
+- **What happens to a notification.** It goes to `receiveRealtimeNotification`. The first copy shows a banner and refreshes the bell and the list; an FCM copy of the same notification shows nothing.
+- **Authentication.** The app holds no Ably key. Ably's `authCallback` calls `GET auth/ably-token` with the student's session; the API returns a token request for that student only (`clientId` = student id), allowed to subscribe to their own channels and nothing else. Ably asks again before the token expires. If the API refuses (for example the session expired), Ably retries later, and the app's 401 handling signs the student out, which closes the connection.
+- **Background.** The connection is closed when the app goes to the background (FCM covers that time) and reopened when it comes back.
+- **Missed notifications.** After a reconnection, or a return to the foreground, the notifications list is refetched (`onResync`), since Ably only replays the last two minutes.
+- **Sign-out or another student.** The connection closes; a new one is opened for the next student.
+
+To check it on a device: sign in, keep the app open, and trigger something that notifies the student (a payment, or `POST student/notifications/test`). A banner appears within a second or two, and the bell count goes up. The API needs `BROADCAST_CONNECTION=ably` and `ABLY_KEY` set, and a queue worker running. In development, `[realtime]` lines in the Metro log show connection problems.
 
 ## Manual Firebase and Apple configuration still required
 

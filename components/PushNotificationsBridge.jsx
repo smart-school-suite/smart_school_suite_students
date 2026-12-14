@@ -8,6 +8,7 @@ import {
   registerForPushNotifications,
   setPushTokenSyncAdapter,
   startPushNotifications,
+  startRealtimeNotifications,
   unregisterPushNotifications,
 } from "../services/push";
 
@@ -20,6 +21,9 @@ setPushTokenSyncAdapter(createDeviceApiAdapter(authAxios));
  * - Listens for notifications and taps for as long as the app runs.
  * - After sign-in (or at start-up with a saved session) asks for notification
  *   permission and gets the FCM token; on sign-out removes it.
+ * - While the app is open and the student signed in, listens on their Ably
+ *   channel for realtime in-app notifications (shown once, even when FCM
+ *   delivers the same one).
  * - A new notification refreshes the notifications list and the bell's
  *   unread count.
  * - A tap opens the notification's screen once navigation is ready and the
@@ -30,6 +34,7 @@ export default function PushNotificationsBridge() {
   const queryClient = useQueryClient();
   const navigationReady = Boolean(useRootNavigationState()?.key);
   const isAuthenticated = useSelector((state) => Boolean(state.auth?.isAuthenticated));
+  const studentId = useSelector((state) => state.auth?.user?.id ?? null);
   const [pendingRoute, setPendingRoute] = useState(null);
 
   useEffect(
@@ -53,6 +58,17 @@ export default function PushNotificationsBridge() {
     }
     wasAuthenticated.current = isAuthenticated;
   }, [isAuthenticated]);
+
+  // Realtime notifications over Ably, for the signed-in student only. A new
+  // student (or a sign-out) closes the old connection.
+  useEffect(() => {
+    if (!isAuthenticated || !studentId) return undefined;
+    return startRealtimeNotifications({
+      http: authAxios,
+      studentId,
+      onResync: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    });
+  }, [isAuthenticated, studentId, queryClient]);
 
   useEffect(() => {
     if (!pendingRoute || !navigationReady || !isAuthenticated) return undefined;

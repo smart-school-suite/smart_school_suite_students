@@ -17,6 +17,7 @@ const work = mkdtempSync(join(tmpdir(), "push-tests-"));
 
 const rewrites = [
   [/from "@react-native-async-storage\/async-storage"/g, 'from "./mocks/asyncStorage.mjs"'],
+  [/from "@ably\/pubsub-device"/g, 'from "./mocks/ably.mjs"'],
   [/from "expo-constants"/g, 'from "./mocks/constants.mjs"'],
   [/from "expo-device"/g, 'from "./mocks/device.mjs"'],
   [/from "react-native"/g, 'from "./mocks/rn.mjs"'],
@@ -26,7 +27,7 @@ const rewrites = [
 ];
 
 try {
-  for (const name of ["payload", "dedupe", "tokenSync", "pushService", "background", "deviceApi"]) {
+  for (const name of ["payload", "dedupe", "tokenSync", "pushService", "background", "deviceApi", "realtime"]) {
     let code = readFileSync(join(source, `${name}.js`), "utf8");
     for (const [pattern, replacement] of rewrites) code = code.replace(pattern, replacement);
     writeFileSync(join(work, `${name}.mjs`), code);
