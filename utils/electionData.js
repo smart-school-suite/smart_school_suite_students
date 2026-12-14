@@ -110,3 +110,15 @@ export function toElectionCards(rows, now = new Date()) {
     .filter(Boolean)
     .sort((a, b) => order[a.phase] - order[b.phase] || (a.end ?? 0) - (b.end ?? 0));
 }
+
+/** How long an election stays on Home after voting ends (its results card). */
+export const RESULTS_ON_HOME_DAYS = 14;
+
+/**
+ * Home's cards: every election still running, and those that ended in the
+ * last RESULTS_ON_HOME_DAYS days (older ones stay in the election history).
+ */
+export function toHomeElectionCards(rows, now = new Date()) {
+  const cutoff = now.getTime() - RESULTS_ON_HOME_DAYS * 86400000;
+  return toElectionCards(rows, now).filter((e) => e.phase !== "results" || !e.end || e.end.getTime() >= cutoff);
+}
