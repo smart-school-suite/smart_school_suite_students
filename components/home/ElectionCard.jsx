@@ -3,6 +3,7 @@ import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { windowLabel } from "../../utils/electionData";
 import Pill from "./Pill";
+import { richTextToPlain } from "../../utils/richText";
 
 // What each phase looks like and offers. The action is the one thing the
 // student can do now: a solid button when it needs them, an outline one when
@@ -83,7 +84,7 @@ export default function ElectionCard({ election, width, onAction }) {
         </Text>
         {election.description ? (
           <Text style={styles.description} numberOfLines={2}>
-            {election.description}
+            {richTextToPlain(election.description)}
           </Text>
         ) : null}
       </View>

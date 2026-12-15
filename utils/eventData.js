@@ -2,6 +2,7 @@
 // see mocks/home.js) into what the Home event cards show. Tolerates missing
 // or partial data.
 import { assetUrl } from "./assets";
+import { richTextToPlain } from "./richText";
 
 const toDate = (value) => {
   if (!value) return null;
@@ -98,7 +99,8 @@ export function toEventDetail(raw, now = new Date()) {
           : "Coming up";
   return {
     ...card,
-    description: card.description === "No description available" ? "" : card.description,
+    // The API's placeholder, or an empty editor value ("<p></p>"), means none.
+    description: ["", "No description available"].includes(richTextToPlain(card.description)) ? "" : card.description,
     tags,
     status,
     statusLabel,

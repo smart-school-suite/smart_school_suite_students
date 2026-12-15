@@ -2,6 +2,7 @@
 // the Courses screen shows. Every function tolerates missing or partial data.
 import { assetUrl } from "./assets";
 import { TAG_COLORS } from "./tagColors";
+import { richTextOrEmpty, richTextToPlain } from "./richText";
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -104,7 +105,7 @@ export function toCourseGroups(groups, detailsById = {}, timetable = null) {
             code: c.course_code ?? detail.course_code ?? "",
             title: c.course_title ?? detail.course_title ?? "Untitled course",
             credit: Number(c.credit ?? detail.credit) || 0,
-            description: c.description ?? detail.description ?? "",
+            description: richTextOrEmpty(c.description ?? detail.description ?? ""),
             status: c.status ?? detail.status ?? "active",
             semesterId: group.semesterId ?? detail.semester_id ?? null,
             semester: semesterLabel(group.semester ?? detail.semester?.name),
@@ -192,7 +193,7 @@ const searchText = (course) =>
       ...(course.lecturers ?? []).map((l) => l.name),
       ...(course.types ?? []).map((t) => t.label),
       course.joint ? "joint" : "",
-      course.description,
+      richTextToPlain(course.description),
     ].join(" "),
   );
 

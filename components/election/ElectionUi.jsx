@@ -7,6 +7,7 @@ import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { windowLabel } from "../../utils/electionData";
 import { phases } from "../home/ElectionCard";
 import Pill from "../home/Pill";
+import RichContent from "../ui/RichContent";
 
 /**
  * The frame every election screen shares: a back button and centred title,
@@ -64,7 +65,7 @@ export function ElectionSummary({ election }) {
       <Text style={styles.summaryTitle} accessibilityRole="header">
         {election.title}
       </Text>
-      {election.description ? <Text style={styles.summaryText}>{election.description}</Text> : null}
+      {election.description ? <RichContent html={election.description} style={styles.summaryText} gap={6} /> : null}
       {dates ? (
         <View style={styles.window}>
           <View style={styles.windowHead}>

@@ -17,6 +17,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { toEventDetail } from "../../utils/eventData";
 import { describeApiError } from "../../utils/safe";
+import RichContent from "../../components/ui/RichContent";
 
 // Shown for an event without a picture (the same as on Home).
 const EVENT_IMAGE = require("../../assets/images/event-img.jpg");
@@ -159,7 +160,7 @@ function EventDetailContent() {
           {event.description ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>About this event</Text>
-              <Text style={styles.description}>{event.description}</Text>
+              <RichContent html={event.description} style={styles.description} selectable />
             </View>
           ) : null}
 

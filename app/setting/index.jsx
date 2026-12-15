@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import { AdditionalFeeFilled } from "../../assets/icons/AdditionalFeeFilled";
 import { Back } from "../../assets/icons/Back";
 import { BellFilled } from "../../assets/icons/BellFilled";
+import { CalendarFilled } from "../../assets/icons/CalendarFilled";
 import { CacheFilled } from "../../assets/icons/CacheFilled";
 import { ElectionFilled } from "../../assets/icons/ElectionFilled";
 import { FormFilled } from "../../assets/icons/FormFilled";
@@ -36,6 +37,12 @@ const APP_VERSION = Constants.expoConfig?.version ?? null;
 function buildSections(router, themeChoice) {
   const go = (path) => () => router.push(path);
   return [
+    {
+      title: "Academics",
+      rows: [
+        { icon: CalendarFilled, label: "Semesters", hint: "Dates, progress and courses", onPress: go("/setting/academics/Semesters") },
+      ],
+    },
     {
       title: "Finances",
       rows: [

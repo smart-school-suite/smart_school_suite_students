@@ -6,6 +6,8 @@ import { FeeIcon, FeeStatusChip, feeTone } from "../../components/fees/feeParts"
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { dueLabel, formatDay } from "../../utils/additionalFeeData";
 import { formatAmount } from "../../utils/student";
+import RichContent from "../../components/ui/RichContent";
+import { richTextToPlain } from "../../utils/richText";
 
 /**
  * One additional fee. Opened with
@@ -68,8 +70,8 @@ function AdditionalFeeSheetBody(props) {
             <View style={styles.about}>
               <Text style={styles.aboutLabel}>What it&apos;s for</Text>
               {fee.reason ? <Text style={styles.reason}>{fee.reason}</Text> : null}
-              {fee.description && fee.description !== fee.reason ? (
-                <Text style={styles.description}>{fee.description}</Text>
+              {fee.description && richTextToPlain(fee.description) !== fee.reason ? (
+                <RichContent html={fee.description} style={styles.description} gap={6} />
               ) : null}
             </View>
           ) : null}

@@ -9,6 +9,7 @@ import { Star } from "../../assets/icons/Star";
 import { CourseCodeRow, CourseTypePills, JointCourseCard, lecturerInitials } from "../../components/course/courseParts";
 import Avatar from "../../components/ui/Avatar";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import RichContent from "../../components/ui/RichContent";
 
 function SectionTitle({ children }) {
   const styles = useThemedStyles(makeStyles);
@@ -74,9 +75,7 @@ function CourseSheetBody(props) {
           {course.description ? (
             <View style={styles.section}>
               <SectionTitle>About this course</SectionTitle>
-              <Text style={styles.body} selectable>
-                {course.description}
-              </Text>
+              <RichContent html={course.description} style={styles.body} selectable />
             </View>
           ) : null}
 

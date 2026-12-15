@@ -7,6 +7,7 @@ import Pill from "../../components/home/Pill";
 import { softTone } from "../../theme/palette";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { timeAgo } from "../../utils/schedule";
+import RichContent from "../../components/ui/RichContent";
 
 const formatPosted = (value) => {
   const d = new Date(value);
@@ -98,9 +99,7 @@ function AnnouncementSheetBody(props) {
 
           <View style={styles.divider} />
 
-          <Text style={styles.body} selectable>
-            {a.content}
-          </Text>
+          <RichContent html={a.contentHtml || a.content} style={styles.body} selectable />
 
           {tags.length ? (
             <View style={styles.tags}>

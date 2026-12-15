@@ -1,6 +1,7 @@
 // Turns the student's elections (GET election/student/upcoming-elections, see
 // mocks/home.js) into what the Home election cards show. Tolerates missing
 // or partial data.
+import { richTextOrEmpty } from "./richText";
 
 const toDate = (value) => {
   if (!value) return null;
@@ -53,7 +54,7 @@ export function toElectionCard(raw, now = new Date()) {
     phase = "results";
   else phase = "soon";
 
-  const base = { id: raw.election_id, title: raw.title || "Election", description: raw.description || "", phase };
+  const base = { id: raw.election_id, title: raw.title || "Election", description: richTextOrEmpty(raw.description), phase };
 
   switch (phase) {
     case "apply":

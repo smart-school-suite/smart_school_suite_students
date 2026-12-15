@@ -1,5 +1,6 @@
 // Turns backend responses (see mocks/home.js for their shapes) into what the
 // Home screen shows. Every function tolerates missing or partial data.
+import { richTextOrEmpty, richTextToPlain } from "./richText";
 import { fromDateKey, toDateKey } from "./schedule";
 
 /** Laravel may hand JSON columns back still encoded as a string. */
@@ -12,32 +13,6 @@ const parseJson = (value, fallback) => {
   }
 };
 
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-
-/**
- * Announcement content is written in a rich-text editor, so it comes as
- * HTML. The app shows plain text: paragraphs and line breaks stay, list items
- * get a bullet, every other tag goes.
- */
-export function htmlToText(html) {
-  if (typeof html !== "string" || !html) return "";
-  return html
-    .replace(/<\s*br\s*\/?>/gi, "\n")
-    .replace(/<\s*li[^>]*>/gi, "• ")
-    .replace(/<\s*\/\s*(p|div|li|h[1-6]|blockquote|ul|ol)\s*>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, code) => {
-      if (code[0] === "#") {
-        const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-        return Number.isFinite(n) ? String.fromCodePoint(n) : m;
-      }
-      return ENTITIES[code.toLowerCase()] ?? m;
-    })
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 /** Student announcements response -> flat list the cards and sheet use, newest first. */
 export function toAnnouncements(rows) {
   return (Array.isArray(rows) ? rows : [])
@@ -49,7 +24,9 @@ export function toAnnouncements(rows) {
       return {
         id: a.id,
         title: a.title ?? "",
-        content: htmlToText(a.content),
+        // Written in a rich text editor: plain text for the card, HTML for the sheet.
+        content: richTextToPlain(a.content),
+        contentHtml: richTextOrEmpty(a.content),
         published_at: a.published_at ?? a.created_at ?? null,
         expires_at: a.expires_at ?? null,
         label: label?.name ?? "info",
