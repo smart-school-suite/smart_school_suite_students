@@ -16,7 +16,7 @@ function messaging() {
   if (inExpoGo) return null;
   if (!instance) {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      // Loaded lazily: the module is missing in Expo Go.
       messagingModule = require("@react-native-firebase/messaging");
       instance = messagingModule.getMessaging();
     } catch (error) {

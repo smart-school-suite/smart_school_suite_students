@@ -1,0 +1,79 @@
+# Beta builds: every push to master (and manual runs) builds a signed APK
+# and keeps it as a workflow artifact. Beta builds never create a GitHub
+# Release; releases come only from version tags (android-release.yml).
+# See docs/ANDROID_CICD.md.
+name: Android beta build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".vscode/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch supersedes a build still running.
+concurrency:
+  group: android-beta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: Work out the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      version-name: ${{ steps.version.outputs.version_name }}
+      version-code: ${{ steps.version.outputs.version_code }}
+      apk-name: ${{ steps.names.outputs.apk }}
+      artifact-name: ${{ steps.names.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Commit
+        id: commit
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "time=$(git log -1 --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Version
+        id: version
+        env:
+          COMMIT_TIME: ${{ steps.commit.outputs.time }}
+          RUN: ${{ github.run_number }}
+        run: node scripts/ci/android-version.mjs beta --commit-time "$COMMIT_TIME" --run "$RUN"
+
+      - name: Names
+        id: names
+        env:
+          NAME: ${{ steps.version.outputs.version_name }}
+          RUN: ${{ github.run_number }}
+        run: |
+          base="${NAME%%-beta.*}"
+          echo "apk=SmartSchoolSuite-Android-Beta-${base}-build-${RUN}.apk" >> "$GITHUB_OUTPUT"
+          echo "artifact=smart-school-suite-android-beta-build-${RUN}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: version
+    uses: ./.github/workflows/android-build.yml
+    with:
+      ref: ${{ needs.version.outputs.sha }}
+      build-kind: beta
+      version-name: ${{ needs.version.outputs.version-name }}
+      version-code: ${{ needs.version.outputs.version-code }}
+      apk-name: ${{ needs.version.outputs.apk-name }}
+      artifact-name: ${{ needs.version.outputs.artifact-name }}
+      retention-days: 30
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
