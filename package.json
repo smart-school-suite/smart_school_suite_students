@@ -11,7 +11,8 @@
     "lint": "expo lint",
     "convert:svgs": "node scripts/convert-svgs.js",
     "test:push": "node scripts/push-tests/run.mjs",
-    "test:rich-text": "node scripts/rich-text-tests/run.mjs"
+    "test:rich-text": "node scripts/rich-text-tests/run.mjs",
+    "test:profile-edit": "node scripts/profile-edit-tests/run.mjs"
   },
   "dependencies": {
     "@ably/pubsub-device": "^3.4.0",
