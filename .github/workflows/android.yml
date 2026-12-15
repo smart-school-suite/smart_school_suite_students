@@ -1,71 +1,108 @@
-# Releases: pushing a version tag (v1.2.0, or v1.3.0-beta.1 for a
-# prerelease) builds that exact commit, checks it is on master, and
-# publishes a GitHub Release with the signed APK. It can be re-run by hand
-# for an existing tag (Actions > Android release > Run workflow); the same
-# checks apply. An already published release is never changed.
-# See docs/ANDROID_CICD.md.
-name: Android release
+# Android builds for the student app. One workflow on purpose: beta builds
+# and releases share this workflow's run number, which is what makes their
+# versionCodes one increasing sequence (see scripts/ci/android-version.mjs).
+# Do not rename or split this file; if it ever is, raise the repository
+# variable ANDROID_VERSION_CODE_OFFSET (docs/ANDROID_CICD.md, "Versions").
+#
+#   push to dev                 -> beta: signed APK as a workflow artifact, no release
+#   push tag v1.2.0 (on master) -> release: signed APK published as a GitHub Release
+#   Run workflow (manual)       -> beta of the chosen branch, or release of an existing tag
+name: Android
 
 on:
   push:
+    branches: [dev]
     tags: ["v*"]
+    # Not applied to tag pushes (GitHub never path-filters tags).
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".vscode/**"
   workflow_dispatch:
     inputs:
+      kind:
+        description: beta builds the branch selected above; release builds an existing tag (the branch is ignored)
+        type: choice
+        options: [beta, release]
+        default: beta
       tag:
-        description: Existing version tag to release, e.g. v1.0.0 (its commit must be on master)
-        required: true
+        description: For a release only, an existing version tag on master, e.g. v1.0.0
         type: string
+        required: false
 
 permissions:
   contents: read
 
-# One run per tag at a time; a duplicate event waits instead of racing.
+# Betas: a newer push to the branch cancels an older build still running.
+# Releases: one run per tag at a time; a second one waits, never cancels.
 concurrency:
-  group: android-release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-  cancel-in-progress: false
+  group: >-
+    ${{ ((github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.kind == 'release'))
+    && format('android-release-{0}', github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name)
+    || format('android-beta-{0}', github.ref) }}
+  cancel-in-progress: ${{ !((github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.kind == 'release')) }}
 
 jobs:
   prepare:
-    name: Validate the tag
+    name: Work out what to build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
+      kind: ${{ steps.what.outputs.kind }}
+      tag: ${{ steps.what.outputs.tag }}
       sha: ${{ steps.commit.outputs.sha }}
       version-name: ${{ steps.version.outputs.version_name }}
       version-code: ${{ steps.version.outputs.version_code }}
-      prerelease: ${{ steps.kind.outputs.prerelease }}
-      apk-name: ${{ steps.kind.outputs.apk }}
-      artifact-name: ${{ steps.kind.outputs.artifact }}
+      prerelease: ${{ steps.names.outputs.prerelease }}
+      apk-name: ${{ steps.names.outputs.apk }}
+      artifact-name: ${{ steps.names.outputs.artifact }}
+      retention-days: ${{ steps.names.outputs.retention }}
     steps:
-      - name: Tag
-        id: tag
+      - name: Beta or release
+        id: what
         env:
-          INPUT_TAG: ${{ inputs.tag }}
-          REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
           EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_KIND: ${{ inputs.kind }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [[ "$EVENT" == workflow_dispatch ]]; then tag="$INPUT_TAG"; else
-            [[ "$REF_TYPE" == tag ]] || { echo "::error::This workflow only runs for tags."; exit 1; }
-            tag="$REF_NAME"
+          if [[ "$EVENT" == push && "$REF_TYPE" == tag ]]; then kind=release; tag="$REF_NAME"
+          elif [[ "$EVENT" == workflow_dispatch && "$INPUT_KIND" == release ]]; then kind=release; tag="$INPUT_TAG"
+          else kind=beta; tag=""
           fi
-          # Cheap check before anything uses it; the full rule is in android-version.mjs.
-          [[ "$tag" =~ ^v[0-9A-Za-z.-]+$ ]] || { echo "::error title=Invalid tag::'$tag' is not a version tag."; exit 1; }
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$kind" == release ]]; then
+            # Cheap check before anything uses it; the full rule is in android-version.mjs.
+            [[ "$tag" =~ ^v[0-9A-Za-z.-]+$ ]] || { echo "::error title=Invalid tag::'$tag' is not a version tag (e.g. v1.0.0)."; exit 1; }
+          fi
+          { echo "kind=$kind"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+          echo "Building a $kind${tag:+ of $tag}."
 
-      - name: Check out the tag
+      - name: Check out (beta)
+        if: steps.what.outputs.kind == 'beta'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Check out the tag (release)
+        if: steps.what.outputs.kind == 'release'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.what.outputs.tag }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Tagged commit must be on master
+      - name: Commit to build
         id: commit
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          KIND: ${{ steps.what.outputs.kind }}
+          TAG: ${{ steps.what.outputs.tag }}
         run: |
+          if [[ "$KIND" == beta ]]; then
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Releases only from master, whatever branch the tag was made on.
           sha=$(git rev-parse --verify "refs/tags/${TAG}^{commit}") || { echo "::error::Tag $TAG does not exist."; exit 1; }
           git fetch --no-tags --quiet origin +refs/heads/master:refs/remotes/origin/master
           if ! git merge-base --is-ancestor "$sha" origin/master; then
@@ -73,44 +110,84 @@ jobs:
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "time=$(git log -1 --format=%ct "$sha")" >> "$GITHUB_OUTPUT"
           echo "Tag $TAG -> $sha (on master)"
 
-      - name: Version from the tag
+      - name: Release must not already be published
+        if: steps.what.outputs.kind == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.what.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
+            echo "::error title=Already released::A published release for $TAG already exists. It is never overwritten: tag a new version instead."
+            exit 1
+          fi
+
+      # Each published release records its versionCode in a hidden line of its
+      # notes. A new build must be above all of them, which catches a counter
+      # restart before it produces an APK that can't update installed apps.
+      - name: Highest released versionCode
+        id: released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          highest=0
+          for page in $(seq 1 20); do
+            json=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100&page=$page")
+            count=$(jq length <<<"$json")
+            for c in $(jq -r '.[] | select(.draft | not) | (.body // "") | capture("<!-- android-version-code: (?<c>[0-9]+) -->").c' <<<"$json"); do
+              if (( c > highest )); then highest=$c; fi
+            done
+            if (( count < 100 )); then break; fi
+          done
+          echo "highest=$highest" >> "$GITHUB_OUTPUT"
+          echo "Highest released versionCode: $highest"
+
+      - name: Version
         id: version
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
-          COMMIT_TIME: ${{ steps.commit.outputs.time }}
-        run: node scripts/ci/android-version.mjs release --tag "$TAG" --commit-time "$COMMIT_TIME"
+          KIND: ${{ steps.what.outputs.kind }}
+          TAG: ${{ steps.what.outputs.tag }}
+          RUN: ${{ github.run_number }}
+          OFFSET: ${{ vars.ANDROID_VERSION_CODE_OFFSET }}
+          AFTER: ${{ steps.released.outputs.highest }}
+        run: |
+          if [[ "$KIND" == release ]]; then
+            node scripts/ci/android-version.mjs release --tag "$TAG" --run "$RUN" --offset "$OFFSET" --after "$AFTER"
+          else
+            node scripts/ci/android-version.mjs beta --run "$RUN" --offset "$OFFSET" --after "$AFTER"
+          fi
 
-      - name: Release kind and names
-        id: kind
+      - name: Names
+        id: names
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          KIND: ${{ steps.what.outputs.kind }}
+          TAG: ${{ steps.what.outputs.tag }}
+          NAME: ${{ steps.version.outputs.version_name }}
+          CODE: ${{ steps.version.outputs.version_code }}
           TAG_PRERELEASE: ${{ steps.version.outputs.tag_prerelease }}
           # Repository variable; anything but "false" (including unset) means prerelease.
           PRERELEASE_SETTING: ${{ vars.ANDROID_RELEASE_PRERELEASE }}
-          VERSION: ${{ steps.version.outputs.version_name }}
         run: |
+          if [[ "$KIND" == beta ]]; then
+            {
+              echo "prerelease=true"
+              echo "apk=SmartSchoolSuite-Android-Beta-${NAME%%-beta.*}-build-${CODE}.apk"
+              echo "artifact=smart-school-suite-android-beta-build-${CODE}"
+              echo "retention=30"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ "$TAG_PRERELEASE" == true || "$PRERELEASE_SETTING" != false ]]; then pre=true; else pre=false; fi
           {
             echo "prerelease=$pre"
             echo "apk=SmartSchoolSuite-Android-${TAG}.apk"
             echo "artifact=smart-school-suite-android-release-${TAG}"
+            echo "retention=90"
           } >> "$GITHUB_OUTPUT"
           app_version=$(node -p 'require("./app.json").expo.version')
-          if [[ "${VERSION%%-*}" != "$app_version" ]]; then
-            echo "::warning title=app.json version differs::Releasing $VERSION, but app.json says $app_version at this commit. The tag wins; consider updating app.json."
-          fi
-
-      - name: Release must not already be published
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.tag.outputs.tag }}
-        run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
-            echo "::error title=Already released::A published release for $TAG already exists. It is never overwritten: tag a new version instead."
-            exit 1
+          if [[ "${NAME%%-*}" != "$app_version" ]]; then
+            echo "::warning title=app.json version differs::Releasing $NAME, but app.json says $app_version at this commit. The tag wins; consider updating app.json."
           fi
 
   build:
@@ -119,21 +196,23 @@ jobs:
     uses: ./.github/workflows/android-build.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
-      build-kind: release
+      build-kind: ${{ needs.prepare.outputs.kind }}
       version-name: ${{ needs.prepare.outputs.version-name }}
       version-code: ${{ needs.prepare.outputs.version-code }}
       apk-name: ${{ needs.prepare.outputs.apk-name }}
       artifact-name: ${{ needs.prepare.outputs.artifact-name }}
-      retention-days: 90
+      retention-days: ${{ fromJSON(needs.prepare.outputs.retention-days) }}
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+  # Releases only. Runs only if the build (including APK verification) succeeded.
   publish:
     name: Publish the GitHub Release
     needs: [prepare, build]
+    if: needs.prepare.outputs.kind == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -189,6 +268,8 @@ jobs:
             echo "| Signing certificate SHA-256 | \`${CERT}\` |"
             echo
             echo "**Install:** download \`${APK}\` below on the phone and open it. Allow installing from this source if Android asks. Installing over an earlier version keeps the app's data."
+            echo
+            echo "<!-- android-version-code: ${CODE} -->"
           } > "$notes"
 
           # A draft left by an earlier failed run of this tag is reused (drafts

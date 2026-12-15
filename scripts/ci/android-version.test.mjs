@@ -3,19 +3,32 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { betaVersionName, EPOCH_SECONDS, parseTag, versionCodeFor } from "./android-version.mjs";
+import { betaVersionName, parseTag, VERSION_CODE_BASE, versionCodeFor } from "./android-version.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "android-version.mjs");
+const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: "" } });
 
-test("versionCode is minutes since 2025-01-01 and only goes up", () => {
-  assert.equal(versionCodeFor(EPOCH_SECONDS + 60), 1);
-  assert.equal(versionCodeFor(EPOCH_SECONDS + 119), 1);
-  const dec2026 = Date.UTC(2026, 11, 15, 5, 39, 47) / 1000;
-  assert.equal(versionCodeFor(dec2026), Math.floor((dec2026 - EPOCH_SECONDS) / 60));
-  assert.ok(versionCodeFor(dec2026 + 60) > versionCodeFor(dec2026));
-  assert.throws(() => versionCodeFor(EPOCH_SECONDS));
-  assert.throws(() => versionCodeFor("abc"));
-  assert.throws(() => versionCodeFor(EPOCH_SECONDS + 60 * 2100000001));
+test("versionCode is base + offset + run number, one sequence for beta and release", () => {
+  assert.equal(VERSION_CODE_BASE, 1000);
+  assert.equal(versionCodeFor(1), 1001);
+  assert.equal(versionCodeFor(25), 1025);
+  assert.equal(versionCodeFor("25", "", ""), 1025);
+  assert.equal(versionCodeFor(25, 5000), 6025);
+  // A later run always gets a higher code; the same run (a retry) the same code.
+  assert.ok(versionCodeFor(26) > versionCodeFor(25));
+  assert.equal(versionCodeFor(25), versionCodeFor(25));
+  for (const bad of [0, -1, "abc", "1.5", "", undefined]) assert.throws(() => versionCodeFor(bad), undefined, String(bad));
+  assert.throws(() => versionCodeFor(1, -5));
+  assert.throws(() => versionCodeFor(1, "x"));
+  assert.throws(() => versionCodeFor(2100000000));
+});
+
+test("a build never gets a code at or below the highest released one", () => {
+  assert.equal(versionCodeFor(30, 0, 1029), 1030);
+  assert.throws(() => versionCodeFor(30, 0, 1030), /not above 1030/);
+  // After a counter restart (run 1) the error says which offset fixes it.
+  assert.throws(() => versionCodeFor(1, 0, 1500), /OFFSET to at least 500/);
+  assert.equal(versionCodeFor(1, 500, 1500), 1501);
 });
 
 test("only semantic version tags are releases", () => {
@@ -28,20 +41,23 @@ test("only semantic version tags are releases", () => {
   }
 });
 
-test("beta builds are named after app.json's version and the run", () => {
-  assert.equal(betaVersionName("1.0.0", 25), "1.0.0-beta.25");
-  assert.throws(() => betaVersionName("1.0", 1));
+test("beta builds are named after app.json's version and the versionCode", () => {
+  assert.equal(betaVersionName("1.0.0", 1025), "1.0.0-beta.1025");
+  assert.throws(() => betaVersionName("1.0", 1025));
   assert.throws(() => betaVersionName("1.0.0", 0));
 });
 
 test("the CLI prints the outputs and fails with a GitHub error line", () => {
-  const ok = spawnSync(process.execPath, [script, "release", "--tag", "v1.2.0", "--commit-time", String(EPOCH_SECONDS + 600)], { encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: "" } });
+  const ok = run("release", "--tag", "v1.2.0", "--run", "10");
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout, /version_name=1\.2\.0\nversion_code=10\ntag_prerelease=false/);
-  const beta = spawnSync(process.execPath, [script, "beta", "--run", "7", "--commit-time", String(EPOCH_SECONDS + 600)], { encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: "" } });
+  assert.match(ok.stdout, /version_name=1\.2\.0\nversion_code=1010\ntag_prerelease=false/);
+  const beta = run("beta", "--run", "7", "--offset", "100");
   assert.equal(beta.status, 0, beta.stderr);
-  assert.match(beta.stdout, /version_name=\d+\.\d+\.\d+-beta\.7/);
-  const bad = spawnSync(process.execPath, [script, "release", "--tag", "release-1", "--commit-time", String(EPOCH_SECONDS + 600)], { encoding: "utf8" });
+  assert.match(beta.stdout, /version_name=\d+\.\d+\.\d+-beta\.1107\nversion_code=1107/);
+  const bad = run("release", "--tag", "release-1", "--run", "10");
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /::error::"release-1" is not a release tag/);
+  const low = run("beta", "--run", "3", "--after", "1003");
+  assert.equal(low.status, 1);
+  assert.match(low.stderr, /::error::versionCode 1003 is not above 1003/);
 });

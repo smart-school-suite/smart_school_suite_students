@@ -42,12 +42,19 @@ grep -q "application-debuggable" <<<"$badging" && fail "The APK is debuggable: t
 certs=$("$tools/apksigner" verify --verbose --print-certs "$apk") || fail "apksigner could not verify the signature of $apk."
 grep -Eq "Verified using v2 scheme \(APK Signature Scheme v2\): true|Verified using v3 scheme \(APK Signature Scheme v3\): true" <<<"$certs" \
   || fail "The APK is not signed with APK Signature Scheme v2 or v3."
-signers=$(grep -c "^Signer #[0-9]* certificate DN:" <<<"$certs" || true)
-[[ "$signers" == "1" ]] || fail "Expected exactly one signer, found $signers."
-dn=$(sed -n 's/^Signer #1 certificate DN: //p' <<<"$certs")
-grep -qi "CN=Android Debug" <<<"$dn" && fail "The APK is signed with an Android debug key. Check the ANDROID_KEYSTORE_* secrets."
-cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<<"$certs" | tr -d ' :' | tr 'A-F' 'a-f')
-[[ -n "$cert" ]] || fail "Could not read the signing certificate digest."
+# apksigner prints either "Number of signers: N" with "V2 Signer: certificate ..."
+# lines (newer build-tools) or "Signer #N certificate ..." lines (older ones).
+signers=$(sed -n 's/^Number of signers: //p' <<<"$certs" | head -1)
+[[ -n "$signers" ]] || signers=$(grep -c "^Signer #[0-9]* certificate DN:" <<<"$certs" || true)
+[[ "$signers" == "1" ]] || fail "Expected exactly one signer, found ${signers:-0}."
+cert_line='^(Signer #1 |V[0-9.]+ Signer: |Signer: )certificate'
+dns=$(grep -E "${cert_line} DN: " <<<"$certs" | sed -E 's/^.*certificate DN: //' | sort -u)
+[[ -n "$dns" ]] || fail "Could not read the signing certificate."
+grep -qi "CN=Android Debug" <<<"$dns" && fail "The APK is signed with an Android debug key. Check the ANDROID_KEYSTORE_* secrets."
+certs_sha=$(grep -E "${cert_line} SHA-256 digest: " <<<"$certs" | sed -E 's/^.*SHA-256 digest: //' | tr -d ' :' | tr 'A-F' 'a-f' | sort -u)
+[[ -n "$certs_sha" ]] || fail "Could not read the signing certificate digest."
+[[ "$(wc -l <<<"$certs_sha")" == "1" ]] || fail "The signature schemes name different certificates: $(tr '\n' ' ' <<<"$certs_sha")"
+cert=$certs_sha
 
 want_cert=$(tr -d ' :' <<<"${EXPECTED_CERT_SHA256:-}" | tr 'A-F' 'a-f')
 if [[ -n "$want_cert" ]]; then
@@ -67,7 +74,7 @@ echo "  versionName  $got_name"
 echo "  versionCode  $got_code"
 echo "  size         $size bytes"
 echo "  sha256       $apk_sha"
-echo "  signer       $dn"
+echo "  signer       $dns"
 echo "  cert sha256  $cert ($match)"
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   { echo "apk_size=$size"; echo "apk_sha256=$apk_sha"; echo "cert_sha256=$cert"; } >> "$GITHUB_OUTPUT"

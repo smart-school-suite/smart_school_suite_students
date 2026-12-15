@@ -1,6 +1,6 @@
 # Reusable: checks, builds, signs and verifies the Android APK for one exact
-# commit, then uploads it as a workflow artifact. Called by android-beta.yml
-# and android-release.yml; it never publishes anything itself.
+# commit, then uploads it as a workflow artifact. Called by android.yml (beta
+# builds and releases); it never publishes anything itself.
 # See docs/ANDROID_CICD.md.
 name: Android build (reusable)
 
@@ -186,7 +186,10 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon --console=plain
+        # :app only. A bare "assembleRelease" also packages every library
+        # module as its own AAR, and @react-native-firebase/messaging cannot
+        # resolve the app's notification colour on its own, so it fails.
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain
 
       - name: Remove the keystore
         if: always()
@@ -219,6 +222,8 @@ jobs:
           name: ${{ inputs.artifact-name }}
           path: ${{ runner.temp }}/out/${{ inputs.apk-name }}
           if-no-files-found: error
+          # A re-run of the same run rebuilds the same version and versionCode.
+          overwrite: true
           retention-days: ${{ inputs.retention-days }}
           compression-level: 0
 
