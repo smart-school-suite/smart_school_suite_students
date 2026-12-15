@@ -13,6 +13,7 @@
     "test:push": "node scripts/push-tests/run.mjs",
     "test:rich-text": "node scripts/rich-text-tests/run.mjs",
     "test:profile-edit": "node scripts/profile-edit-tests/run.mjs",
+    "test:auth-inputs": "node scripts/auth-input-tests/run.mjs",
     "test:ci": "node --test scripts/ci/android-version.test.mjs"
   },
   "dependencies": {

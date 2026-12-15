@@ -7,14 +7,15 @@ import {
   AuthScreen,
   FormError,
   PrimaryButton,
+  useAuthTextStyles,
 } from "../../components/auth/AuthUi";
 import Input from "../../components/ui/input/input";
 import { PASSWORD_MIN_LENGTH, useAuth } from "../../context/authContext";
-import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 
 function ChangePasswordScreen() {
   const router = useRouter();
+  const text = useAuthTextStyles();
   const passwordRef = useRef();
   const passwordConfirmationRef = useRef();
   const [formData, setFormData] = useState({
@@ -52,7 +53,7 @@ function ChangePasswordScreen() {
         <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
           <FormError message={authError.changePassword} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={[lightModeStyles.textLight, utilityStyles.fontMedium]}>New Password</Text>
+            <Text style={text.label}>New Password</Text>
             <Input
               ref={passwordRef}
               type="password"
@@ -61,18 +62,19 @@ function ChangePasswordScreen() {
               onChangeText={(text) => handleStateChange("new_password", text)}
               onSubmitEditing={() => passwordConfirmationRef.current?.focus()}
             />
-            <Text style={[lightModeStyles.textLight, utilityStyles.fontRegular, utilityStyles.textXs]}>
+            <Text style={text.hint}>
               At least {PASSWORD_MIN_LENGTH} characters.
             </Text>
           </View>
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={[lightModeStyles.textLight, utilityStyles.fontMedium]}>Confirm Password</Text>
+            <Text style={text.label}>Confirm Password</Text>
             <Input
               ref={passwordConfirmationRef}
               type="password"
               value={formData.new_password_confirmation}
               disabled={loading.changePassword}
               onChangeText={(text) => handleStateChange("new_password_confirmation", text)}
+              returnKeyType="go"
               onSubmitEditing={handleSubmit}
             />
           </View>
