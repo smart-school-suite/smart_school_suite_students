@@ -30,6 +30,7 @@ const AppContent = () => {
           <Stack.Screen name="exam/exam-result" />
           <Stack.Screen name="exam/exam-timetable" />
           <Stack.Screen name="election" />
+          <Stack.Screen name="event/[eventId]" />
           <Stack.Screen name="notification" />
           <Stack.Screen
             name="modal"

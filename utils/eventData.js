@@ -46,3 +46,62 @@ export function toEventCards(rows, now = new Date()) {
     .filter((e) => e && (!e.end || e.end >= now))
     .sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 }
+
+const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
+const weekdayDate = (d) =>
+  d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const shortDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const clock = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/** "in 3 days", "in 5 hours", "in 20 minutes" (ms > 0). */
+const inTime = (ms) => {
+  const minutes = Math.max(1, Math.round(ms / 60000));
+  if (minutes < 60) return `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const days = Math.round(hours / 24);
+  return `in ${days} ${days === 1 ? "day" : "days"}`;
+};
+
+/** The two lines that say when an event is: the day(s), then the time(s). */
+export function eventWhen(start, end) {
+  if (!start) return { day: "Date to be announced", time: "" };
+  if (!end || sameDay(start, end)) {
+    return { day: weekdayDate(start), time: end && end > start ? `${clock(start)} – ${clock(end)}` : clock(start) };
+  }
+  return {
+    day: `${shortDate(start)} – ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
+    time: `From ${clock(start)} on ${shortDate(start)} to ${clock(end)} on ${shortDate(end)}`,
+  };
+}
+
+/**
+ * One API event (GET school-event/student/events/{id}) -> what the event
+ * page shows: everything on a card, plus its tags, when it is in words, and
+ * whether it is coming up, on now, or over.
+ */
+export function toEventDetail(raw, now = new Date()) {
+  const card = toEventCard(raw, now);
+  if (!card) return null;
+  const tags = (Array.isArray(raw.tags) ? raw.tags : [])
+    .map((t) => (typeof t === "string" ? t : t?.name))
+    .filter((t) => typeof t === "string" && t.trim())
+    .map((t) => t.trim());
+  const status = card.ongoing ? "ongoing" : card.end && card.end < now ? "ended" : "upcoming";
+  const statusLabel =
+    status === "ongoing"
+      ? "Happening now"
+      : status === "ended"
+        ? `Ended ${eventDay(card.end)}`
+        : card.start
+          ? `Starts ${inTime(card.start - now)}`
+          : "Coming up";
+  return {
+    ...card,
+    description: card.description === "No description available" ? "" : card.description,
+    tags,
+    status,
+    statusLabel,
+    when: eventWhen(card.start, card.end),
+  };
+}

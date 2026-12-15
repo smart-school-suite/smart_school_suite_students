@@ -53,16 +53,18 @@ const ELECTION_ROUTES = {
 // Shown for an event without a picture.
 const EVENT_IMAGE = require("../../assets/images/event-img.jpg");
 
-/** One school event: its picture, title, dates and likes (tap the heart to like it). */
-function EventCard({ event, width, onLike }) {
+/** One school event: its picture, title, dates and likes. Tap it to open the event, the heart to like it. */
+function EventCard({ event, width, onLike, onOpen }) {
   const palette = useColors();
   const styles = useThemedStyles(makeStyles);
   const Heart = event.liked ? HeartFilled : HeartLine;
   return (
     <View style={[styles.event, { width }]}>
-      <Image source={event.image ? { uri: event.image } : EVENT_IMAGE} style={styles.eventImage} />
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${event.title}, open the event`} style={({ pressed }) => pressed && { opacity: 0.9 }}>
+        <Image source={event.image ? { uri: event.image } : EVENT_IMAGE} style={styles.eventImage} />
+      </Pressable>
       <View style={styles.eventRow}>
-        <View style={styles.eventText}>
+        <Pressable onPress={onOpen} accessibilityRole="button" style={styles.eventText}>
           <Text style={styles.eventTitle} numberOfLines={2}>{event.title}</Text>
           <View style={styles.eventDates}>
             <CalendarLine width={14} height={14} color={palette.textPrimary} />
@@ -84,7 +86,7 @@ function EventCard({ event, width, onLike }) {
           ) : event.ongoing ? (
             <Text style={styles.eventMeta}>Happening now</Text>
           ) : null}
-        </View>
+        </Pressable>
         <Pressable
           onPress={onLike}
           hitSlop={10}
@@ -276,7 +278,13 @@ function HomeContent() {
                     contentContainerStyle={{ columnGap: 12, paddingRight: 20 }}
                   >
                     {events.map((event) => (
-                      <EventCard key={event.id} event={event} width={eventWidth} onLike={() => toggleLike.mutate(event.id)} />
+                      <EventCard
+                        key={event.id}
+                        event={event}
+                        width={eventWidth}
+                        onLike={() => toggleLike.mutate(event.id)}
+                        onOpen={() => router.push({ pathname: "/event/[eventId]", params: { eventId: event.id } })}
+                      />
                     ))}
                   </ScrollView>
                 ) : (
