@@ -7,8 +7,8 @@ export const EDITABLE_FIELDS = [
   {
     key: "username",
     label: "Username",
-    hint: "3 to 30 characters: letters, numbers, dots and underscores.",
-    placeholder: "e.g. jane.doe",
+    hint: "3 to 30 characters: letters, numbers, dots, underscores and emoji.",
+    placeholder: "e.g. jane.doe 🌻",
   },
   {
     key: "phone",
@@ -18,9 +18,56 @@ export const EDITABLE_FIELDS = [
   },
 ];
 
-/** The same clean-up the API does before checking. */
+/** The same clean-up the API does before checking (emoji are left alone). */
 export const normalizeUsername = (v) => String(v ?? "").trim().toLowerCase();
 export const normalizePhone = (v) => String(v ?? "").trim().replace(/[\s\-().]/g, "");
+
+// Username rules, the same as the API's App\Support\Student\StudentUsername.
+export const USERNAME_MIN = 3;
+export const USERNAME_MAX = 30;
+/** The students.username column holds at most this many code points. */
+const USERNAME_MAX_CODE_POINTS = 150;
+/** The longest text the input takes, in UTF-16 units: room for 30 big emoji. */
+export const USERNAME_INPUT_MAX_LENGTH = 2 * USERNAME_MAX_CODE_POINTS;
+
+const EXTENDS = /^[\p{M}\p{Emoji_Modifier}\u200D\u{E0020}-\u{E007F}]$/u;
+const FLAG_HALF = /^\p{Regional_Indicator}$/u;
+const PLAIN = /^[a-z0-9._]$/;
+const EMOJI =
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\uFE0F?\u20E3)[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200D\uFE0F\u20E3\u{E0020}-\u{E007F}]*$/u;
+
+/**
+ * The username split into what a person sees as single characters, so
+ * "👩🏽‍💻" counts once. The same small splitter as the API (not
+ * Intl.Segmenter, which Hermes lacks): marks and variation selectors, skin
+ * tones, zero-width joiners, flag pairs and tag sequences extend the
+ * character before them.
+ */
+export function usernameGraphemes(value) {
+  const graphemes = [];
+  let joinNext = false;
+  for (const cp of String(value ?? "")) {
+    const last = graphemes.length - 1;
+    const extend =
+      last >= 0 && (joinNext || EXTENDS.test(cp) || (FLAG_HALF.test(cp) && FLAG_HALF.test(graphemes[last])));
+    if (extend) graphemes[last] += cp;
+    else graphemes.push(cp);
+    joinNext = cp === "\u200D";
+  }
+  return graphemes;
+}
+
+/** The first rule a (normalized) username breaks, as a message, or null. */
+export function usernameProblem(u) {
+  if (!u) return "Enter a username.";
+  const g = usernameGraphemes(u);
+  if (g.length < USERNAME_MIN) return "Your username needs at least 3 characters.";
+  if (g.length > USERNAME_MAX || Array.from(u).length > USERNAME_MAX_CODE_POINTS)
+    return "Your username can be at most 30 characters.";
+  if (!g.every((c) => PLAIN.test(c) || EMOJI.test(c))) return "Use only letters, numbers, dots, underscores and emoji.";
+  if (g[0] === "." || g[0] === "_") return "Start your username with a letter, number or emoji.";
+  return null;
+}
 
 const NORMALIZE = { username: normalizeUsername, phone: normalizePhone };
 
@@ -44,12 +91,8 @@ export function profileChanges(original, values) {
 export function validateProfileChanges(changes) {
   const errors = {};
   if ("username" in changes) {
-    const u = changes.username;
-    if (!u) errors.username = "Enter a username.";
-    else if (u.length < 3) errors.username = "Your username needs at least 3 characters.";
-    else if (u.length > 30) errors.username = "Your username can be at most 30 characters.";
-    else if (!/^[a-z0-9][a-z0-9._]*$/.test(u))
-      errors.username = "Use only letters, numbers, dots and underscores, starting with a letter or number.";
+    const problem = usernameProblem(changes.username);
+    if (problem) errors.username = problem;
   }
   if ("phone" in changes) {
     const p = changes.phone;
