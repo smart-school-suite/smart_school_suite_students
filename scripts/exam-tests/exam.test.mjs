@@ -102,3 +102,30 @@ test("small formatting helpers", () => {
   assert.equal(pdfFileName("Form-B", "First Semester Exam", "Jöhn O'Neil"), "Form-B_First-Semester-Exam_John-O-Neil.pdf");
   assert.equal(pdfFileName("", ""), "document.pdf");
 });
+
+test("resits go to the resit timetable, and the Resit tab lists the ones still to come", async () => {
+  const { isResit, timetablePath, upcomingResits } = await import("./examTimetable.mjs");
+  assert.equal(isResit({ exam_kind: "resit" }), true);
+  assert.equal(isResit({ exam_kind: "exam", exam_name: "Resit-like name" }), false);
+  assert.equal(isResit({ exam_name: "First Semester Resit" }), true);
+  assert.equal(timetablePath("r 1", true), "/exam/resit-timetable/r%201");
+  assert.equal(timetablePath("e1", false), "/exam/exam-timetable/e1");
+  const exams = [
+    { exam_id: "e1", exam_kind: "exam", start_date: "2027-01-02", end_date: "2027-01-05" },
+    { exam_id: "r-old", exam_kind: "resit", start_date: "2026-06-01", end_date: "2026-06-03" },
+    { exam_id: "r-late", exam_kind: "resit", start_date: "2027-03-01", end_date: "2027-03-02" },
+    { exam_id: "r-now", exam_kind: "resit", start_date: "2026-12-14", end_date: "2026-12-16" },
+    { exam_id: "r-none", exam_kind: "resit", start_date: "2027-02-01", end_date: "2027-02-02", timetable_created: false },
+  ];
+  assert.deepEqual(
+    upcomingResits(exams, new Date(2026, 11, 15)).map((e) => e.exam_id),
+    ["r-now", "r-late"],
+  );
+});
+
+test("a resit's timetable PDF says resit", async () => {
+  const html = timetableHtml({ exam: { exam_name: "Resit 2027", exam_kind: "resit" }, slots: [] });
+  assert.match(html, /RESIT TIMETABLE/);
+  assert.match(html, /Resit period/);
+  assert.doesNotMatch(html, /EXAM TIMETABLE/);
+});

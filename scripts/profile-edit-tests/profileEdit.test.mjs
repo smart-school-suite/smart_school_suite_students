@@ -58,3 +58,16 @@ test("usernames can hold emoji, each counted once", () => {
     assert.match(validateProfileChanges({ username: bad }).username, /letters, numbers, dots, underscores and emoji/, bad);
   }
 });
+
+test("the username is shown as a handle, in a greeting that follows the time of day", async () => {
+  const { greeting, usernameHandle } = await import("./profileEdit.mjs");
+  assert.equal(usernameHandle("jane.doe"), "@jane.doe");
+  assert.equal(usernameHandle(" @sun🌻 "), "@sun🌻");
+  assert.equal(usernameHandle(null), "");
+  assert.equal(usernameHandle("   "), "");
+  const at = (h) => new Date(2026, 11, 15, h, 30);
+  assert.equal(greeting(at(8), "jane"), "Good morning, @jane");
+  assert.equal(greeting(at(13), "jane"), "Good afternoon, @jane");
+  assert.equal(greeting(at(19), "jane"), "Good evening, @jane");
+  assert.equal(greeting(at(2), ""), "Good evening");
+});
