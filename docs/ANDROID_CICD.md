@@ -79,7 +79,7 @@ the missing secrets. Workflows started from forks never get secrets.
 | Variable | Required | Meaning |
 |---|---|---|
 | `ANDROID_SIGNING_CERT_SHA256` | **Yes, for releases** | SHA-256 fingerprint of the signing certificate (64 hex characters; colons and case don't matter). A release fails if the APK isn't signed with exactly this certificate; a beta only warns. This catches a secret being replaced with a different key. |
-| `ANDROID_RELEASE_PRERELEASE` | No | Unset (or anything but `false`): releases are published as **prereleases**. Set it to `false` once the app is ready for general release; stable tags then become normal releases marked "Latest". Tags such as `v1.3.0-beta.1` are always prereleases. |
+| `ANDROID_RELEASE_PRERELEASE` | No | Unset (or anything but `true`): stable tags such as `v1.0.0` are published as normal releases marked "Latest", like the desktop app's. Set it to `true` to publish them as **prereleases** instead. Tags such as `v1.3.0-beta.1` are always prereleases. |
 | `ANDROID_VERSION_CODE_OFFSET` | No | Whole number added to every versionCode (default 0). Only needed if APKs were distributed outside this pipeline, or if the counter restarts (section D). Only ever raise it. |
 
 ### 3. Repository settings
@@ -269,12 +269,13 @@ fingerprint.
      1. checks the downloaded APK is byte-for-byte the verified one;
      2. checks the tag still points to the commit that was built;
      3. creates a **draft** release and attaches
-        `SmartSchoolSuite-Android-v1.0.0.apk`;
+        `sss_1.0.0_android.apk` (named like the desktop installers);
      4. publishes the release.
 
-     The notes contain the version, versionCode, commit, build date, APK and
-     certificate fingerprints and install instructions, plus GitHub's generated
-     list of changes.
+     The release is titled `SSS v1.0.0` and its notes follow the desktop
+     app's: a short install note and the latest-download URL pattern, with
+     the version, versionCode, commit, build date and the APK and certificate
+     fingerprints folded under "Build details".
 
 **Retrying and duplicates**
 
@@ -295,14 +296,15 @@ fingerprint.
 - **Testers (beta):** share the link to the workflow run. Testers need a GitHub
   account to download artifacts.
 - **Users (release):** share the release page or the APK's direct link:
-  `https://github.com/smart-school-suite/smart_school_suite_students/releases/download/v1.0.0/SmartSchoolSuite-Android-v1.0.0.apk`.
-  The latest stable (non-prerelease) release is at `.../releases/latest`.
+  `https://github.com/smart-school-suite/smart_school_suite_students/releases/download/v1.0.0/sss_1.0.0_android.apk`.
+  The latest stable (non-prerelease) release is at `.../releases/latest`, and
+  its APK at `.../releases/latest/download/sss_<version>_android.apk`.
 - **Installing:** open the APK on the phone (Android 7.0 or newer). The first
   time, Android asks to allow installs from the browser or file manager.
 - **Updating:** installing a newer APK keeps the app's data. It must be signed
   with the same key and have a versionCode at least as high as the installed one.
 - To check a downloaded APK, compare its SHA-256 with the release notes:
-  `sha256sum SmartSchoolSuite-Android-v1.0.0.apk`.
+  `sha256sum sss_1.0.0_android.apk`.
 
 ---
 
