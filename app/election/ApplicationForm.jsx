@@ -26,6 +26,7 @@ import {
   validateApplication,
 } from "../../utils/electionScreens";
 import { getApiErrorMessage } from "../../utils/safe";
+import RichContent from "../../components/ui/RichContent";
 
 /**
  * Applying to stand for a position, in three steps: write the manifesto,
@@ -286,7 +287,7 @@ function PositionHeader({ election, position }) {
         </Text>
         <Pill label={position.seatsLabel} color={c.textSecondary} backgroundColor={c.chip} />
       </View>
-      {position.description ? <Text style={styles.positionText}>{position.description}</Text> : null}
+      {position.description ? <RichContent html={position.description} style={styles.positionText} gap={6} /> : null}
     </View>
   );
 }
