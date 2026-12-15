@@ -9,6 +9,7 @@ export default function SettingLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="academics/Semesters" />
+      <Stack.Screen name="account/ChangePassword" />
       <Stack.Screen name="election/Application" />
       <Stack.Screen name="election/ElectionResult" />
       <Stack.Screen name="finances/AdditionalFee" />
