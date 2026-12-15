@@ -11,6 +11,7 @@ import {
   initialProfileValues,
   profileChanges,
   profileUpdateError,
+  USERNAME_INPUT_MAX_LENGTH,
   validateProfileChanges,
 } from "../../utils/profileEdit";
 import { getApiErrorMessage } from "../../utils/safe";
@@ -34,7 +35,9 @@ const INPUT_PROPS = {
     autoCorrect: false,
     autoComplete: "username",
     textContentType: "username",
-    maxLength: 30,
+    // Counted in UTF-16 units, so it leaves room for emoji; the 30-character
+    // rule (counting each emoji once) is checked by validateProfileChanges.
+    maxLength: USERNAME_INPUT_MAX_LENGTH,
   },
   phone: {
     keyboardType: "phone-pad",
