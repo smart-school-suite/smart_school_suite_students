@@ -63,7 +63,7 @@ function buildSections(router, themeChoice) {
       title: "Account",
       rows: [
         { icon: PasswordFilled, label: "Change password", hint: "Update the password you sign in with", onPress: go("/setting/account/ChangePassword") },
-        { icon: BellFilled, label: "Notifications", soon: true },
+        { icon: BellFilled, label: "Notifications", hint: "Choose which alerts reach your phone", onPress: go("/setting/account/Notifications") },
       ],
     },
     {

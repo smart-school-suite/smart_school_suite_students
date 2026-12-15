@@ -10,3 +10,21 @@ export const markAllNotificationsRead = async () => {
    const response = await axiosInstance.post("student/notification/read");
    return response.data;
 }
+
+/** GET student/notification-preferences: { push_enabled, branch_default, categories: [{ category, enabled }] }. */
+export const getNotificationPreferences = async () => {
+   const response = await axiosInstance.get("student/notification-preferences");
+   return response.data;
+}
+
+/** PUT student/notification-preferences with { push_enabled?, categories?: { [category]: bool } }; answers the new summary. */
+export const updateNotificationPreferences = async (changes) => {
+   const response = await axiosInstance.put("student/notification-preferences", changes);
+   return response.data;
+}
+
+/** POST student/notifications/test: sends the student a test notification (rate limited). */
+export const sendTestNotification = async () => {
+   const response = await axiosInstance.post("student/notifications/test");
+   return response.data;
+}
