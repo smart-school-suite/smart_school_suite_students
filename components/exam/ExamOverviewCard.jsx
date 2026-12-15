@@ -45,6 +45,7 @@ export default function ExamOverviewCard({ exam }) {
         examName: name,
         timetableReady: exam.timetable_created !== false,
         resultsReady: resultsOut,
+        resit: kindBase.id === "resit",
         scheme: c.scheme,
       },
     });

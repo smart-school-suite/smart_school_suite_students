@@ -25,6 +25,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useThemePreference } from "../../hooks/useThemePreference";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
+import { usernameHandle } from "../../utils/profileEdit";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -166,6 +167,7 @@ function SettingContent() {
   const user = useSelector((state) => state.auth.user);
   const name = getDisplayName(user);
   const academic = getAcademicLine(user);
+  const handle = usernameHandle(user?.username);
   const themeChoice = useThemePreference();
   const sections = buildSections(router, themeChoice);
 
@@ -203,6 +205,11 @@ function SettingContent() {
                 <Text style={styles.name} numberOfLines={1}>
                   {name || "Student"}
                 </Text>
+                {handle ? (
+                  <Text style={styles.handle} numberOfLines={1}>
+                    {handle}
+                  </Text>
+                ) : null}
                 <Text style={styles.hint} numberOfLines={1}>
                   {academic || "View your profile"}
                 </Text>
@@ -253,6 +260,7 @@ const makeStyles = (c) =>
   rowBody: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, paddingVertical: 10, paddingRight: 16 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border },
   label: { fontFamily: "Poppins_500Medium", fontSize: 14, lineHeight: 20, color: c.textPrimary },
+  handle: { fontFamily: "Poppins_600SemiBold", fontSize: 13, lineHeight: 18, color: c.scheme === "dark" ? c.primaryText : c.primary },
   hint: { fontFamily: "Poppins_400Regular", fontSize: 12, lineHeight: 18, color: c.textSecondary },
   value: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
   soon: {

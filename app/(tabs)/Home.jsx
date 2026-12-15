@@ -21,6 +21,7 @@ import { ExamCard } from "../../components/card/Exam";
 import HomeHeader from "../../components/home/HomeHeader";
 import { useAuth } from "../../context/authContext";
 import Announcement from "../../components/home/Announcement";
+import LiveExamTimetable from "../../components/home/LiveExamTimetable";
 import LiveTimetable from "../../components/home/LiveTimetable";
 import SectionHeader from "../../components/home/SectionHeader";
 import { useGetAnnouncementLabels } from "../../hooks/api/announcement/useGetAnnouncementLabel";
@@ -29,6 +30,9 @@ import { useGetAllExams } from "../../hooks/api/exam/useGetAllExams";
 import { useStudentElections } from "../../hooks/api/election/useStudentElections";
 import { useToggleSchoolEventLike, useUpcomingSchoolEvents } from "../../hooks/api/event/useSchoolEvents";
 import { useStudentTimetable } from "../../hooks/api/timetable/useStudentTimetable";
+import { useCurrentExamTimetable } from "../../hooks/api/exam/useCurrentExamTimetable";
+import { useExamPeriod } from "../../hooks/useExamPeriod";
+import { examWindow, toExamPapers } from "../../utils/examTimetable";
 import { pickUpcomingExam } from "../../utils/homeData";
 import { toHomeElectionCards } from "../../utils/electionData";
 import { toEventCards } from "../../utils/eventData";
@@ -157,6 +161,14 @@ function HomeContent() {
   // Shares its cache with the Schedule tab.
   const timetable = useStudentTimetable(authUser?.id);
   const refetchTimetable = timetable.refetch;
+  // From the first exam day until the last paper ends, the exam timetable
+  // takes the lectures' place; the switch happens on the minute, both ways.
+  const examTimetable = useCurrentExamTimetable(authUser?.id);
+  const refetchExamTimetable = examTimetable.refetch;
+  const examPapers = useMemo(() => toExamPapers(examTimetable.data?.data?.slots), [examTimetable.data]);
+  const examPeriod = useMemo(() => examWindow(examPapers), [examPapers]);
+  const examPeriodOn = useExamPeriod(examPeriod);
+  const currentExam = examTimetable.data?.data?.exam;
   const announcements = useStudentAnnouncements(authUser?.id);
   const announcementLabels = useGetAnnouncementLabels();
   const markSeen = useMarkAnnouncementSeen(authUser?.id);
@@ -175,9 +187,11 @@ function HomeContent() {
   const { refetch: refetchElections } = electionsQuery;
   const { refetch: refetchEvents } = eventsQuery;
   const { width: screenWidth } = useWindowDimensions();
-  const electionWidth = Math.min(Math.round(screenWidth * 0.82), 340);
+  // One election fills the row; several scroll, each still most of the screen.
+  const electionWidth =
+    elections.length === 1 ? screenWidth - 40 : Math.min(Math.round(screenWidth * 0.88), 400);
   const eventWidth = Math.min(Math.round(screenWidth * 0.85), 350);
-  const electionsNotice = queryNotice(electionsQuery, { width: electionWidth, height: 190 });
+  const electionsNotice = queryNotice(electionsQuery, { width: electionWidth, height: 250 });
   const eventsNotice = queryNotice(eventsQuery, { width: eventWidth, height: 340 });
   const toVote = elections.filter((e) => e.phase === "vote").length;
   const toApply = elections.filter((e) => e.phase === "apply").length;
@@ -194,6 +208,7 @@ function HomeContent() {
       await Promise.allSettled([
         getAuthenticatedUser(),
         refetchTimetable(),
+        refetchExamTimetable(),
         refetchAnnouncements(),
         refetchExams(),
         refetchElections(),
@@ -202,7 +217,7 @@ function HomeContent() {
     } finally {
       setRefreshing(false);
     }
-  }, [getAuthenticatedUser, refetchTimetable, refetchAnnouncements, refetchExams, refetchElections, refetchEvents]);
+  }, [getAuthenticatedUser, refetchTimetable, refetchExamTimetable, refetchAnnouncements, refetchExams, refetchElections, refetchEvents]);
   return (
     <>
       <SafeAreaView style={styles.screen}>
@@ -219,7 +234,16 @@ function HomeContent() {
         >
           <View style={styles.content}>
             <HomeHeader user={authUser} />
-            <LiveTimetable query={timetable} />
+            {examPeriodOn && currentExam ? (
+              <LiveExamTimetable
+                key={currentExam.exam_id}
+                exam={currentExam}
+                papers={examPapers}
+                period={examPeriod}
+              />
+            ) : (
+              <LiveTimetable query={timetable} />
+            )}
             <Announcement
               query={announcements}
               labelsQuery={announcementLabels}

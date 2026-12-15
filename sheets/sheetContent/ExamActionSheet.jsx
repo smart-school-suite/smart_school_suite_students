@@ -1,23 +1,49 @@
 import { CalendarLine } from "@/assets/icons/CalendarLine";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { SheetManager } from "react-native-actions-sheet";
 import { Download } from "../../assets/icons/Download";
 import { Forward } from "../../assets/icons/Forward";
 import { Scale } from "../../assets/icons/Scale";
 import { Trophy } from "../../assets/icons/Trophy";
+import { useSelector } from "react-redux";
+import { downloadExamTimetable, downloadFormB } from "../../services/examPdf";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { getApiErrorMessage } from "../../utils/safe";
 
 /**
- * The exam's menu rows. `page` is the exam screen a row opens; a row without
- * one has nothing behind it in the API yet, so it is shown as coming soon
- * rather than as a button that does nothing.
+ * The exam's menu rows. `page` is the exam screen a row opens; `download`
+ * makes a PDF on the phone from the API's data and opens the share sheet.
+ * With `downloadsOnly` (the exam timetable screen's download button) only
+ * the PDFs are offered.
  */
-const actionsFor = ({ timetableReady, resultsReady }) => [
+const actionsFor = ({ timetableReady, resultsReady, downloadsOnly, resit }) => {
+  const downloads = [
+    // Form B is for exams; a resit's papers come from the student's resits.
+    ...(resit
+      ? []
+      : [{ label: "Download Form B", Icon: Download, download: "form-b", note: "Your details and the courses you write, as a PDF" }]),
+    {
+      label: "Download timetable PDF",
+      Icon: Download,
+      download: "timetable",
+      note: timetableReady
+        ? resit
+          ? "Your resit papers with their date, time and hall"
+          : "Every paper with its date, time and hall"
+        : "Not published yet",
+      disabled: !timetableReady,
+    },
+  ];
+  return downloadsOnly ? downloads : [...pages({ timetableReady, resultsReady, resit }), ...downloads];
+};
+
+const pages = ({ timetableReady, resultsReady, resit }) => [
   {
-    label: "Exam timetable",
+    label: resit ? "Resit timetable" : "Exam timetable",
     Icon: CalendarLine,
-    page: "exam-timetable",
+    page: resit ? "resit-timetable" : "exam-timetable",
     note: timetableReady ? "See dates, times and halls" : "Not published yet",
     disabled: !timetableReady,
   },
@@ -29,15 +55,14 @@ const actionsFor = ({ timetableReady, resultsReady }) => [
     note: resultsReady ? "Who came first, and your position" : "Once results are out",
     disabled: !resultsReady,
   },
-  { label: "Download Form B", Icon: Download, note: "Coming soon", disabled: true },
-  { label: "Download timetable PDF", Icon: Download, note: "Coming soon", disabled: true },
 ];
 
 /**
  * An exam's options, opened from its card's "⋯" button. The payload names the
  * exam (`examId`, `examName`), says whether its timetable (`timetableReady`)
  * and its results (`resultsReady`) are out, both true unless false, and may
- * ask for a `scheme` of "dark" to match the page it was opened from.
+ * ask for a `scheme` of "dark" to match the page it was opened from. With
+ * `resit` the rows lead to the resit timetable and Form B is not offered.
  */
 function ExamActionSheet(props) {
   return (
@@ -53,9 +78,14 @@ function ExamActionSheetBody(props) {
   const styles = useThemedStyles(makeStyles);
   const examId = props?.payload?.examId;
   const examName = props?.payload?.examName;
+  const resit = props?.payload?.resit === true;
+  const student = useSelector((state) => state.auth.user);
+  const [busy, setBusy] = useState(null);
   const actions = actionsFor({
     timetableReady: props?.payload?.timetableReady !== false,
     resultsReady: props?.payload?.resultsReady !== false,
+    downloadsOnly: props?.payload?.downloadsOnly === true,
+    resit,
   });
   const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
   // Close the sheet first so it does not stay on top of the next screen.
@@ -68,6 +98,23 @@ function ExamActionSheetBody(props) {
     }
     router.push(`/exam/${section}/${encodeURIComponent(examId)}`);
   };
+  // Fetch, make the PDF, then close the sheet and open the share sheet.
+  const download = async (kind) => {
+    if (!examId || !student?.id || busy) return;
+    setBusy(kind);
+    try {
+      if (kind === "form-b") await downloadFormB(student.id, examId);
+      else await downloadExamTimetable(student.id, examId, student, { resit });
+      await SheetManager.hide(props.sheetId).catch(() => {});
+    } catch (error) {
+      Alert.alert(
+        "Couldn't make the PDF",
+        error?.response || error?.isAxiosError ? getApiErrorMessage(error) : error?.message || "Please try again.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
     <ActionSheet gestureEnabled containerStyle={styles.container} indicatorStyle={styles.handle} id={props.sheetId}>
       <View style={styles.content}>
@@ -77,13 +124,13 @@ function ExamActionSheetBody(props) {
           </Text>
         ) : null}
         <View accessibilityRole="menu">
-          {actions.map(({ label, Icon, page, note, disabled }, i) => (
+          {actions.map(({ label, Icon, page, download: kind, note, disabled }, i) => (
             <Pressable
               key={label}
               disabled={disabled}
-              onPress={disabled ? undefined : () => openExamPage(page)}
+              onPress={disabled ? undefined : () => (kind ? download(kind) : openExamPage(page))}
               accessibilityRole="menuitem"
-              accessibilityState={{ disabled: !!disabled }}
+              accessibilityState={{ disabled: !!disabled, busy: busy === kind && !!kind }}
               accessibilityLabel={`${label}, ${note}`}
               style={({ pressed }) => [
                 styles.row,
@@ -101,7 +148,11 @@ function ExamActionSheetBody(props) {
                   <Text style={[styles.label, disabled && { color: muted }]}>{label}</Text>
                   <Text style={[styles.note, { color: muted }]}>{note}</Text>
                 </View>
-                {disabled ? null : <Forward width={16} height={16} color={muted} />}
+                {kind && busy === kind ? (
+                  <ActivityIndicator size="small" color={c.primary} />
+                ) : disabled ? null : (
+                  <Forward width={16} height={16} color={muted} />
+                )}
               </View>
             </Pressable>
           ))}

@@ -2,15 +2,21 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { LoginImg } from "../../assets/svgImages/loginImg";
-import { AuthScreen, FormError, PrimaryButton } from "../../components/auth/AuthUi";
+import {
+  AuthScreen,
+  FormError,
+  FormNotice,
+  PrimaryButton,
+  useAuthTextStyles,
+} from "../../components/auth/AuthUi";
 import Input from "../../components/ui/input/input";
 import { useAuth } from "../../context/authContext";
-import { lightModeStyles } from "../../styles/theme/light";
 import { utilityStyles } from "../../styles/utility";
 
 function LoginScreen() {
   const router = useRouter();
-  const { handleLogin, loading, authError, clearAuthError } = useAuth();
+  const text = useAuthTextStyles();
+  const { handleLogin, loading, authError, clearAuthError, loginNotice, clearLoginNotice } = useAuth();
   const emailRef = useRef();
   const passwordRef = useRef();
   const [formData, setFormData] = useState({
@@ -18,11 +24,18 @@ function LoginScreen() {
     password: "",
   });
 
-  // Do not show an error from an earlier attempt when coming back here.
   useFocusEffect(
     useCallback(() => {
+      // Do not show an error from an earlier attempt when coming back here.
       clearAuthError("login");
-    }, [clearAuthError])
+      // After a password reset: fill in the email and go to the password.
+      if (loginNotice?.email) {
+        setFormData((prev) => (prev.email ? prev : { ...prev, email: loginNotice.email }));
+        setTimeout(() => passwordRef.current?.focus(), 400);
+      }
+      // The "password changed" message is shown once, until the student leaves.
+      return () => clearLoginNotice();
+    }, [clearAuthError, clearLoginNotice, loginNotice?.email])
   );
 
   const handleSubmit = async () => {
@@ -39,26 +52,8 @@ function LoginScreen() {
     <AuthScreen>
       <View style={[utilityStyles.flexCol, utilityStyles.gXl, { paddingInline: 20, paddingTop: 50 }]}>
         <View style={[utilityStyles.flexCol, utilityStyles.gNone]}>
-          <Text
-            style={[
-              utilityStyles.fontBold,
-              lightModeStyles.textLight,
-              utilityStyles.text4Xl,
-              utilityStyles.mNone,
-            ]}
-          >
-            Welcome Back
-          </Text>
-          <Text
-            style={[
-              utilityStyles.fontMedium,
-              lightModeStyles.textLight,
-              utilityStyles.textMd,
-              utilityStyles.mNone,
-            ]}
-          >
-            Login To Your Account
-          </Text>
+          <Text style={text.title}>Welcome Back</Text>
+          <Text style={text.subtitle}>Login To Your Account</Text>
         </View>
         <View style={[utilityStyles.flexRow, utilityStyles.justifyCenter, utilityStyles.alignCenter]}>
           <View style={{ width: 250, height: 165 }}>
@@ -66,9 +61,10 @@ function LoginScreen() {
           </View>
         </View>
         <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
+          <FormNotice message={!authError.login ? loginNotice?.message : null} />
           <FormError message={authError.login} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={[lightModeStyles.textLight, utilityStyles.fontMedium]}>Email</Text>
+            <Text style={text.label}>Email</Text>
             <Input
               ref={emailRef}
               type="email"
@@ -81,17 +77,16 @@ function LoginScreen() {
           </View>
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
             <View style={[utilityStyles.flexRow, utilityStyles.alignCenter, utilityStyles.justifyBetween]}>
-              <Text style={[lightModeStyles.textLight, utilityStyles.fontMedium]}>Password</Text>
+              <Text style={text.label}>Password</Text>
               <Pressable
                 onPress={() => router.push("/PasswordReset")}
                 disabled={loading.login}
                 hitSlop={8}
+                accessibilityRole="button"
                 style={[utilityStyles.flexRow, utilityStyles.alignCenter, utilityStyles.gXs]}
               >
-                <Text style={[utilityStyles.fontRegular, utilityStyles.textSm]}>Forgot Password?</Text>
-                <Text style={[utilityStyles.fontRegular, lightModeStyles.colorPrimary, utilityStyles.textSm]}>
-                  Recover
-                </Text>
+                <Text style={text.muted}>Forgot Password?</Text>
+                <Text style={text.link}>Recover</Text>
               </Pressable>
             </View>
             <Input
@@ -100,6 +95,7 @@ function LoginScreen() {
               value={formData.password}
               disabled={loading.login}
               error={Boolean(authError.login)}
+              returnKeyType="go"
               onChangeText={(newText) => handleStateChange("password", newText)}
               onSubmitEditing={handleSubmit}
             />

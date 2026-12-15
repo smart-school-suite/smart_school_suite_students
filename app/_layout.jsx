@@ -39,6 +39,9 @@ export function ErrorBoundary(props) {
 // The native splash screen (configured in app.json) stays up until the app
 // can draw its first real screen: see useAppReady below.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// The splash (brand blue, white logo; same in dark mode) fades into the app
+// rather than cutting to it.
+SplashScreen.setOptions({ duration: 350, fade: true });
 
 /**
  * True once the saved session has been read back from storage. Until then

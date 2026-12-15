@@ -262,9 +262,11 @@ If the session expires (a 401), the app signs out without the unregister call; t
 
 To test end to end: sign in on a physical device with a development build, background the app, and call `POST student/notifications/test` with the student's bearer token (or use the API's staging steps in its `docs/notifications.md`).
 
-## CI/CD (later): what it will need
+## CI/CD
 
-Nothing here is set up yet. The project is ready for GitHub Actions → EAS Build → Firebase App Distribution.
+**Android is set up** with GitHub Actions alone (no EAS, no Firebase App Distribution): signed beta APKs from `dev` and GitHub Releases from `v*` tags on `master`. See [ANDROID_CICD.md](ANDROID_CICD.md). The committed `google-services.json` is used as is, and nothing there needs the EAS or App Distribution entries below.
+
+The table below is the earlier plan, kept for a possible EAS / iOS pipeline. None of it is set up.
 
 | Name | Where | Used for |
 |---|---|---|

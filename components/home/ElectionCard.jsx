@@ -69,7 +69,7 @@ export default function ElectionCard({ election, width, onAction }) {
       <View style={styles.topRow}>
         <Pill
           {...pill}
-          icon={election.phase === "voted" ? <CheckFilled width={12} height={12} color={c.successText} /> : null}
+          icon={election.phase === "voted" ? <CheckFilled width={14} height={14} color={c.successText} /> : null}
         />
         {election.countdown ? (
           <Text style={[styles.countdown, { color: p.countdownColor }]} numberOfLines={1}>
@@ -83,7 +83,7 @@ export default function ElectionCard({ election, width, onAction }) {
           {election.title}
         </Text>
         {election.description ? (
-          <Text style={styles.description} numberOfLines={2}>
+          <Text style={styles.description} numberOfLines={3}>
             {richTextToPlain(election.description)}
           </Text>
         ) : null}
@@ -131,23 +131,23 @@ const makeStyles = (c) =>
   StyleSheet.create({
   card: {
     backgroundColor: c.card,
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: c.border,
-    padding: 16,
-    gap: 14,
+    padding: 20,
+    gap: 18,
   },
   cardUrgent: { borderColor: c.primaryBorder },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 12, flexShrink: 1, textAlign: "right" },
-  heading: { gap: 4 },
-  title: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.textPrimary },
-  description: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.textSecondary },
+  countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 13, flexShrink: 1, textAlign: "right" },
+  heading: { gap: 6 },
+  title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary },
+  description: { fontFamily: "Poppins_400Regular", fontSize: 14, lineHeight: 21, color: c.textSecondary },
   window: {
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
     backgroundColor: c.cardMuted,
     borderWidth: 1,
     borderColor: c.border,
@@ -155,18 +155,18 @@ const makeStyles = (c) =>
   windowHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 10 },
   windowName: {
     fontFamily: "Poppins_500Medium",
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: 0.6,
     textTransform: "uppercase",
     color: c.scheme === "dark" ? c.textSecondary : c.textMuted,
   },
-  windowDates: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.textPrimary, flexShrink: 1 },
-  track: { height: 4, borderRadius: 2, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 2 },
-  button: { height: 48, borderRadius: 999, alignItems: "center", justifyContent: "center", marginTop: "auto" },
+  windowDates: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary, flexShrink: 1 },
+  track: { height: 6, borderRadius: 3, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 3 },
+  button: { height: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", marginTop: "auto" },
   solid: { backgroundColor: c.primary },
   outline: { borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
-  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 14 },
+  buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15 },
   solidText: { color: c.onPrimary },
   outlineText: { color: c.textPrimary },
   });

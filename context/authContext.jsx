@@ -70,6 +70,8 @@ export const AuthProvider = ({ children }) => {
   // Emails used in the current login / reset attempt, shown on the OTP screens.
   const [loginEmail, setLoginEmail] = useState("");
   const [resetEmail, setResetEmail] = useState("");
+  // Set after a password reset: Login shows it and fills in the email.
+  const [loginNotice, setLoginNotice] = useState(null);
 
   // Guards against double taps firing the same request twice.
   const inFlight = useRef({});
@@ -97,6 +99,8 @@ export const AuthProvider = ({ children }) => {
       setAuthError(initialErrors);
     }
   }, []);
+
+  const clearLoginNotice = useCallback(() => setLoginNotice(null), []);
 
   const clearSession = useCallback(async () => {
     await secureStorage.clearAuth();
@@ -409,8 +413,14 @@ export const AuthProvider = ({ children }) => {
           );
           await secureStorage.removeItem(STORAGE_KEYS.PASSWORD_RESET_TOKEN);
           await secureStorage.removeItem(STORAGE_KEYS.PASSWORD_OTP_TOKEN_HEADER);
+          // Straight back to Login, which says the password changed and has
+          // the email filled in; the reset screens are dropped from history.
+          setLoginNotice({
+            message: "Your password has been changed. Log in with your new password.",
+            email: resetEmail,
+          });
           setResetEmail("");
-          router?.replace("/PasswordResetSuccessfull");
+          router?.dismissTo("/Login");
           return true;
         } catch (error) {
           setError(
@@ -420,7 +430,7 @@ export const AuthProvider = ({ children }) => {
           return false;
         }
       }),
-    [run, setError]
+    [run, setError, resetEmail]
   );
 
   const handleLogout = useCallback(
@@ -457,6 +467,8 @@ export const AuthProvider = ({ children }) => {
       loading,
       loginEmail,
       resetEmail,
+      loginNotice,
+      clearLoginNotice,
       clearAuthError,
       handleLogin,
       handleTwoStepVerification,
@@ -473,6 +485,8 @@ export const AuthProvider = ({ children }) => {
       loading,
       loginEmail,
       resetEmail,
+      loginNotice,
+      clearLoginNotice,
       clearAuthError,
       handleLogin,
       handleTwoStepVerification,

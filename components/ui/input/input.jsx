@@ -15,10 +15,14 @@ import {
   View
 } from "react-native";
 
-
-import { lightModeStyles } from "../../../styles/theme/light";
+import { useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { utilityStyles } from "../../../styles/utility";
 import { INPUT_TYPES } from "./inputConfig";
+import { useRevealOnFocus } from "./keyboardReveal";
+
+// Text field used by the sign-in screens. Colours come from the theme (light
+// outside a <ThemeScope>), and on focus it asks the screen to scroll it just
+// above the keyboard.
 const Input = forwardRef(function Input(
   {
     type = "text",
@@ -27,10 +31,10 @@ const Input = forwardRef(function Input(
     placeholder,
     disabled = false,
     error = false,
-    theme = "light",
     leftIcon = null,
     rightIcon = null,
     showClear = true,
+    returnKeyType = "next",
     onSubmitEditing,
     onFocus,
     onBlur,
@@ -39,6 +43,9 @@ const Input = forwardRef(function Input(
   },
   ref
 ) {
+  const c = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const reveal = useRevealOnFocus();
   const base = INPUT_TYPES[type] || INPUT_TYPES.text;
   const finalPlaceholder = placeholder ?? base.placeholder;
   const inputRef = useRef(null);
@@ -50,8 +57,9 @@ const Input = forwardRef(function Input(
   }));
   const handleFocus = useCallback((e) => {
     setFocused(true);
+    reveal();
     onFocus?.(e);
-  }, [onFocus]);
+  }, [onFocus, reveal]);
 
   const handleBlur = useCallback((e) => {
     setFocused(false);
@@ -66,7 +74,6 @@ const Input = forwardRef(function Input(
   const hasValue = !!value;
   const showClearButton =
     showClear && hasValue && !rightIcon && !disabled && type !== "password";
-  const themeStyles = theme === "light" ? lightModeStyles : {};
 
   return (
     <View
@@ -74,6 +81,7 @@ const Input = forwardRef(function Input(
         styles.container,
         focused && styles.containerFocused,
         error && styles.containerError,
+        disabled && styles.containerDisabled,
         containerStyle,
       ]}
     >
@@ -83,12 +91,8 @@ const Input = forwardRef(function Input(
         ref={inputRef}
         style={[
           utilityStyles.pMd,
-          themeStyles.borderColor,
           utilityStyles.textMd,
-          themeStyles.bgLight,
-          utilityStyles.roundedLg,
           styles.inputBase,
-          focused && styles.inputFocused,
           error && styles.inputError,
           leftIcon && styles.inputWithLeftIcon,
           (rightIcon || showClearButton) && styles.inputWithRightIcon,
@@ -96,14 +100,17 @@ const Input = forwardRef(function Input(
         value={value}
         onChangeText={onChangeText}
         placeholder={finalPlaceholder}
-        placeholderTextColor="#999"
+        placeholderTextColor={c.placeholder}
+        selectionColor={c.primary}
+        cursorColor={c.primary}
+        keyboardAppearance={c.scheme}
         keyboardType={base.keyboardType}
         textContentType={base.textContentType}
         autoComplete={base.autoComplete}
         autoCapitalize={base.autoCapitalize}
         autoCorrect={base.autoCorrect}
         secureTextEntry={base.secureTextEntry ?? false}
-        returnKeyType="next"
+        returnKeyType={returnKeyType}
         editable={!disabled}
         selectTextOnFocus={Platform.OS === "ios"}
         onFocus={handleFocus}
@@ -131,47 +138,51 @@ const Input = forwardRef(function Input(
 export default memo(Input);
 
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 56,
-    borderWidth: 0.5,
-    borderColor: "#ccc",
-    backgroundColor: "#fff",
-    ...utilityStyles.roundedLg
-  },
-  containerFocused: {
-    borderColor: lightModeStyles?.colorPrimary,
-    borderWidth: 1,
-  },
-  containerError: {
-    borderColor: "#e53935",
-  },
+const makeStyles = (c) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: "row",
+      alignItems: "center",
+      height: 56,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.card,
+      ...utilityStyles.roundedLg,
+    },
+    containerFocused: {
+      borderColor: c.primary,
+      borderWidth: 1.5,
+    },
+    containerError: {
+      borderColor: c.danger,
+    },
+    containerDisabled: {
+      opacity: 0.6,
+    },
 
-  inputBase: {
-    flex: 1,
-    height: "100%",
-    color: "#555",
-  },
-  inputFocused: {},
-  inputError: {
-    color: "#e53935",
-  },
+    inputBase: {
+      flex: 1,
+      height: "100%",
+      color: c.textPrimary,
+      backgroundColor: "transparent",
+    },
+    inputError: {
+      color: c.dangerStrong,
+    },
 
-  inputWithLeftIcon: { paddingLeft: 8 },
-  inputWithRightIcon: { paddingRight: 8 },
+    inputWithLeftIcon: { paddingLeft: 8 },
+    inputWithRightIcon: { paddingRight: 8 },
 
-  iconLeft: { marginLeft: 12, marginRight: 8 },
-  iconRight: { marginRight: 12, marginLeft: 8 },
+    iconLeft: { marginLeft: 12, marginRight: 8 },
+    iconRight: { marginRight: 12, marginLeft: 8 },
 
-  clearButton: {
-    paddingHorizontal: 8,
-    justifyContent: "center",
-  },
-  clearIcon: {
-    fontSize: 20,
-    color: "#999",
-    lineHeight: 22,
-  },
-});
+    clearButton: {
+      paddingHorizontal: 8,
+      justifyContent: "center",
+    },
+    clearIcon: {
+      fontSize: 20,
+      color: c.textMuted,
+      lineHeight: 22,
+    },
+  });

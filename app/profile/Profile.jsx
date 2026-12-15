@@ -23,7 +23,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetails";
 import { toProfileSections } from "../../utils/profileData";
-import { EDITABLE_FIELDS } from "../../utils/profileEdit";
+import { EDITABLE_FIELDS, usernameHandle } from "../../utils/profileEdit";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
 
 const ICONS = {
@@ -132,6 +132,7 @@ function ProfileContent() {
   const person = profile ?? authUser;
   const name = getDisplayName(person) || "Student";
   const academic = getAcademicLine(person);
+  const handle = usernameHandle(person?.username);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -193,6 +194,11 @@ function ProfileContent() {
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
+          {handle ? (
+            <Text style={styles.handle} numberOfLines={1}>
+              {handle}
+            </Text>
+          ) : null}
           {academic ? <Text style={styles.academic}>{academic}</Text> : null}
         </View>
 
@@ -222,6 +228,13 @@ const makeStyles = (c) =>
   title: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, textAlign: "center" },
   hero: { alignItems: "center", gap: 4 },
   name: { fontFamily: "Poppins_700Bold", fontSize: 20, lineHeight: 28, color: c.textPrimary, marginTop: 8, textAlign: "center" },
+  handle: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 14,
+    lineHeight: 20,
+    color: c.scheme === "dark" ? c.primaryText : c.primary,
+    textAlign: "center",
+  },
   academic: { fontFamily: "Poppins_400Regular", fontSize: 13, lineHeight: 20, color: c.textSecondary, textAlign: "center" },
   sectionTitle: {
     fontFamily: "Poppins_500Medium",
