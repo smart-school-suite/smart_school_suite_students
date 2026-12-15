@@ -7,7 +7,7 @@ import Pill from "./Pill";
 // What each phase looks like and offers. The action is the one thing the
 // student can do now: a solid button when it needs them, an outline one when
 // it is only a look.
-const phases = (c) => ({
+export const phases = (c) => ({
   vote: {
     pill: { label: "Voting open", color: c.liveText, backgroundColor: c.liveSoft, live: true },
     action: "Cast your vote",
