@@ -32,3 +32,25 @@ export const applyForElectionRole = async (payload) => {
   const response = await axiosInstance.post("election-application", payload);
   return response.data;
 };
+
+// GET election-candidate/election/{electionId}/ballot (ElectionCandidateService::
+// getBallot): [{ position: { id, name, seats, description }, candidates: [...] }],
+// active candidates only.
+export const getElectionBallot = async (electionId) => {
+  const response = await axiosInstance.get(`election-candidate/election/${electionId}/ballot`);
+  return response.data;
+};
+
+// GET election/{electionId}/my-ballot (ElectionVoteService::getVoterBallotStatus):
+// { election_id, can_vote, voting_open, votes: { positionId: [candidateIds] } }.
+export const getMyBallot = async (electionId) => {
+  const response = await axiosInstance.get(`election/${electionId}/my-ballot`);
+  return response.data;
+};
+
+// POST election/cast-vote with { election_id, votes: [{ position_id, candidate_id }] }.
+// Answers 201 with { election_id, positions_voted, votes_cast, voted_at }.
+export const castElectionVote = async (payload) => {
+  const response = await axiosInstance.post("election/cast-vote", payload);
+  return response.data;
+};
