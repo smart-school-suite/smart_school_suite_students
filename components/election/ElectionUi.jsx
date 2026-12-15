@@ -1,8 +1,7 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Back } from "../../assets/icons/Back";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
-import { InfoLine } from "../../assets/icons/InfoLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { windowLabel } from "../../utils/electionData";
@@ -40,18 +39,6 @@ export function ElectionScreen({ title, onBack, footer, children, scrollRef, ref
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </SafeAreaView>
-  );
-}
-
-/** Says the screen runs on sample data until elections are connected to the school. */
-export function SampleDataNote() {
-  const c = useColors();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.sample} accessibilityRole="text">
-      <InfoLine width={16} height={16} color={c.noteText} />
-      <Text style={styles.sampleText}>Preview with sample data. Nothing you do here is sent to your school yet.</Text>
-    </View>
   );
 }
 
@@ -196,17 +183,6 @@ export const makeStyles = (c) => {
       backgroundColor: c.background,
     },
 
-    sample: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      backgroundColor: c.primarySoft,
-    },
-    sampleText: { flex: 1, fontFamily: "Poppins_500Medium", fontSize: 12, lineHeight: 17, color: c.noteText },
-
     summary: { gap: 10, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
     summaryTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
     countdown: { fontFamily: "Poppins_600SemiBold", fontSize: 12, flexShrink: 1, textAlign: "right" },
@@ -247,3 +223,15 @@ export const makeStyles = (c) => {
     link: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
   });
 };
+
+/** "Are you sure?" with Cancel and a confirm button; Alert does nothing on web. */
+export function confirmAction(title, message, confirmLabel, onConfirm, { destructive = false, cancelLabel = "Not yet" } = {}) {
+  if (Platform.OS === "web") {
+    if (globalThis.confirm?.(`${title}\n\n${message}`)) onConfirm();
+    return;
+  }
+  Alert.alert(title, message, [
+    { text: cancelLabel, style: "cancel" },
+    { text: confirmLabel, style: destructive ? "destructive" : "default", onPress: onConfirm },
+  ]);
+}
