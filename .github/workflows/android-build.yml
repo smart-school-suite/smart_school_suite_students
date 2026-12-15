@@ -22,7 +22,7 @@ on:
         type: string
         required: true
       apk-name:
-        description: File name of the APK, e.g. SmartSchoolSuite-Android-v1.0.0.apk.
+        description: File name of the APK, e.g. sss_1.0.0_android.apk.
         type: string
         required: true
       artifact-name:

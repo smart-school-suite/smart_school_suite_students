@@ -166,7 +166,9 @@ jobs:
           NAME: ${{ steps.version.outputs.version_name }}
           CODE: ${{ steps.version.outputs.version_code }}
           TAG_PRERELEASE: ${{ steps.version.outputs.tag_prerelease }}
-          # Repository variable; anything but "false" (including unset) means prerelease.
+          # Repository variable: "true" publishes stable tags as prereleases too.
+          # Unset (the default), stable tags become normal "Latest" releases,
+          # like the desktop app's; tags such as v1.3.0-rc.1 stay prereleases.
           PRERELEASE_SETTING: ${{ vars.ANDROID_RELEASE_PRERELEASE }}
         run: |
           if [[ "$KIND" == beta ]]; then
@@ -178,10 +180,11 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [[ "$TAG_PRERELEASE" == true || "$PRERELEASE_SETTING" != false ]]; then pre=true; else pre=false; fi
+          if [[ "$TAG_PRERELEASE" == true || "$PRERELEASE_SETTING" == true ]]; then pre=true; else pre=false; fi
           {
             echo "prerelease=$pre"
-            echo "apk=SmartSchoolSuite-Android-${TAG}.apk"
+            # Named like the desktop installers (sss_2.7.0_x64-setup.exe).
+            echo "apk=sss_${NAME}_android.apk"
             echo "artifact=smart-school-suite-android-release-${TAG}"
             echo "retention=90"
           } >> "$GITHUB_OUTPUT"
@@ -252,22 +255,28 @@ jobs:
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/notes.md"
+          # Laid out like the desktop app's release notes, plus what is
+          # needed to check the APK. The hidden line records the versionCode.
           {
-            echo "## Smart School Suite (student app) for Android — ${VERSION}"
+            echo "Android release **${TAG}**."
             echo
-            echo "Signed APK for Android phones and tablets (Android 7.0 or newer)."
+            echo "Download \`${APK}\` from the assets below on an Android phone or tablet (Android 7.0 or newer) and open it. Allow installing from this source if Android asks. Installing over an earlier version keeps the app's data."
+            echo
+            echo "Latest (stable) asset URLs use:"
+            echo "\`.../releases/latest/download/<artifact-name>\`"
+            echo
+            echo "<details><summary>Build details</summary>"
             echo
             echo "| | |"
             echo "|---|---|"
-            echo "| Version | ${VERSION} |"
-            echo "| Build (versionCode) | ${CODE} |"
+            echo "| Version | ${VERSION} (versionCode ${CODE}) |"
             echo "| Package | \`com.schoolsmartsuite.student\` |"
             echo "| Commit | ${SHA} |"
             echo "| Built | $(date -u '+%Y-%m-%d %H:%M UTC') |"
             echo "| APK SHA-256 | \`${APK_SHA}\` |"
             echo "| Signing certificate SHA-256 | \`${CERT}\` |"
             echo
-            echo "**Install:** download \`${APK}\` below on the phone and open it. Allow installing from this source if Android asks. Installing over an earlier version keeps the app's data."
+            echo "</details>"
             echo
             echo "<!-- android-version-code: ${CODE} -->"
           } > "$notes"
@@ -282,14 +291,14 @@ jobs:
           id=$(jq -r 'map(select(.draft)) | .[0].id // empty' <<<"$existing")
           if [[ -n "$id" ]]; then
             echo "Reusing draft release $id."
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="Smart School Suite Android ${TAG}" -F body=@"$notes" -F prerelease="$PRERELEASE" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="SSS ${TAG}" -F body=@"$notes" -F prerelease="$PRERELEASE" > /dev/null
             for asset in $(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" --jq ".[] | select(.name == \"$APK\") | .id"); do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
             done
           else
             id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$TAG" -f name="Smart School Suite Android ${TAG}" -F body=@"$notes" \
-              -F draft=true -F prerelease="$PRERELEASE" -F generate_release_notes=true --jq .id)
+              -f tag_name="$TAG" -f name="SSS ${TAG}" -F body=@"$notes" \
+              -F draft=true -F prerelease="$PRERELEASE" --jq .id)
             echo "Created draft release $id."
           fi
 
