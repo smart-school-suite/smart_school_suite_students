@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Skeleton } from "moti/skeleton";
 import { useMemo, useRef, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import { Tick } from "../../assets/icons/Tick";
 import {
+  confirmAction,
   ElectionButton,
   ElectionScreen,
   ElectionSummary,
@@ -41,18 +42,6 @@ export default function ElectionVotingScreen() {
       <ElectionVotingContent />
     </ThemeScope>
   );
-}
-
-/** "Are you sure?" with Cancel and a confirm button; Alert does nothing on web. */
-function confirmAction(title, message, confirmLabel, onConfirm) {
-  if (Platform.OS === "web") {
-    if (globalThis.confirm?.(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: "Not yet", style: "cancel" },
-    { text: confirmLabel, style: "default", onPress: onConfirm },
-  ]);
 }
 
 /** The positions the student has voted for: { positionId: [candidateIds] }, empty ones left out. */

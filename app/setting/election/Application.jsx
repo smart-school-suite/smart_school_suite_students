@@ -1,35 +1,38 @@
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { Alert, LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from "react-native";
+import { Skeleton } from "moti/skeleton";
+import { useCallback, useMemo, useState } from "react";
+import { LayoutAnimation, Platform, Pressable, RefreshControl, StyleSheet, Text, UIManager, View } from "react-native";
+import { useSelector } from "react-redux";
 import { Chevron } from "../../../assets/icons/Chevron";
 import {
+  confirmAction,
   ElectionButton,
   ElectionScreen,
   Notice,
-  SampleDataNote,
   SectionTitle,
   TextLink,
   toneColors,
 } from "../../../components/election/ElectionUi";
 import Pill from "../../../components/home/Pill";
-import {
-  getElections,
-  getMyApplications,
-  useElectionSession,
-  withdrawApplication,
-} from "../../../mocks/electionSession";
+import { useMyApplications, useWithdrawApplication } from "../../../hooks/api/election/useMyApplications";
+import { useStudentElections } from "../../../hooks/api/election/useStudentElections";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { APPLICATION_STATUS, activeApplicationFor, shortDate, toApplications } from "../../../utils/electionScreens";
+import { getApiErrorMessage } from "../../../utils/safe";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
+// Election statuses in which an application can still be withdrawn
+// (ElectionApplicationService::REVIEWABLE_STATUSES): before voting starts.
+const BEFORE_VOTING = ["upcoming", "application_open", "application_closed"];
+
 /**
  * The positions the student applied for, newest first: where each stands
  * (under review, approved, not approved, withdrawn), the school's remarks,
- * and what they wrote. One still under review can be withdrawn. Runs on
- * sample data for now (mocks/elections.js).
+ * and what they wrote. Until voting starts, one under review or approved can
+ * be withdrawn. Read from and sent to the API.
  */
 export default function ApplicationScreen() {
   return (
@@ -41,19 +44,42 @@ export default function ApplicationScreen() {
 
 function ApplicationContent() {
   const router = useRouter();
+  const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const session = useElectionSession();
-  const rows = getMyApplications(session);
+  const authUser = useSelector((state) => state.auth.user);
+  const applicationsQuery = useMyApplications(authUser?.id);
+  const electionsQuery = useStudentElections(authUser?.id);
+  const rows = useMemo(
+    () => (Array.isArray(applicationsQuery.data?.data) ? applicationsQuery.data.data : []),
+    [applicationsQuery.data],
+  );
+  const elections = useMemo(
+    () => (Array.isArray(electionsQuery.data?.data) ? electionsQuery.data.data : []),
+    [electionsQuery.data],
+  );
   const applications = useMemo(() => toApplications(rows), [rows]);
   // An election taking applications that the student hasn't applied in yet.
-  const open = getElections(session).find(
-    (e) => e.application_open && e.can_apply && !activeApplicationFor(rows, e.election_id),
-  );
+  const open = elections.find((e) => e?.application_open && e.can_apply && !activeApplicationFor(rows, e.election_id));
+  const statusOf = (electionId) => elections.find((e) => e?.election_id === electionId)?.status ?? null;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
 
+  const [refreshing, setRefreshing] = useState(false);
+  const { refetch: refetchApplications } = applicationsQuery;
+  const { refetch: refetchElections } = electionsQuery;
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchApplications(), refetchElections()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetchApplications, refetchElections]);
+  const refreshControl = (
+    <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.textSecondary} colors={[c.primary]} />
+  );
+
   return (
-    <ElectionScreen title="My applications" onBack={goBack}>
-      <SampleDataNote />
+    <ElectionScreen title="My applications" onBack={goBack} refreshControl={refreshControl}>
       {open ? (
         <Notice
           tone="info"
@@ -65,13 +91,24 @@ function ApplicationContent() {
             />
           }
         >
-          {`${open.title} is taking applications. You can stand for one position.`}
+          {`${open.title || "An election"} is taking applications. You can stand for one position.`}
         </Notice>
       ) : null}
 
       <SectionTitle title="Your applications" caption={applications.length ? `${applications.length}` : undefined} />
-      {applications.length ? (
-        applications.map((application) => <ApplicationCard key={application.id} application={application} />)
+      {applicationsQuery.isPending && authUser?.id ? (
+        <>
+          <Skeleton colorMode={c.scheme} width="100%" height={130} radius={20} />
+          <Skeleton colorMode={c.scheme} width="100%" height={130} radius={20} />
+        </>
+      ) : applicationsQuery.isError && !applicationsQuery.data ? (
+        <Notice tone="danger" title="Couldn’t load your applications" action={<TextLink label="Try again" onPress={refresh} />}>
+          {getApiErrorMessage(applicationsQuery.error, "Check your connection and try again.")}
+        </Notice>
+      ) : applications.length ? (
+        applications.map((application) => (
+          <ApplicationCard key={application.id} application={application} electionStatus={statusOf(application.electionId)} />
+        ))
       ) : (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>No applications yet</Text>
@@ -83,37 +120,38 @@ function ApplicationContent() {
 }
 
 /** One application: position, election, status and dates; tap to read what was written. */
-function ApplicationCard({ application }) {
+function ApplicationCard({ application, electionStatus }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const withdrawMutation = useWithdrawApplication();
+  const busy = withdrawMutation.isPending;
   const status = APPLICATION_STATUS[application.status];
+  // Unknown election status: offer it while under review and let the school's API decide.
+  const canWithdraw =
+    ["pending", "approved"].includes(application.status) &&
+    (electionStatus ? BEFORE_VOTING.includes(electionStatus) : application.status === "pending");
   const toggle = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setOpen((v) => !v);
   };
   const withdraw = () =>
-    Alert.alert(
+    confirmAction(
       "Withdraw your application?",
-      `You won’t stand for ${application.position}. You can apply again while applications are open.`,
-      [
-        { text: "Keep it", style: "cancel" },
-        {
-          text: "Withdraw",
-          style: "destructive",
-          onPress: async () => {
-            setBusy(true);
-            try {
-              await withdrawApplication(application.id);
-            } catch (error) {
-              Alert.alert("Not withdrawn", error?.message ?? "Try again.");
-            } finally {
-              setBusy(false);
-            }
-          },
-        },
-      ],
+      application.status === "approved"
+        ? `You’ll be taken off the ballot for ${application.position}. This can’t be undone.`
+        : `You won’t stand for ${application.position}. You can apply for another position while applications are open.`,
+      "Withdraw",
+      async () => {
+        setFailure(null);
+        try {
+          await withdrawMutation.mutateAsync(application.id);
+        } catch (error) {
+          setFailure(getApiErrorMessage(error, "Your application couldn’t be withdrawn. Try again."));
+        }
+      },
+      { destructive: true, cancelLabel: "Keep it" },
     );
 
   const note = {
@@ -170,7 +208,8 @@ function ApplicationCard({ application }) {
         </View>
       ) : null}
 
-      {application.status === "pending" ? (
+      {failure ? <Notice tone="danger" title="Not withdrawn">{failure}</Notice> : null}
+      {canWithdraw ? (
         <ElectionButton variant="danger" label="Withdraw application" onPress={withdraw} busy={busy} />
       ) : null}
     </View>

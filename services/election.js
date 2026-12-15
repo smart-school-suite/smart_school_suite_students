@@ -54,3 +54,24 @@ export const castElectionVote = async (payload) => {
   const response = await axiosInstance.post("election/cast-vote", payload);
   return response.data;
 };
+
+// GET election/{electionId}/results (ElectionResultService::getResults): only
+// once the school has published them (403 before). { election, is_final,
+// turnout, results: [{ position_id, ..., candidates: [{ ..., voted_by_me }] }] }.
+export const getElectionResults = async (electionId) => {
+  const response = await axiosInstance.get(`election/${electionId}/results`);
+  return response.data;
+};
+
+// GET election-application/mine: every application of the signed-in student, newest first.
+export const getMyApplications = async () => {
+  const response = await axiosInstance.get("election-application/mine");
+  return response.data;
+};
+
+// POST election-application/{applicationId}/withdraw: pending or approved
+// applications, until voting starts. Answers with the application.
+export const withdrawElectionApplication = async (applicationId) => {
+  const response = await axiosInstance.post(`election-application/${applicationId}/withdraw`);
+  return response.data;
+};
