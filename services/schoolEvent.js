@@ -14,3 +14,12 @@ export const toggleSchoolEventLike = async (eventId) => {
   const response = await axiosInstance.post(`school-event/${encodeURIComponent(eventId)}/like`);
   return response.data;
 };
+
+// GET school-event/student/events/{id} (EventService::getStudentEventDetails):
+// one event the student is invited to, in the same shape as an item of the
+// upcoming list. Past events are included; drafts and other students' events
+// answer 404.
+export const getStudentSchoolEvent = async (eventId) => {
+  const response = await axiosInstance.get(`school-event/student/events/${encodeURIComponent(eventId)}`);
+  return response.data;
+};

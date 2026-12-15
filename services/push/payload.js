@@ -66,6 +66,7 @@ const ALLOWED_ROUTE_PREFIXES = [
   "/Course",
   "/exam/",
   "/election/",
+  "/event/",
   "/setting",
   "/notification/",
   "/profile/",
@@ -112,9 +113,12 @@ const ROUTE_RULES = [
   { match: /registration.?fee/i, route: () => "/setting/finances/RegistrationFee" },
   { match: /payment|paid|transaction|receipt/i, route: () => "/setting/finances/Transaction" },
   { match: /fee|tuition|installment/i, route: () => "/setting/finances/TuitionFeeStructure" },
-  // Announcements and events are read in the notifications list; checked
-  // before the timetable rule so "scheduled_announcement" is not a timetable.
-  { match: /announcement|event/i, route: () => DEFAULT_ROUTE },
+  // An event invitation opens the event. Checked before the timetable rule so
+  // "scheduled_event" is not a timetable.
+  { match: /event/i, route: ({ eventId }) => (eventId ? `/event/${eventId}` : DEFAULT_ROUTE) },
+  // Announcements are read in the notifications list; checked before the
+  // timetable rule so "scheduled_announcement" is not a timetable.
+  { match: /announcement/i, route: () => DEFAULT_ROUTE },
   // After the fee rules: "fee_schedule_available" is about fees.
   { match: /timetable|schedule|semester/i, route: () => "/Schedule" },
   { match: /winner|concluded|election.?result/i, route: () => "/setting/election/ElectionResult" },
@@ -133,8 +137,9 @@ export function routeForNotification(data = {}) {
   if (explicit) return explicit;
   const hint = `${str(data.type)} ${str(data.notification_type)} ${str(data.category)} ${str(data.laravel_type)}`;
   const examId = safeId(data.exam_id ?? data.examId);
+  const eventId = safeId(data.event_id ?? data.eventId);
   const rule = ROUTE_RULES.find((r) => r.match.test(hint));
-  return rule ? rule.route({ examId }) : DEFAULT_ROUTE;
+  return rule ? rule.route({ examId, eventId }) : DEFAULT_ROUTE;
 }
 
 // ---------------------------------------------------------------------------

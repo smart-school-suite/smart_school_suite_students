@@ -63,6 +63,7 @@ function RichText({ text, style, boldStyle, numberOfLines }) {
 // A flat row: no card or fill. Unread ones say so with a dot and a bolder
 // title, and rows are split by hairlines that start where the text does.
 const NotificationRow = memo(function NotificationRow({ item, now, index, last }) {
+  const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const palette = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -74,10 +75,17 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
   return (
     <Animated.View entering={FadeInDown.duration(260).delay(Math.min(index, 8) * 35)} layout={LinearTransition}>
       <Pressable
-        onPress={long ? () => setExpanded((v) => !v) : undefined}
-        disabled={!long}
-        accessibilityRole={long ? "button" : undefined}
-        accessibilityState={long ? { expanded } : undefined}
+        onPress={
+          item.eventId
+            ? () => router.push({ pathname: "/event/[eventId]", params: { eventId: item.eventId } })
+            : long
+              ? () => setExpanded((v) => !v)
+              : undefined
+        }
+        disabled={!item.eventId && !long}
+        accessibilityRole={item.eventId || long ? "button" : undefined}
+        accessibilityState={!item.eventId && long ? { expanded } : undefined}
+        accessibilityHint={item.eventId ? "Opens the event" : undefined}
         accessibilityLabel={`${item.read ? "" : "Unread. "}${CATEGORY_LABELS[item.category]}. ${
           item.title
         }. ${item.body.replace(/\*\*/g, "")}. ${when}`}
@@ -105,7 +113,11 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
           <View style={styles.metaRow}>
             <Text style={[styles.category, { color: look.fg }]}>{CATEGORY_LABELS[item.category]}</Text>
             {when ? <Text style={styles.time}>· {when}</Text> : null}
-            {long ? <Text style={styles.more}>{expanded ? "Show less" : "Show more"}</Text> : null}
+            {item.eventId ? (
+              <Text style={styles.more}>View event</Text>
+            ) : long ? (
+              <Text style={styles.more}>{expanded ? "Show less" : "Show more"}</Text>
+            ) : null}
           </View>
         </View>
       </Pressable>

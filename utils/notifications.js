@@ -53,6 +53,8 @@ export const toNotification = (raw) => {
     category: categoryOf(raw),
     createdAt: toDate(raw?.created_at),
     read: Boolean(raw?.read_at),
+    // An event invitation opens the event.
+    eventId: typeof data.event_id === "string" && data.event_id ? data.event_id : null,
   };
 };
 

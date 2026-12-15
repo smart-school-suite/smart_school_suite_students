@@ -46,7 +46,10 @@ test("routes by type, Laravel's existing types", () => {
   assert.equal(r({ type: "election_winner" }), "/setting/election/ElectionResult");
   assert.equal(r({ type: "candidacy_approved" }), "/setting/election/Application");
   assert.equal(r({ type: "announcement" }), DEFAULT_ROUTE);
+  // An event invitation opens the event; without an id, the notifications list.
+  assert.equal(r({ type: "school_events", event_id: "ev-1" }), "/event/ev-1");
   assert.equal(r({ type: "school_events" }), DEFAULT_ROUTE);
+  assert.equal(r({ type: "school_events", event_id: "../../x" }), DEFAULT_ROUTE);
   assert.equal(r({ type: "scheduled_announcement" }), DEFAULT_ROUTE);
   assert.equal(r({ type: "scheduled_announcement_reminder" }), DEFAULT_ROUTE);
   assert.equal(r({ laravel_type: "App\\Notifications\\ScheduledSchoolEventReminderNotification" }), DEFAULT_ROUTE);
@@ -56,6 +59,7 @@ test("routes by type, Laravel's existing types", () => {
 
 test("explicit routes are allow-listed", () => {
   assert.equal(routeForNotification({ route: "/exam/exam-standings/e9", type: "announcement" }), "/exam/exam-standings/e9");
+  assert.equal(routeForNotification({ route: "/event/ev-2", type: "announcement" }), "/event/ev-2");
   assert.equal(sanitizeRoute("sssstudent://setting/finances/Transaction"), "/setting/finances/Transaction");
   assert.equal(sanitizeRoute("/setting"), "/setting");
   for (const bad of ["https://evil.example", "//evil.example", "/(auth)/Login", "/exam/../(auth)/Login", "/exam/", "javascript:alert(1)", "/Examples", "/Home extra"]) {
