@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { CheckFilled } from "../../assets/icons/CheckFilled";
+import { Tick } from "../../assets/icons/Tick";
 import {
   ElectionButton,
   ElectionScreen,
@@ -261,7 +261,7 @@ function CandidateOption({ candidate, multiple, selected, full, onToggle, onProf
         </View>
         <View style={[multiple ? styles.check : styles.radio, selected && styles.markOn]}>
           {selected ? (
-            multiple ? <CheckFilled width={14} height={14} color="#ffffff" /> : <View style={styles.radioDot} />
+            multiple ? <Tick width={14} height={14} color={c.onPrimary} /> : <View style={styles.radioDot} />
           ) : null}
         </View>
       </View>
@@ -348,7 +348,7 @@ const makeStyles = (c) => {
     radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.border, alignItems: "center", justifyContent: "center" },
     check: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: c.border, alignItems: "center", justifyContent: "center" },
     markOn: { borderColor: c.primary, backgroundColor: c.primary },
-    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#ffffff" },
+    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.onPrimary },
 
     reviewCard: { gap: 10, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
     reviewHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },

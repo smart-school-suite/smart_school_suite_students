@@ -23,3 +23,12 @@ export const getMyElectionApplications = async (electionId) => {
   const response = await axiosInstance.get(`election-application/mine/election/${electionId}`);
   return response.data;
 };
+
+// POST election-application (ElectionApplicationService::createApplication)
+// with { election_id, election_role_id, manifesto, personal_vision,
+// commitment_statement }. Answers 201 with the application as
+// ElectionApplicationService::present() gives it.
+export const applyForElectionRole = async (payload) => {
+  const response = await axiosInstance.post("election-application", payload);
+  return response.data;
+};

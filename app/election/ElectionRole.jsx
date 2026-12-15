@@ -52,7 +52,13 @@ function ElectionRoleContent() {
   );
   const election = useMemo(() => toElectionSummary(raw, now), [raw, now]);
   const positions = useMemo(() => toPositions(rolesQuery.data?.data), [rolesQuery.data]);
-  const myApplication = activeApplicationFor(applicationsQuery.data?.data, electionId);
+  const myApplications = useMemo(
+    () => (Array.isArray(applicationsQuery.data?.data) ? applicationsQuery.data.data : []),
+    [applicationsQuery.data],
+  );
+  const myApplication = activeApplicationFor(myApplications, electionId);
+  // Newest first, so this is the student's latest application for each position.
+  const statusFor = (positionId) => myApplications.find((a) => a?.position?.id === positionId)?.application_status ?? null;
   const canApply = Boolean(raw?.application_open && raw?.can_apply);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/Home"));
 
@@ -153,8 +159,8 @@ function ElectionRoleContent() {
             key={position.id}
             position={position}
             phase={election?.phase}
-            applied={myApplication?.position?.id === position.id ? myApplication.application_status : null}
-            onApply={canApply && !myApplication && !applicationsQuery.isPending ? () => apply(position) : null}
+            applied={statusFor(position.id)}
+            onApply={canApply && !myApplication && !statusFor(position.id) && !applicationsQuery.isPending ? () => apply(position) : null}
           />
         ))
       ) : (

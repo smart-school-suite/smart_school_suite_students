@@ -1,24 +1,23 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Skeleton } from "moti/skeleton";
 import { useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { CheckFilled } from "../../assets/icons/CheckFilled";
+import { Tick } from "../../assets/icons/Tick";
+import { useSelector } from "react-redux";
 import {
   ElectionButton,
   ElectionScreen,
   Notice,
-  SampleDataNote,
   SectionTitle,
   TextLink,
 } from "../../components/election/ElectionUi";
 import Pill from "../../components/home/Pill";
 import {
-  getElection,
-  getElectionRoles,
-  getMyApplications,
-  resolveElectionId,
-  submitApplication,
-  useElectionSession,
-} from "../../mocks/electionSession";
+  useApplyForElectionRole,
+  useElectionRoles,
+  useMyElectionApplications,
+} from "../../hooks/api/election/useElectionRoles";
+import { useStudentElections } from "../../hooks/api/election/useStudentElections";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import {
   APPLICATION_FIELDS,
@@ -26,11 +25,13 @@ import {
   toPositions,
   validateApplication,
 } from "../../utils/electionScreens";
+import { getApiErrorMessage } from "../../utils/safe";
 
 /**
  * Applying to stand for a position, in three steps: write the manifesto,
- * vision and commitment; read it all back and confirm; sent. Runs on sample
- * data for now: the application is kept for this session only.
+ * vision and commitment; read it all back and confirm; sent. The election,
+ * position and the student's earlier applications come from the API, and
+ * the application is sent with POST election-application.
  */
 export default function ApplicationFormScreen() {
   return (
@@ -44,29 +45,43 @@ const EMPTY = { manifesto: "", personal_vision: "", commitment_statement: "" };
 
 function ApplicationFormContent() {
   const router = useRouter();
+  const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const session = useElectionSession();
   const params = useLocalSearchParams();
-  const electionId = resolveElectionId(params.electionId, "apply", session);
-  const election = getElection(electionId, session);
-  const positions = useMemo(() => toPositions(getElectionRoles(electionId)), [electionId]);
-  const position = positions.find((p) => p.id === params.roleId) ?? positions[0] ?? null;
-  const existing = activeApplicationFor(getMyApplications(session), electionId);
+  const electionId = typeof params.electionId === "string" ? params.electionId : null;
+  const roleId = typeof params.roleId === "string" ? params.roleId : null;
+  const authUser = useSelector((state) => state.auth.user);
+
+  const electionsQuery = useStudentElections(authUser?.id);
+  const rolesQuery = useElectionRoles(electionId);
+  const applicationsQuery = useMyElectionApplications(electionId);
+  const applyMutation = useApplyForElectionRole();
+
+  const election = useMemo(
+    () => (Array.isArray(electionsQuery.data?.data) ? electionsQuery.data.data : []).find((e) => e?.election_id === electionId) ?? null,
+    [electionsQuery.data, electionId],
+  );
+  const positions = useMemo(() => toPositions(rolesQuery.data?.data), [rolesQuery.data]);
+  const position = positions.find((p) => p.id === roleId) ?? null;
+  const myApplications = Array.isArray(applicationsQuery.data?.data) ? applicationsQuery.data.data : [];
+  const existing = activeApplicationFor(myApplications, electionId);
+  // The school takes one application per position, whatever became of it.
+  const earlierForPosition = myApplications.find((a) => a?.position?.id === roleId) ?? null;
 
   const [form, setForm] = useState(EMPTY);
   const [step, setStep] = useState("write"); // write -> review -> sent
   const [showErrors, setShowErrors] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
-  const [sent, setSent] = useState(null);
   const scrollRef = useRef(null);
+  const busy = applyMutation.isPending;
 
   const errors = validateApplication(form);
   const valid = Object.keys(errors).length === 0;
+  const toPositionsScreen = () => router.replace({ pathname: "/election/ElectionRole", params: { electionId } });
   const goBack = () => {
     if (step === "review") return setStep("write");
-    return router.canGoBack() ? router.back() : router.replace({ pathname: "/election/ElectionRole", params: { electionId } });
+    return router.canGoBack() ? router.back() : toPositionsScreen();
   };
   const toTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
 
@@ -77,40 +92,75 @@ function ApplicationFormContent() {
     toTop();
   };
   const send = async () => {
-    setBusy(true);
+    if (busy) return;
     setFailure(null);
     try {
-      const created = await submitApplication({
+      await applyMutation.mutateAsync({
         election_id: electionId,
         election_role_id: position.id,
         ...Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])),
       });
-      setSent(created);
       setStep("sent");
       toTop();
     } catch (error) {
-      setFailure(error?.message ?? "Your application couldn’t be sent. Try again.");
-    } finally {
-      setBusy(false);
+      setFailure(getApiErrorMessage(error, "Your application couldn’t be sent. Try again."));
+      // The reason shows under the confirmation, which can be below the fold.
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     }
   };
 
-  // Nothing to apply for: applications closed, or already applied.
-  if (step === "write" && (!position || !election?.application_open || (existing && !sent))) {
+  // Still loading what the form needs, or it failed to load.
+  const loading =
+    (electionsQuery.isPending && !!authUser?.id) || rolesQuery.isPending || applicationsQuery.isPending;
+  const loadError = [electionsQuery, rolesQuery, applicationsQuery].find((q) => q.isError && !q.data);
+  if (step === "write" && (loading || loadError)) {
     return (
       <ElectionScreen title="Apply" onBack={goBack}>
-        <SampleDataNote />
-        {existing ? (
+        {loadError ? (
           <Notice
-            tone="info"
-            title={`You already applied for ${existing.position?.name ?? "a position"}`}
-            action={<TextLink label="View my applications" onPress={() => router.replace("/setting/election/Application")} />}
+            tone="danger"
+            title="Couldn’t load this application"
+            action={<TextLink label="Try again" onPress={() => [electionsQuery, rolesQuery, applicationsQuery].forEach((q) => q.refetch())} />}
           >
-            You can apply for one position per election. To change position, withdraw that application first.
+            {getApiErrorMessage(loadError.error, "Check your connection and try again.")}
           </Notice>
         ) : (
+          <LoadingForm />
+        )}
+      </ElectionScreen>
+    );
+  }
+
+  // Nothing to apply for: no such position, applications closed, or already applied.
+  if (step === "write" && (!position || !election?.application_open || existing || earlierForPosition)) {
+    const applied = existing ?? earlierForPosition;
+    return (
+      <ElectionScreen title="Apply" onBack={goBack}>
+        {applied ? (
+          <Notice
+            tone="info"
+            title={`You already applied for ${applied.position?.name ?? "a position"}`}
+            action={<TextLink label="View my applications" onPress={() => router.replace("/setting/election/Application")} />}
+          >
+            {existing
+              ? "You can apply for one position per election. To change position, withdraw that application first."
+              : "Your school takes one application per position in an election."}
+          </Notice>
+        ) : !election ? (
+          <Notice tone="warn" title="This election isn’t open to you">
+            It may have been cancelled, or your school hasn’t included your class in it.
+          </Notice>
+        ) : !position ? (
+          <Notice tone="warn" title="This position isn’t available" action={<TextLink label="See the positions" onPress={toPositionsScreen} />}>
+            Your school may have closed it. Choose another position from the list.
+          </Notice>
+        ) : election.can_apply ? (
           <Notice tone="warn" title="Applications are closed">
             This election isn’t taking applications at the moment.
+          </Notice>
+        ) : (
+          <Notice tone="warn" title="You can’t stand in this election">
+            Your school hasn’t opened applications in this election to your class.
           </Notice>
         )}
       </ElectionScreen>
@@ -128,11 +178,7 @@ function ApplicationFormContent() {
     ) : (
       <>
         <ElectionButton label="View my applications" onPress={() => router.replace("/setting/election/Application")} />
-        <ElectionButton
-          variant="outline"
-          label="Back to positions"
-          onPress={() => router.replace({ pathname: "/election/ElectionRole", params: { electionId } })}
-        />
+        <ElectionButton variant="outline" label="Back to positions" onPress={toPositionsScreen} />
       </>
     );
 
@@ -140,11 +186,10 @@ function ApplicationFormContent() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ElectionScreen
         title={step === "review" ? "Review" : step === "sent" ? "Application sent" : "Apply"}
-        onBack={step === "sent" ? () => router.replace({ pathname: "/election/ElectionRole", params: { electionId } }) : goBack}
+        onBack={step === "sent" ? toPositionsScreen : goBack}
         footer={footer}
         scrollRef={scrollRef}
       >
-        <SampleDataNote />
         <Steps step={step} />
         <PositionHeader election={election} position={position} />
 
@@ -178,7 +223,7 @@ function ApplicationFormContent() {
               style={styles.confirm}
             >
               <View style={[styles.box, confirmed && styles.boxOn]}>
-                {confirmed ? <CheckFilled width={14} height={14} color="#ffffff" /> : null}
+                {confirmed ? <Tick width={14} height={14} color={c.onPrimary} /> : null}
               </View>
               <Text style={styles.confirmText}>
                 What I wrote is true, and I will follow the election rules if my school approves my application.
@@ -193,6 +238,20 @@ function ApplicationFormContent() {
         )}
       </ElectionScreen>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Grey placeholders in the form's shape while it loads. */
+function LoadingForm() {
+  const c = useColors();
+  const mode = c.scheme;
+  return (
+    <>
+      <Skeleton colorMode={mode} width="100%" height={8} radius={4} />
+      <Skeleton colorMode={mode} width="100%" height={110} radius={20} />
+      <Skeleton colorMode={mode} width="100%" height={180} radius={16} />
+      <Skeleton colorMode={mode} width="100%" height={180} radius={16} />
+    </>
   );
 }
 
@@ -251,7 +310,10 @@ function Field({ field, value, error, onChange }) {
         value={value}
         onChangeText={onChange}
         placeholder={field.placeholder}
-        placeholderTextColor={c.scheme === "dark" ? "#71717a" : c.textMuted}
+        placeholderTextColor={c.placeholder}
+        selectionColor={c.primary}
+        cursorColor={c.primary}
+        keyboardAppearance={c.scheme}
         multiline
         textAlignVertical="top"
         onFocus={() => setFocused(true)}
