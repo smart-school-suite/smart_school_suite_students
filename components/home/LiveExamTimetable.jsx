@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-n
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { useNow } from "../../hooks/useNow";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
-import { examRangeLabel, papersOn } from "../../utils/examTimetable";
+import { examRangeLabel, isResit, papersOn, timetablePath } from "../../utils/examTimetable";
 import { compareDay, getDaySchedule } from "../../utils/schedule";
 import DateWheel from "../schedule/DateWheel";
 import Pill from "./Pill";
@@ -24,7 +24,7 @@ const clampDay = (date, period) => {
  * Home's timetable during the exam period, in place of the lectures: the
  * date wheel over the exam's days and the chosen day's papers as cards, with
  * live statuses and countdowns, like the lectures it replaces. Tapping a
- * paper opens the full exam timetable.
+ * paper opens the full exam (or resit) timetable.
  *
  * `exam`, `papers` and `period` come from GET exam-timetable/student/{id}/current
  * (see utils/examTimetable.js).
@@ -55,7 +55,9 @@ export default function LiveExamTimetable({ exam, papers, period }) {
     return () => clearTimeout(t);
   }, [dayKey, focusIndex, cardWidth]);
 
-  const open = () => router.push(`/exam/exam-timetable/${encodeURIComponent(exam.exam_id)}`);
+  const resit = isResit(exam);
+  const word = resit ? "resits" : "exams";
+  const open = () => router.push(timetablePath(exam.exam_id, resit));
   const dayName = selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
   const caption = `${dayName} · ${items.length ? `${items.length} ${items.length === 1 ? "paper" : "papers"}` : "No papers"}`;
   const canGoToday = !isToday && compareDay(now, period.firstDay) >= 0 && compareDay(now, period.lastDay) <= 0;
@@ -63,7 +65,7 @@ export default function LiveExamTimetable({ exam, papers, period }) {
   return (
     <View style={styles.section}>
       <SectionHeader
-        title={isToday ? "Today's exams" : dayCmp < 0 ? "Past exams" : "Upcoming exams"}
+        title={isToday ? `Today's ${word}` : dayCmp < 0 ? `Past ${word}` : `Upcoming ${word}`}
         caption={caption}
         actionLabel={canGoToday ? "Today" : "Full timetable"}
         onAction={canGoToday ? () => setSelected(clampDay(new Date(), period)) : open}
@@ -71,7 +73,7 @@ export default function LiveExamTimetable({ exam, papers, period }) {
 
       {/* Says why the lectures are gone, and until when. */}
       <View style={styles.banner}>
-        <Pill label="Exam period" color={p.primaryText} backgroundColor={p.primarySoft} />
+        <Pill label={resit ? "Resit period" : "Exam period"} color={p.primaryText} backgroundColor={p.primarySoft} />
         <Text style={styles.bannerText} numberOfLines={1}>
           {exam.exam_name} · {examRangeLabel(period)}
         </Text>

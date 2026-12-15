@@ -95,3 +95,26 @@ export function examRangeLabel(window) {
   if (window.firstDay.getTime() === window.lastDay.getTime()) return day(window.firstDay, true);
   return `${day(window.firstDay, !sameMonth)} – ${day(window.lastDay, true)}`;
 }
+
+/**
+ * Whether `exam` is a resit: the API's exam_kind ("resit"), else a name such
+ * as "Resit Exam". Resits have their own timetable endpoint and screen.
+ */
+export const isResit = (exam) =>
+  String(exam?.exam_kind ?? "").toLowerCase() === "resit" || (!exam?.exam_kind && /resit/i.test(String(exam?.exam_name ?? "")));
+
+/** The screen with this exam's timetable: the resit timetable for resits. */
+export const timetablePath = (examId, resit) =>
+  `/exam/${resit ? "resit-timetable" : "exam-timetable"}/${encodeURIComponent(examId)}`;
+
+/**
+ * The resits (from the exams-all list) whose timetable is out and whose last
+ * day is today or later, soonest first: the Resit tab links to them.
+ */
+export function upcomingResits(exams, now) {
+  const today = dayKey(now);
+  return (Array.isArray(exams) ? exams : [])
+    .filter((e) => e?.exam_id && isResit(e) && e.timetable_created !== false)
+    .filter((e) => String(e.end_date || e.start_date || "").slice(0, 10) >= today)
+    .sort((a, b) => String(a.start_date ?? "").localeCompare(String(b.start_date ?? "")));
+}

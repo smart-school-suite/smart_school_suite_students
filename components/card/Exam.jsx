@@ -47,6 +47,7 @@ export function ExamCard(props) {
   const payload = {
     examId: props.exam_id,
     examName: name,
+    resit: baseKind.id === "resit",
     specialtyName: props.specialty_name,
     levelName: props.level_name,
     description: props.description,

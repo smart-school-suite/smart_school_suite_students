@@ -18,25 +18,32 @@ import { getApiErrorMessage } from "../../utils/safe";
  * With `downloadsOnly` (the exam timetable screen's download button) only
  * the PDFs are offered.
  */
-const actionsFor = ({ timetableReady, resultsReady, downloadsOnly }) => {
+const actionsFor = ({ timetableReady, resultsReady, downloadsOnly, resit }) => {
   const downloads = [
-    { label: "Download Form B", Icon: Download, download: "form-b", note: "Your details and the courses you write, as a PDF" },
+    // Form B is for exams; a resit's papers come from the student's resits.
+    ...(resit
+      ? []
+      : [{ label: "Download Form B", Icon: Download, download: "form-b", note: "Your details and the courses you write, as a PDF" }]),
     {
       label: "Download timetable PDF",
       Icon: Download,
       download: "timetable",
-      note: timetableReady ? "Every paper with its date, time and hall" : "Not published yet",
+      note: timetableReady
+        ? resit
+          ? "Your resit papers with their date, time and hall"
+          : "Every paper with its date, time and hall"
+        : "Not published yet",
       disabled: !timetableReady,
     },
   ];
-  return downloadsOnly ? downloads : [...pages({ timetableReady, resultsReady }), ...downloads];
+  return downloadsOnly ? downloads : [...pages({ timetableReady, resultsReady, resit }), ...downloads];
 };
 
-const pages = ({ timetableReady, resultsReady }) => [
+const pages = ({ timetableReady, resultsReady, resit }) => [
   {
-    label: "Exam timetable",
+    label: resit ? "Resit timetable" : "Exam timetable",
     Icon: CalendarLine,
-    page: "exam-timetable",
+    page: resit ? "resit-timetable" : "exam-timetable",
     note: timetableReady ? "See dates, times and halls" : "Not published yet",
     disabled: !timetableReady,
   },
@@ -54,7 +61,8 @@ const pages = ({ timetableReady, resultsReady }) => [
  * An exam's options, opened from its card's "⋯" button. The payload names the
  * exam (`examId`, `examName`), says whether its timetable (`timetableReady`)
  * and its results (`resultsReady`) are out, both true unless false, and may
- * ask for a `scheme` of "dark" to match the page it was opened from.
+ * ask for a `scheme` of "dark" to match the page it was opened from. With
+ * `resit` the rows lead to the resit timetable and Form B is not offered.
  */
 function ExamActionSheet(props) {
   return (
@@ -70,12 +78,14 @@ function ExamActionSheetBody(props) {
   const styles = useThemedStyles(makeStyles);
   const examId = props?.payload?.examId;
   const examName = props?.payload?.examName;
+  const resit = props?.payload?.resit === true;
   const student = useSelector((state) => state.auth.user);
   const [busy, setBusy] = useState(null);
   const actions = actionsFor({
     timetableReady: props?.payload?.timetableReady !== false,
     resultsReady: props?.payload?.resultsReady !== false,
     downloadsOnly: props?.payload?.downloadsOnly === true,
+    resit,
   });
   const muted = c.scheme === "dark" ? c.textSecondary : c.textMuted;
   // Close the sheet first so it does not stay on top of the next screen.
@@ -94,7 +104,7 @@ function ExamActionSheetBody(props) {
     setBusy(kind);
     try {
       if (kind === "form-b") await downloadFormB(student.id, examId);
-      else await downloadExamTimetable(student.id, examId, student);
+      else await downloadExamTimetable(student.id, examId, student, { resit });
       await SheetManager.hide(props.sheetId).catch(() => {});
     } catch (error) {
       Alert.alert(

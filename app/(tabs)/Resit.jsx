@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import SectionHeader from "../../components/home/SectionHeader";
 import ResitCard from "../../components/resit/ResitCard";
+import ResitTimetableLinks from "../../components/resit/ResitTimetableLinks";
 import FilterTab from "../../components/ui/FilterTab";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import SearchField from "../../components/ui/SearchField";
@@ -91,6 +92,8 @@ function ResitContent() {
           </Text>
           <Text style={styles.subtitle}>Courses you need to retake and their fees</Text>
         </View>
+
+        {user?.id ? <ResitTimetableLinks studentId={user.id} /> : null}
 
         {isLoading || !user?.id ? (
           <ResitSkeleton />

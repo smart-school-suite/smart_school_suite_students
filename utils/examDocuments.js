@@ -190,6 +190,7 @@ export function formBHtml(formB) {
  */
 export function timetableHtml(timetable, { studentName, school } = {}) {
   const exam = timetable?.exam ?? {};
+  const resit = String(exam.exam_kind ?? "").toLowerCase() === "resit";
   const slots = (Array.isArray(timetable?.slots) ? timetable.slots : [])
     .slice()
     .sort((a, b) => `${a?.date} ${a?.start_time}`.localeCompare(`${b?.date} ${b?.start_time}`));
@@ -211,10 +212,10 @@ export function timetableHtml(timetable, { studentName, school } = {}) {
     .join("");
 
   const body = `
-    ${header(school, "EXAM TIMETABLE", `${text(exam.exam_name, "Exam")}${exam.academic_year ? ` · ${escapeHtml(exam.academic_year)}` : ""}`)}
+    ${header(school, resit ? "RESIT TIMETABLE" : "EXAM TIMETABLE", `${text(exam.exam_name, resit ? "Resit" : "Exam")}${exam.academic_year ? ` · ${escapeHtml(exam.academic_year)}` : ""}`)}
     ${detailsTable([
       ["Student", studentName],
-      ["Exam period", period(exam)],
+      [resit ? "Resit period" : "Exam period", period(exam)],
       ["Specialty", exam.specialty_name],
       ["Level", exam.level_name],
       ["Semester", exam.semester],
@@ -224,9 +225,9 @@ export function timetableHtml(timetable, { studentName, school } = {}) {
     ${
       slots.length
         ? `<table class="list"><thead><tr><th class="narrow">Date</th><th class="narrow">Time</th><th class="narrow">Code</th><th>Course</th><th class="num">Credit</th><th>Hall</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<div class="empty">The timetable for this exam has not been published yet.</div>`
+        : `<div class="empty">The timetable for this ${resit ? "resit" : "exam"} has not been published yet.</div>`
     }
     <footer>Generated from your school records on ${escapeHtml(generated())}.</footer>`;
 
-  return page(`${exam.exam_name || "Exam"} timetable`, body);
+  return page(`${exam.exam_name || (resit ? "Resit" : "Exam")} timetable`, body);
 }

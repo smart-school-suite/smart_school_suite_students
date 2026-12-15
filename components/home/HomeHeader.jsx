@@ -5,6 +5,8 @@ import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { SettingLine } from "../../assets/icons/SettingLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
+import { useNow } from "../../hooks/useNow";
+import { greeting } from "../../utils/profileEdit";
 import {
   formatAmount,
   getAcademicLine,
@@ -66,7 +68,10 @@ function TuitionBalance({ user }) {
   );
 }
 
-/** Signed-in student (from /me): avatar or initials, name, specialty · level, and tuition owed. */
+/**
+ * Signed-in student (from /me): avatar or initials, a greeting with their
+ * username, name, specialty · level, and tuition owed.
+ */
 export default function HomeHeader({ user }) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
@@ -75,6 +80,9 @@ export default function HomeHeader({ user }) {
   const unread = Array.isArray(notifications?.data?.unread) ? notifications.data.unread.length : 0;
   const name = getDisplayName(user);
   const academic = getAcademicLine(user);
+  // "Good morning, @jane.doe 🌻": follows the clock, a minute at a time.
+  const now = useNow(60000);
+  const hello = greeting(now, user?.username);
 
   return (
     <View style={{ gap: 16 }}>
@@ -92,6 +100,9 @@ export default function HomeHeader({ user }) {
             accessibilityLabel={name ? `${name}'s profile picture` : "Profile picture"}
           />
           <View style={{ flexShrink: 1 }}>
+            <Text style={styles.greeting} numberOfLines={1}>
+              {hello}
+            </Text>
             <Text style={styles.name} numberOfLines={1}>
               {name || "Student"}
             </Text>
@@ -132,6 +143,7 @@ const makeStyles = (c) =>
   identity: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
   name: { fontFamily: "Poppins_700Bold", fontSize: 17, lineHeight: 24, color: c.textPrimary },
   academic: { fontFamily: "Poppins_500Medium", fontSize: 13, color: c.textSecondary },
+  greeting: { fontFamily: "Poppins_500Medium", fontSize: 13, lineHeight: 18, color: c.scheme === "dark" ? c.primaryText : c.primary },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconBtnPressed: { backgroundColor: c.pressed },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

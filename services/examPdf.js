@@ -7,7 +7,7 @@ import * as Sharing from "expo-sharing";
 import { cacheDirectory, deleteAsync, moveAsync } from "expo-file-system/legacy";
 import { Platform } from "react-native";
 import { formBHtml, pdfFileName, timetableHtml } from "../utils/examDocuments";
-import { getExamTimetable, getFormB } from "./exam";
+import { getExamTimetable, getFormB, getResitTimetable } from "./exam";
 
 /** Renders `html` to a PDF named `fileName` and opens the share sheet for it. */
 export async function sharePdf(html, fileName) {
@@ -42,9 +42,12 @@ export async function downloadFormB(studentId, examId) {
   await sharePdf(formBHtml(formB), pdfFileName("Form-B", formB.exam?.exam_name, name));
 }
 
-/** The exam's timetable as a PDF. `student` is the signed-in student (name and school). */
-export async function downloadExamTimetable(studentId, examId, student) {
-  const response = await getExamTimetable(studentId, examId);
+/**
+ * The exam's timetable as a PDF; with `resit`, the resit's (only the papers
+ * the student writes). `student` is the signed-in student (name and school).
+ */
+export async function downloadExamTimetable(studentId, examId, student, { resit = false } = {}) {
+  const response = await (resit ? getResitTimetable(studentId, examId) : getExamTimetable(studentId, examId));
   const timetable = response?.data ?? {};
   const branch = student?.schoolbranches;
   const school = branch
@@ -58,6 +61,6 @@ export async function downloadExamTimetable(studentId, examId, student) {
     : null;
   await sharePdf(
     timetableHtml(timetable, { studentName: student?.name, school }),
-    pdfFileName("Exam-Timetable", timetable.exam?.exam_name),
+    pdfFileName(resit ? "Resit-Timetable" : "Exam-Timetable", timetable.exam?.exam_name),
   );
 }

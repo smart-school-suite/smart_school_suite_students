@@ -151,7 +151,7 @@ function ExamSheetBody(props) {
           disabled={!timetableReady}
           accessibilityRole="button"
           accessibilityState={{ disabled: !timetableReady }}
-          onPress={() => openExamPage("exam-timetable")}
+          onPress={() => openExamPage(baseKind.id === "resit" ? "resit-timetable" : "exam-timetable")}
         >
           <Text style={styles.primaryText}>{timetableReady ? "View timetable" : "Timetable not published yet"}</Text>
         </TouchableOpacity>

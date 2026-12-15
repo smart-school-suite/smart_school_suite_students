@@ -30,3 +30,9 @@ export const getFormB = async (studentId, examId) => {
        const response = await axiosInstance.get(`exam/student/${encodeURIComponent(studentId)}/exam/${encodeURIComponent(examId)}/form-b`);
        return response.data;
 }
+
+/** A resit's timetable, only the papers the student writes: { exam, slots }. */
+export const getResitTimetable = async (studentId, resitExamId) => {
+       const response = await axiosInstance.get(`exam-timetable/student/${encodeURIComponent(studentId)}/resit/${encodeURIComponent(resitExamId)}/timetable`);
+       return response.data;
+}
