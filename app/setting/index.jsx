@@ -76,7 +76,12 @@ function buildSections(router, themeChoice) {
           value: darkModeLabel(themeChoice),
           onPress: () => SheetManager.show("dark-mode-sheet"),
         },
-        { icon: CacheFilled, label: "Clear cache", soon: true },
+        {
+          icon: CacheFilled,
+          label: "Clear cache",
+          hint: "Load everything fresh from school",
+          onPress: () => SheetManager.show("clear-cache-sheet"),
+        },
         { icon: VersionFilled, label: "Version", value: APP_VERSION ? `v${APP_VERSION}` : "—" },
       ],
     },
