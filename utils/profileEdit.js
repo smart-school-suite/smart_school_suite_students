@@ -128,14 +128,3 @@ export const usernameHandle = (username) => {
   const u = String(username ?? "").trim().replace(/^@+/, "");
   return u ? `@${u}` : "";
 };
-
-/**
- * Home's greeting at `date` (local time): "Good morning, @jane.doe 🌻",
- * or just "Good evening" when the student has no username yet.
- */
-export function greeting(date, username) {
-  const h = date.getHours();
-  const part = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  const handle = usernameHandle(username);
-  return handle ? `${part}, ${handle}` : part;
-}
