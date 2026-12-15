@@ -7,6 +7,7 @@ import { ClockLine } from "../../assets/icons/ClockLine";
 import { CupLine } from "../../assets/icons/CupLine";
 import { Hash } from "../../assets/icons/Hash";
 import { Location } from "../../assets/icons/Location";
+import { Star } from "../../assets/icons/Star";
 import { tagTone } from "../../theme/palette";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatClock, formatCountdown, formatDuration } from "../../utils/schedule";
@@ -78,8 +79,12 @@ function Countdown({ item, status }) {
  * One lecture: its times down the left with a dashed line between them, and
  * the lecture in a card. `item` comes from getDaySchedule; statuses only show
  * for today. Long names wrap or truncate; nothing pushes the layout out.
+ *
+ * Exam papers use the same row: `showCredit` adds the course credit, and
+ * `personRole` ("Invigilator") says who the person at the bottom is. Without
+ * `onPress` the card is not a button.
  */
-export function LectureRow({ item, index = 0, isToday, onPress }) {
+export function LectureRow({ item, index = 0, isToday, onPress, showCredit = false, personRole }) {
   const styles = useThemedStyles(makeStyles);
   const p = useColors();
   const status = isToday ? item.status : "upcoming";
@@ -100,9 +105,10 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
 
       <Pressable
         onPress={onPress}
-        accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-        accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${item.teacher_name ? `, with ${item.teacher_name}` : ""}`}
-        accessibilityHint="Shows the lecture details"
+        disabled={!onPress}
+        accessibilityRole={Platform.OS === "web" || !onPress ? undefined : "button"}
+        accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${item.teacher_name ? `, ${personRole ? `${personRole.toLowerCase()} ` : "with "}${item.teacher_name}` : ""}`}
+        accessibilityHint={onPress ? "Shows the lecture details" : undefined}
         style={({ pressed }) => [
           styles.card,
           { borderColor: v.border, borderWidth: status === "next" ? 1.5 : 1 },
@@ -148,6 +154,14 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
               </Text>
             </View>
           ) : null}
+          {showCredit && item.course_credit != null ? (
+            <View style={styles.inline}>
+              <Star width={16} height={16} color={sub} style={styles.icon} />
+              <Text style={[styles.metaText, { color: sub }]} numberOfLines={1}>
+                {`${item.course_credit} ${Number(item.course_credit) === 1 ? "credit" : "credits"}`}
+              </Text>
+            </View>
+          ) : null}
           {item.hall_name ? (
             <View style={[styles.inline, styles.shrink]}>
               <Location width={16} height={16} color={sub} style={styles.icon} />
@@ -169,6 +183,7 @@ export function LectureRow({ item, index = 0, isToday, onPress }) {
               />
               <Text style={[styles.teacher, { color: fg }]} numberOfLines={1}>
                 {item.teacher_name}
+                {personRole ? <Text style={{ color: sub }}>{`  ·  ${personRole}`}</Text> : null}
               </Text>
             </View>
           ) : (

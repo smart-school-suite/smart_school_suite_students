@@ -41,6 +41,8 @@ export function queriesToRefresh(notification) {
   const keys = [["notifications"]];
   if (hint.includes("announcement")) keys.push(["announcements"]);
   if (/exam|resit/.test(hint)) keys.push(["exams"]);
+  // A published or changed exam timetable: the exam screens and Home's swap.
+  if (/exam_timetable|timetable/.test(hint) && /exam|resit/.test(hint)) keys.push(["exam-timetable"]);
   if (/election|candidacy|vote/.test(hint)) keys.push(["elections"]);
   if (hint.includes("event")) keys.push(["events"]);
   return keys;
@@ -84,7 +86,11 @@ export default function PushNotificationsBridge() {
     return startRealtimeNotifications({
       http: authAxios,
       studentId,
-      onResync: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+      onResync: () => {
+        queryClient.invalidateQueries({ queryKey: ["notifications"] });
+        // A timetable change may have been missed while disconnected.
+        queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+      },
     });
   }, [isAuthenticated, studentId, queryClient]);
 
