@@ -148,6 +148,7 @@ jobs:
           npm run test:push
           npm run test:rich-text
           npm run test:profile-edit
+          npm run test:auth-inputs
           npm run test:ci
 
       - name: Generate the native Android project (expo prebuild)
