@@ -6,16 +6,7 @@ import { HapticTab } from "@/components/haptic-tab";
 import { colorPrimitives } from "@/constants/theme";
 import { lightModeStyles } from "@/styles/theme/light";
 import { Platform, Text } from "react-native";
-import { BookFilled } from "../../assets/icons/BookFilled";
-import { BookLine } from "../../assets/icons/BookLine";
-import { CalendarFilled } from "../../assets/icons/CalendarFilled";
-import { CalendarLine } from "../../assets/icons/CalendarLine";
-import { ExamFilled } from "../../assets/icons/ExamFilled";
-import { ExamLine } from "../../assets/icons/ExamLine";
-import { HomeFilled } from "../../assets/icons/HomeFilled";
-import { HomeLine } from "../../assets/icons/HomeLine";
-import { ResitFilled } from "../../assets/icons/ResitFilled";
-import { ResitLine } from "../../assets/icons/ResitLine";
+import { TabIcon } from "../../components/navigation/TabIcon";
 import { useResolvedScheme } from "../../hooks/useThemePreference";
 import { DARK } from "../../theme/palette";
 // Home is the tab a student lands on (e.g. right after signing in).
@@ -74,12 +65,7 @@ export default function TabLayout() {
         options={{
           title: "Home",
           ...(dark ? darkTabBar : null),
-          tabBarIcon: ({ color, focused }) => {
-            if (focused) {
-              return <HomeFilled color={color} width={24} height={24} />;
-            }
-            return <HomeLine color={color} width={24} height={24} />;
-          },
+          tabBarIcon: ({ color, focused }) => <TabIcon name="Home" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -87,12 +73,7 @@ export default function TabLayout() {
         options={{
           title: "Schedule",
           ...(dark ? darkTabBar : null),
-          tabBarIcon: ({ color, focused }) => {
-            if (focused) {
-              return <CalendarFilled color={color} width={24} height={24} />;
-            }
-            return <CalendarLine color={color} width={24} height={24} />;
-          },
+          tabBarIcon: ({ color, focused }) => <TabIcon name="Schedule" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -100,12 +81,7 @@ export default function TabLayout() {
         options={{
           title: "Exam",
           ...(dark ? darkTabBar : null),
-          tabBarIcon: ({ color, focused }) => {
-            if (focused) {
-              return <ExamFilled color={color} width={24} height={24} />;
-            }
-            return <ExamLine color={color} width={24} height={24} />;
-          },
+          tabBarIcon: ({ color, focused }) => <TabIcon name="Exam" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -113,12 +89,7 @@ export default function TabLayout() {
         options={{
           title: "Resit",
           ...(dark ? darkTabBar : null),
-          tabBarIcon: ({ color, focused }) => {
-            if (focused) {
-              return <ResitFilled color={color} width={24} height={24} />;
-            }
-            return <ResitLine color={color} width={24} height={24} />;
-          },
+          tabBarIcon: ({ color, focused }) => <TabIcon name="Resit" color={color} focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -126,12 +97,7 @@ export default function TabLayout() {
         options={{
           title: "Course",
           ...(dark ? darkTabBar : null),
-          tabBarIcon: ({ color, focused }) => {
-            if (focused) {
-              return <BookFilled color={color} width={24} height={24} />;
-            }
-            return <BookLine color={color} width={24} height={24} />;
-          },
+          tabBarIcon: ({ color, focused }) => <TabIcon name="Course" color={color} focused={focused} />,
         }}
       />
     </Tabs>

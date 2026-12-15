@@ -175,9 +175,11 @@ function HomeContent() {
   const { refetch: refetchElections } = electionsQuery;
   const { refetch: refetchEvents } = eventsQuery;
   const { width: screenWidth } = useWindowDimensions();
-  const electionWidth = Math.min(Math.round(screenWidth * 0.82), 340);
+  // One election fills the row; several scroll, each still most of the screen.
+  const electionWidth =
+    elections.length === 1 ? screenWidth - 40 : Math.min(Math.round(screenWidth * 0.88), 400);
   const eventWidth = Math.min(Math.round(screenWidth * 0.85), 350);
-  const electionsNotice = queryNotice(electionsQuery, { width: electionWidth, height: 190 });
+  const electionsNotice = queryNotice(electionsQuery, { width: electionWidth, height: 250 });
   const eventsNotice = queryNotice(eventsQuery, { width: eventWidth, height: 340 });
   const toVote = elections.filter((e) => e.phase === "vote").length;
   const toApply = elections.filter((e) => e.phase === "apply").length;
