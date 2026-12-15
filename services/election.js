@@ -7,3 +7,19 @@ export const getStudentElections = async () => {
   const response = await axiosInstance.get("election/student/upcoming-elections");
   return response.data;
 };
+
+// GET election-role/student/election/{electionId} (ElectionRoleService::
+// getElectionRolesByElection, active only): the positions in an election, each
+// with seats, office_term, candidates_count and applications_count.
+export const getElectionRoles = async (electionId) => {
+  const response = await axiosInstance.get(`election-role/student/election/${electionId}`);
+  return response.data;
+};
+
+// GET election-application/mine/election/{electionId}
+// (ElectionApplicationService::getParticipantApplications): the signed-in
+// student's applications in one election, newest first.
+export const getMyElectionApplications = async (electionId) => {
+  const response = await axiosInstance.get(`election-application/mine/election/${electionId}`);
+  return response.data;
+};

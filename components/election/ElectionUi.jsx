@@ -14,7 +14,7 @@ import Pill from "../home/Pill";
  * the scrolling content, and an optional footer pinned under it (the
  * screen's main action).
  */
-export function ElectionScreen({ title, onBack, footer, children, scrollRef }) {
+export function ElectionScreen({ title, onBack, footer, children, scrollRef, refreshControl }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
@@ -34,6 +34,7 @@ export function ElectionScreen({ title, onBack, footer, children, scrollRef }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={refreshControl}
       >
         {children}
       </ScrollView>

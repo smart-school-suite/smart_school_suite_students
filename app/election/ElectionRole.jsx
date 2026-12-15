@@ -1,25 +1,21 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Skeleton } from "moti/skeleton";
+import { useCallback, useMemo, useState } from "react";
+import { RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useSelector } from "react-redux";
 import {
   ElectionButton,
   ElectionScreen,
   ElectionSummary,
   Notice,
-  SampleDataNote,
   SectionTitle,
   TextLink,
   toneColors,
 } from "../../components/election/ElectionUi";
 import Pill from "../../components/home/Pill";
+import { useElectionRoles, useMyElectionApplications } from "../../hooks/api/election/useElectionRoles";
+import { useStudentElections } from "../../hooks/api/election/useStudentElections";
 import { useNow } from "../../hooks/useNow";
-import {
-  getElection,
-  getElectionRoles,
-  getMyApplications,
-  resolveElectionId,
-  useElectionSession,
-} from "../../mocks/electionSession";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { APPLICATION_STATUS, activeApplicationFor, toElectionSummary, toPositions } from "../../utils/electionScreens";
 
@@ -27,7 +23,8 @@ import { APPLICATION_STATUS, activeApplicationFor, toElectionSummary, toPosition
  * An election's positions: what each one does, its seats and term, and how
  * many have applied. While applications are open the student can apply for
  * one; once voting opens the screen leads to the ballot, and to the results
- * at the end. Runs on sample data (mocks/elections.js) for now.
+ * at the end. The election, its positions and the student's application come
+ * from the API.
  */
 export default function ElectionRoleScreen() {
   return (
@@ -39,16 +36,38 @@ export default function ElectionRoleScreen() {
 
 function ElectionRoleContent() {
   const router = useRouter();
+  const c = useColors();
   const now = useNow(60000);
-  const session = useElectionSession();
   const params = useLocalSearchParams();
-  const electionId = resolveElectionId(params.electionId, "apply", session);
-  const raw = getElection(electionId, session);
+  const electionId = typeof params.electionId === "string" ? params.electionId : null;
+  const authUser = useSelector((state) => state.auth.user);
+
+  const electionsQuery = useStudentElections(authUser?.id);
+  const rolesQuery = useElectionRoles(electionId);
+  const applicationsQuery = useMyElectionApplications(electionId);
+
+  const raw = useMemo(
+    () => (Array.isArray(electionsQuery.data?.data) ? electionsQuery.data.data : []).find((e) => e?.election_id === electionId) ?? null,
+    [electionsQuery.data, electionId],
+  );
   const election = useMemo(() => toElectionSummary(raw, now), [raw, now]);
-  const positions = useMemo(() => toPositions(getElectionRoles(electionId)), [electionId]);
-  const myApplication = activeApplicationFor(getMyApplications(session), electionId);
+  const positions = useMemo(() => toPositions(rolesQuery.data?.data), [rolesQuery.data]);
+  const myApplication = activeApplicationFor(applicationsQuery.data?.data, electionId);
   const canApply = Boolean(raw?.application_open && raw?.can_apply);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/Home"));
+
+  const [refreshing, setRefreshing] = useState(false);
+  const { refetch: refetchElections } = electionsQuery;
+  const { refetch: refetchRoles } = rolesQuery;
+  const { refetch: refetchApplications } = applicationsQuery;
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchElections(), refetchRoles(), refetchApplications()]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetchElections, refetchRoles, refetchApplications]);
 
   const apply = (position) =>
     router.push({ pathname: "/election/ApplicationForm", params: { electionId, roleId: position.id } });
@@ -62,50 +81,93 @@ function ElectionRoleContent() {
     footer = <ElectionButton variant="outline" label="See the results" onPress={() => router.push({ pathname: "/setting/election/ElectionResult", params: { electionId } })} />;
   }
 
+  const refreshControl = (
+    <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.textSecondary} colors={[c.primary]} />
+  );
+  const loadingElection = electionsQuery.isPending && !!authUser?.id;
+  const retry = <TextLink label="Try again" onPress={refresh} />;
+
+  if (!electionId) {
+    return (
+      <ElectionScreen title="Positions" onBack={goBack}>
+        <Notice tone="warn" title="No election chosen">Open an election from Home to see its positions.</Notice>
+      </ElectionScreen>
+    );
+  }
+
   return (
-    <ElectionScreen title="Positions" onBack={goBack} footer={footer}>
-      <SampleDataNote />
-      <ElectionSummary election={election} />
+    <ElectionScreen title="Positions" onBack={goBack} footer={footer} refreshControl={refreshControl}>
+      {loadingElection ? (
+        <LoadingBlock height={150} />
+      ) : electionsQuery.isError && !electionsQuery.data ? (
+        <Notice tone="danger" title="Couldn’t load this election" action={retry}>
+          Check your connection and try again.
+        </Notice>
+      ) : !raw ? (
+        <Notice tone="warn" title="This election isn’t open to you">
+          It may have been cancelled, or your school hasn’t included your class in it.
+        </Notice>
+      ) : (
+        <ElectionSummary election={election} />
+      )}
 
-      {myApplication ? (
-        <Notice
-          tone={myApplication.application_status === "approved" ? "success" : "info"}
-          title={`You applied for ${myApplication.position?.name ?? "a position"}`}
-          action={<TextLink label="View my applications" onPress={() => router.push("/setting/election/Application")} />}
-        >
-          {myApplication.application_status === "approved"
-            ? "Your application was approved: you are a candidate in this election."
-            : "Your school is reviewing it. You can apply for one position per election."}
-        </Notice>
-      ) : canApply ? (
-        <Notice tone="info" title="Choose the position you want to stand for">
-          You can apply for one position in this election. Your school reviews every application before it reaches the ballot.
-        </Notice>
-      ) : election?.phase === "apply" ? (
-        <Notice tone="warn" title="You can’t stand in this election">
-          Your school hasn’t opened applications in this election to your class. You can still vote when voting opens.
-        </Notice>
-      ) : election?.phase === "soon" ? (
-        <Notice tone="info" title="Applications are closed">
-          Candidates are being confirmed. Their names will be on the ballot when voting opens.
-        </Notice>
+      {raw ? (
+        myApplication ? (
+          <Notice
+            tone={myApplication.application_status === "approved" ? "success" : "info"}
+            title={`You applied for ${myApplication.position?.name ?? "a position"}`}
+            action={<TextLink label="View my applications" onPress={() => router.push("/setting/election/Application")} />}
+          >
+            {myApplication.application_status === "approved"
+              ? "Your application was approved: you are a candidate in this election."
+              : "Your school is reviewing it. You can apply for one position per election."}
+          </Notice>
+        ) : canApply ? (
+          <Notice tone="info" title="Choose the position you want to stand for">
+            You can apply for one position in this election. Your school reviews every application before it reaches the ballot.
+          </Notice>
+        ) : election?.phase === "apply" ? (
+          <Notice tone="warn" title="You can’t stand in this election">
+            Your school hasn’t opened applications in this election to your class. You can still vote when voting opens.
+          </Notice>
+        ) : election?.phase === "soon" ? (
+          <Notice tone="info" title="Applications are closed">
+            Candidates are being confirmed. Their names will be on the ballot when voting opens.
+          </Notice>
+        ) : null
       ) : null}
 
-      <SectionTitle title="Positions" caption={`${positions.length} open`} />
-      {positions.map((position) => (
-        <PositionCard
-          key={position.id}
-          position={position}
-          phase={election?.phase}
-          applied={myApplication?.position?.id === position.id ? myApplication.application_status : null}
-          onApply={canApply && !myApplication ? () => apply(position) : null}
-        />
-      ))}
-      {!positions.length ? (
+      <SectionTitle title="Positions" caption={rolesQuery.data ? `${positions.length} open` : undefined} />
+      {rolesQuery.isPending ? (
+        <>
+          <LoadingBlock height={130} />
+          <LoadingBlock height={130} />
+        </>
+      ) : rolesQuery.isError && !rolesQuery.data ? (
+        <Notice tone="danger" title="Couldn’t load the positions" action={retry}>
+          Check your connection and try again.
+        </Notice>
+      ) : positions.length ? (
+        positions.map((position) => (
+          <PositionCard
+            key={position.id}
+            position={position}
+            phase={election?.phase}
+            applied={myApplication?.position?.id === position.id ? myApplication.application_status : null}
+            onApply={canApply && !myApplication && !applicationsQuery.isPending ? () => apply(position) : null}
+          />
+        ))
+      ) : (
         <Notice tone="info" title="No positions yet">Your school hasn’t set up the positions for this election.</Notice>
-      ) : null}
+      )}
     </ElectionScreen>
   );
+}
+
+/** A grey placeholder card while something loads. */
+function LoadingBlock({ height }) {
+  const c = useColors();
+  return <Skeleton colorMode={c.scheme === "dark" ? "dark" : "light"} width="100%" height={height} radius={20} />;
 }
 
 /** One position: name, seats, term, what the role does, how many applied, and Apply. */
