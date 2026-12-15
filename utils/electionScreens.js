@@ -1,5 +1,6 @@
-// Turns election responses (positions, ballot, results, applications; see
-// mocks/elections.js for their shapes) into what the election screens show.
+// Turns election API responses (positions, ballot, results, applications;
+// shapes as the backend's Election services return them) into what the
+// election screens show.
 // Pure functions: every one tolerates missing or partial data.
 import { toElectionCard } from "./electionData";
 
@@ -167,6 +168,7 @@ export function toResults(response) {
           share: total ? (Number(c.vote_count) || 0) / total : 0,
           winner: Boolean(c.is_winner),
           tied: Boolean(c.is_tied),
+          votedByMe: Boolean(c.voted_by_me),
         }))
         .sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
       return {
@@ -175,6 +177,7 @@ export function toResults(response) {
         seats: Math.max(1, Number(p.seats) || 1),
         totalVotes: total,
         tieToResolve: Boolean(p.requires_tie_resolution),
+        hasVoted: Boolean(p.has_voted),
         candidates,
       };
     }),

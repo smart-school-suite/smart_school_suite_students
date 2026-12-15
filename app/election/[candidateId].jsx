@@ -1,17 +1,21 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ElectionButton, ElectionScreen, Notice, SampleDataNote } from "../../components/election/ElectionUi";
+import { Skeleton } from "moti/skeleton";
+import { useSelector } from "react-redux";
+import { ElectionButton, ElectionScreen, Notice, TextLink } from "../../components/election/ElectionUi";
 import Pill from "../../components/home/Pill";
 import Avatar from "../../components/ui/Avatar";
-import { getBallot, getElection, resolveElectionId, useElectionSession } from "../../mocks/electionSession";
+import { useElectionBallot } from "../../hooks/api/election/useElectionBallot";
+import { useStudentElections } from "../../hooks/api/election/useStudentElections";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { findCandidate, toBallot } from "../../utils/electionScreens";
+import { getApiErrorMessage } from "../../utils/safe";
 
 /**
  * A candidate's profile: who they are, the position they stand for, and
  * their manifesto, vision and commitment in full. Opened from the ballot.
- * Runs on sample data for now (mocks/elections.js).
+ * Read from the election's ballot (the same query the ballot screen uses).
  */
 export default function CandidateDetailScreen() {
   return (
@@ -25,19 +29,43 @@ function CandidateContent() {
   const router = useRouter();
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const session = useElectionSession();
   const params = useLocalSearchParams();
-  const electionId = resolveElectionId(params.electionId, "vote", session);
-  const election = getElection(electionId, session);
-  const ballot = useMemo(() => toBallot(getBallot(electionId)), [electionId]);
+  const electionId = typeof params.electionId === "string" ? params.electionId : null;
+  const authUser = useSelector((state) => state.auth.user);
+  const electionsQuery = useStudentElections(authUser?.id);
+  const ballotQuery = useElectionBallot(electionId);
+  const election = (Array.isArray(electionsQuery.data?.data) ? electionsQuery.data.data : []).find((e) => e?.election_id === electionId) ?? null;
+  const ballot = useMemo(() => toBallot(ballotQuery.data?.data), [ballotQuery.data]);
   const candidate = findCandidate(ballot, params.candidateId);
   const goBack = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: "/election/ElectionVoting", params: { electionId } });
 
+  if (ballotQuery.isPending && electionId) {
+    const mode = c.scheme;
+    return (
+      <ElectionScreen title="Candidate" onBack={goBack}>
+        <View style={styles.hero}>
+          <Skeleton colorMode={mode} width={88} height={88} radius="round" />
+          <Skeleton colorMode={mode} width={180} height={28} radius={8} />
+        </View>
+        <Skeleton colorMode={mode} width="100%" height={140} radius={16} />
+      </ElectionScreen>
+    );
+  }
+
+  if (ballotQuery.isError && !ballotQuery.data) {
+    return (
+      <ElectionScreen title="Candidate" onBack={goBack}>
+        <Notice tone="danger" title="Couldn’t load this candidate" action={<TextLink label="Try again" onPress={() => ballotQuery.refetch()} />}>
+          {getApiErrorMessage(ballotQuery.error, "Check your connection and try again.")}
+        </Notice>
+      </ElectionScreen>
+    );
+  }
+
   if (!candidate) {
     return (
       <ElectionScreen title="Candidate" onBack={goBack}>
-        <SampleDataNote />
         <Notice tone="info" title="Candidate not found">
           This candidate isn’t on the ballot any more. They may have withdrawn.
         </Notice>
@@ -53,7 +81,6 @@ function CandidateContent() {
 
   return (
     <ElectionScreen title="Candidate" onBack={goBack} footer={<ElectionButton variant="outline" label="Back to the ballot" onPress={goBack} />}>
-      <SampleDataNote />
       <View style={styles.hero}>
         <Avatar initials={candidate.initials} size={88} accessibilityLabel={candidate.name} />
         <Text style={styles.name} accessibilityRole="header">

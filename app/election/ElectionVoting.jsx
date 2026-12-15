@@ -1,27 +1,23 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Skeleton } from "moti/skeleton";
 import { useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { CheckFilled } from "../../assets/icons/CheckFilled";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSelector } from "react-redux";
+import { Tick } from "../../assets/icons/Tick";
 import {
+  confirmAction,
   ElectionButton,
   ElectionScreen,
   ElectionSummary,
   Notice,
-  SampleDataNote,
   SectionTitle,
   TextLink,
 } from "../../components/election/ElectionUi";
 import Pill from "../../components/home/Pill";
 import Avatar from "../../components/ui/Avatar";
+import { useCastVote, useElectionBallot, useMyBallot } from "../../hooks/api/election/useElectionBallot";
+import { useStudentElections } from "../../hooks/api/election/useStudentElections";
 import { useNow } from "../../hooks/useNow";
-import {
-  castVote,
-  getBallot,
-  getElection,
-  getMyBallot,
-  resolveElectionId,
-  useElectionSession,
-} from "../../mocks/electionSession";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import {
   ballotReview,
@@ -31,12 +27,14 @@ import {
   toggleChoice,
   toVoteRequest,
 } from "../../utils/electionScreens";
+import { getApiErrorMessage } from "../../utils/safe";
 
 /**
  * The ballot: one position at a time, choose a candidate (or up to the
  * position's seats), skip a position if you want, read your choices back,
- * then submit once. After voting the screen shows what you chose. Runs on
- * sample data for now (mocks/elections.js).
+ * then submit. Afterwards the screen shows what the student chose; while
+ * voting is open they can still vote for positions they skipped (the API
+ * takes one vote per position). Ballot, votes and submission use the API.
  */
 export default function ElectionVotingScreen() {
   return (
@@ -46,62 +44,147 @@ export default function ElectionVotingScreen() {
   );
 }
 
+/** The positions the student has voted for: { positionId: [candidateIds] }, empty ones left out. */
+const castVotes = (myBallot) =>
+  Object.fromEntries(
+    Object.entries(myBallot?.votes && typeof myBallot.votes === "object" ? myBallot.votes : {}).filter(
+      ([, ids]) => Array.isArray(ids) && ids.length,
+    ),
+  );
+
 function ElectionVotingContent() {
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
   const now = useNow(60000);
-  const session = useElectionSession();
   const params = useLocalSearchParams();
-  const electionId = resolveElectionId(params.electionId, "vote", session);
-  const raw = getElection(electionId, session);
-  const election = useMemo(() => toElectionSummary(raw, now), [raw, now]);
-  const ballot = useMemo(() => toBallot(getBallot(electionId)), [electionId]);
-  const myBallot = getMyBallot(electionId, session);
-  const alreadyVoted = Object.keys(myBallot.votes ?? {}).length > 0;
+  const electionId = typeof params.electionId === "string" ? params.electionId : null;
+  const authUser = useSelector((state) => state.auth.user);
 
+  const electionsQuery = useStudentElections(authUser?.id);
+  const ballotQuery = useElectionBallot(electionId);
+  const myBallotQuery = useMyBallot(electionId);
+  const castMutation = useCastVote();
+
+  const raw = useMemo(
+    () => (Array.isArray(electionsQuery.data?.data) ? electionsQuery.data.data : []).find((e) => e?.election_id === electionId) ?? null,
+    [electionsQuery.data, electionId],
+  );
+  const election = useMemo(() => toElectionSummary(raw, now), [raw, now]);
+  const fullBallot = useMemo(() => toBallot(ballotQuery.data?.data), [ballotQuery.data]);
+  const myBallot = myBallotQuery.data?.data ?? null;
+  const votes = useMemo(() => castVotes(myBallot), [myBallot]);
+  const alreadyVoted = Object.keys(votes).length > 0;
+  // my-ballot is read fresh for this screen; the elections list may be older.
+  const votingOpen = Boolean(myBallot ? myBallot.voting_open : raw?.voting_open);
+  const canVote = Boolean(myBallot ? myBallot.can_vote : raw?.can_vote);
+  // Positions still open to this student: all of them before the first vote.
+  const ballot = useMemo(() => fullBallot.filter((p) => !votes[p.id]), [fullBallot, votes]);
+
+  const [continuing, setContinuing] = useState(false); // voting for skipped positions
   const [index, setIndex] = useState(0); // ballot.length = the review step
   const [selection, setSelection] = useState({});
-  const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
+  const [votedAt, setVotedAt] = useState(null);
   const scrollRef = useRef(null);
+  const busy = castMutation.isPending;
   const toTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/Home"));
   const openProfile = (candidate) =>
     router.push({ pathname: "/election/[candidateId]", params: { candidateId: candidate.id, electionId } });
 
-  // Already voted: what they chose, read only.
-  if (alreadyVoted) {
+  if (!electionId) {
     return (
-      <ElectionScreen title="Your ballot" onBack={leave} footer={<ElectionButton variant="outline" label="Done" onPress={leave} />}>
-        <SampleDataNote />
-        <ElectionSummary election={election} />
-        <Notice tone="success" title="Your vote is in">
-          {`Submitted ${dateTime(myBallot.voted_at) || "earlier"}. Votes can’t be changed once they are cast. Results come out when your school publishes them.`}
-        </Notice>
-        <ReviewList review={ballotReview(ballot, myBallot.votes)} onProfile={openProfile} />
+      <ElectionScreen title="Ballot" onBack={leave}>
+        <Notice tone="warn" title="No election chosen">Open an election from Home to see its ballot.</Notice>
       </ElectionScreen>
     );
   }
 
-  // Voting not open (yet, or any more).
-  if (!raw?.voting_open || !raw?.can_vote || !ballot.length) {
-    const title = !raw?.can_vote
+  const queries = [electionsQuery, ballotQuery, myBallotQuery];
+  const loadError = queries.find((q) => q.isError && !q.data);
+  if ((electionsQuery.isPending && !!authUser?.id) || ballotQuery.isPending || myBallotQuery.isPending || loadError) {
+    return (
+      <ElectionScreen title="Ballot" onBack={leave}>
+        {loadError ? (
+          <Notice
+            tone="danger"
+            title="Couldn’t load the ballot"
+            action={<TextLink label="Try again" onPress={() => queries.forEach((q) => q.refetch())} />}
+          >
+            {getApiErrorMessage(loadError.error, "Check your connection and try again.")}
+          </Notice>
+        ) : (
+          <LoadingBallot />
+        )}
+      </ElectionScreen>
+    );
+  }
+
+  const canVoteMore = votingOpen && canVote && ballot.length > 0;
+
+  // Already voted: what they chose, read only, and the positions they can still vote for.
+  if (alreadyVoted && !continuing) {
+    const skipped = ballot.length;
+    return (
+      <ElectionScreen
+        title="Your ballot"
+        onBack={leave}
+        footer={
+          canVoteMore ? (
+            <>
+              <ElectionButton
+                label={`Vote for ${skipped === 1 ? "the position" : `the ${skipped} positions`} you skipped`}
+                onPress={() => {
+                  setContinuing(true);
+                  setIndex(0);
+                  setSelection({});
+                  setFailure(null);
+                  toTop();
+                }}
+              />
+              <ElectionButton variant="outline" label="Done" onPress={leave} />
+            </>
+          ) : (
+            <ElectionButton variant="outline" label="Done" onPress={leave} />
+          )
+        }
+      >
+        <ElectionSummary election={election} />
+        <Notice tone="success" title="Your vote is in">
+          {`${votedAt ? `Submitted ${dateTime(votedAt)}. ` : ""}Votes can’t be changed once they are cast. Results come out when your school publishes them.`}
+        </Notice>
+        {canVoteMore ? (
+          <Notice tone="info" title={`You skipped ${skipped === 1 ? "a position" : `${skipped} positions`}`}>
+            {`You can still vote for ${skipped === 1 ? "it" : "them"} until voting closes.`}
+          </Notice>
+        ) : null}
+        <ReviewList review={ballotReview(fullBallot, votes)} onProfile={openProfile} />
+      </ElectionScreen>
+    );
+  }
+
+  // Voting not open (yet, or any more), not allowed, or nothing on the ballot.
+  if (!canVoteMore) {
+    const title = !canVote
       ? "You can’t vote in this election"
-      : !ballot.length
+      : !fullBallot.length
         ? "The ballot isn’t ready"
         : election?.phase === "results"
           ? "Voting has closed"
-          : "Voting hasn’t opened yet";
-    const message = !raw?.can_vote
+          : votingOpen
+            ? "Nothing left to vote for"
+            : "Voting hasn’t opened yet";
+    const message = !canVote
       ? "Your school hasn’t included your class among this election’s voters."
-      : !ballot.length
+      : !fullBallot.length
         ? "Candidates are still being confirmed. Check back when voting opens."
         : election?.phase === "results"
           ? "This election is over."
-          : election?.countdown ?? "You’ll get a notification when voting opens.";
+          : votingOpen
+            ? "You have voted for every position on this ballot."
+            : election?.countdown ?? "You’ll get a notification when voting opens.";
     return (
       <ElectionScreen title="Ballot" onBack={leave}>
-        <SampleDataNote />
         <ElectionSummary election={election} />
         <Notice tone="info" title={title}>{message}</Notice>
       </ElectionScreen>
@@ -119,28 +202,32 @@ function ElectionVotingContent() {
     setFailure(null);
     toTop();
   };
-  const back = () => (index > 0 ? go(index - 1) : leave());
+  const back = () => (index > 0 ? go(index - 1) : continuing ? setContinuing(false) : leave());
 
   const submit = async () => {
-    setBusy(true);
+    if (busy) return;
     setFailure(null);
     try {
-      await castVote(toVoteRequest(electionId, selection));
+      const response = await castMutation.mutateAsync(toVoteRequest(electionId, selection));
+      setVotedAt(response?.data?.voted_at ?? new Date().toISOString());
+      setSelection({});
+      setIndex(0);
+      setContinuing(false);
+      toTop();
+      // my-ballot is fetched again, so the receipt below shows these votes.
+      await myBallotQuery.refetch();
     } catch (error) {
-      setFailure(error?.message ?? "Your ballot couldn’t be submitted. Try again.");
-    } finally {
-      setBusy(false);
+      setFailure(getApiErrorMessage(error, "Your ballot couldn’t be submitted. Try again."));
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     }
   };
   const confirmSubmit = () => {
     const skipped = review.filter((r) => !r.chosen.length).length;
-    Alert.alert(
+    confirmAction(
       "Submit your ballot?",
-      `${skipped ? `You skipped ${skipped} ${skipped === 1 ? "position" : "positions"}. ` : ""}Your vote can’t be changed after you submit it.`,
-      [
-        { text: "Not yet", style: "cancel" },
-        { text: "Submit", style: "default", onPress: submit },
-      ],
+      `${skipped ? `You skipped ${skipped} ${skipped === 1 ? "position" : "positions"}; you can vote for ${skipped === 1 ? "it" : "them"} later while voting is open. ` : ""}Your votes can’t be changed after you submit them.`,
+      "Submit",
+      submit,
     );
   };
 
@@ -166,7 +253,6 @@ function ElectionVotingContent() {
 
   return (
     <ElectionScreen title={reviewing ? "Review your ballot" : "Ballot"} onBack={back} footer={footer} scrollRef={scrollRef}>
-      <SampleDataNote />
       <Progress ballot={ballot} index={index} selection={selection} onJump={(i) => go(i)} />
 
       {reviewing ? (
@@ -208,6 +294,19 @@ function ElectionVotingContent() {
         </>
       )}
     </ElectionScreen>
+  );
+}
+
+/** Grey placeholders in the ballot's shape while it loads. */
+function LoadingBallot() {
+  const mode = useColors().scheme;
+  return (
+    <>
+      <Skeleton colorMode={mode} width="100%" height={6} radius={3} />
+      <Skeleton colorMode={mode} width="70%" height={30} radius={8} />
+      <Skeleton colorMode={mode} width="100%" height={120} radius={20} />
+      <Skeleton colorMode={mode} width="100%" height={120} radius={20} />
+    </>
   );
 }
 
@@ -261,7 +360,7 @@ function CandidateOption({ candidate, multiple, selected, full, onToggle, onProf
         </View>
         <View style={[multiple ? styles.check : styles.radio, selected && styles.markOn]}>
           {selected ? (
-            multiple ? <CheckFilled width={14} height={14} color="#ffffff" /> : <View style={styles.radioDot} />
+            multiple ? <Tick width={14} height={14} color={c.onPrimary} /> : <View style={styles.radioDot} />
           ) : null}
         </View>
       </View>
@@ -348,7 +447,7 @@ const makeStyles = (c) => {
     radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.border, alignItems: "center", justifyContent: "center" },
     check: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: c.border, alignItems: "center", justifyContent: "center" },
     markOn: { borderColor: c.primary, backgroundColor: c.primary },
-    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#ffffff" },
+    radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.onPrimary },
 
     reviewCard: { gap: 10, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
     reviewHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
