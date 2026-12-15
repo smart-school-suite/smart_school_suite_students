@@ -28,6 +28,7 @@ import {
   toVoteRequest,
 } from "../../utils/electionScreens";
 import { getApiErrorMessage } from "../../utils/safe";
+import RichContent from "../../components/ui/RichContent";
 
 /**
  * The ballot: one position at a time, choose a candidate (or up to the
@@ -271,7 +272,7 @@ function ElectionVotingContent() {
             <Text style={styles.positionName} accessibilityRole="header">
               {position.name}
             </Text>
-            {position.description ? <Text style={styles.positionText}>{position.description}</Text> : null}
+            {position.description ? <RichContent html={position.description} style={styles.positionText} gap={6} /> : null}
             <Pill
               label={`${position.chooseLabel}${position.seats > 1 ? ` · ${chosen.length} chosen` : ""}`}
               color={position.seats > 1 && chosen.length >= position.seats ? styles.full.color : styles.choose.color}

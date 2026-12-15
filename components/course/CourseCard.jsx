@@ -4,6 +4,7 @@ import { UserLine } from "../../assets/icons/UserLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import Avatar from "../ui/Avatar";
 import { CourseCodeRow, CourseTypePills, lecturerInitials } from "./courseParts";
+import { richTextToPlain } from "../../utils/richText";
 
 /** One course: code, type, title, a short description, lecturer and credits. */
 export default function CourseCard({ course, onPress }) {
@@ -33,7 +34,7 @@ export default function CourseCard({ course, onPress }) {
         </Text>
         {course.description ? (
           <Text style={styles.description} numberOfLines={2}>
-            {course.description}
+            {richTextToPlain(course.description)}
           </Text>
         ) : null}
       </View>

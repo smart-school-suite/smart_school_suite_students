@@ -18,6 +18,7 @@ import { useStudentElections } from "../../hooks/api/election/useStudentElection
 import { useNow } from "../../hooks/useNow";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { APPLICATION_STATUS, activeApplicationFor, toElectionSummary, toPositions } from "../../utils/electionScreens";
+import RichContent from "../../components/ui/RichContent";
 
 /**
  * An election's positions: what each one does, its seats and term, and how
@@ -193,7 +194,7 @@ function PositionCard({ position, phase, applied, onApply }) {
         </Text>
         <Pill label={position.seatsLabel} color={c.textSecondary} backgroundColor={c.chip} />
       </View>
-      {position.description ? <Text style={styles.description}>{position.description}</Text> : null}
+      {position.description ? <RichContent html={position.description} style={styles.description} gap={6} /> : null}
       <View style={styles.meta}>
         {position.term ? <Text style={styles.metaText}>{position.term}</Text> : null}
         <Text style={styles.metaText}>{count}</Text>

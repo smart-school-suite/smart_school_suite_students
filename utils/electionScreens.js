@@ -3,6 +3,7 @@
 // election screens show.
 // Pure functions: every one tolerates missing or partial data.
 import { toElectionCard } from "./electionData";
+import { richTextOrEmpty } from "./richText";
 
 const str = (v) => (v === null || v === undefined ? "" : String(v));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -57,7 +58,7 @@ export function toPositions(rows) {
     .map((r) => ({
       id: r.id,
       name: str(r.name) || "Position",
-      description: str(r.description),
+      description: richTextOrEmpty(str(r.description)),
       seats: Math.max(1, Number(r.seats) || 1),
       seatsLabel: seatsLabel(r.seats),
       term: termLabel(r.office_term),
@@ -77,7 +78,7 @@ export function toBallot(rows) {
       return {
         id: row.position.id,
         name: str(row.position.name) || "Position",
-        description: str(row.position.description),
+        description: richTextOrEmpty(str(row.position.description)),
         seats,
         chooseLabel: chooseLabel(seats),
         candidates: (Array.isArray(row.candidates) ? row.candidates : [])

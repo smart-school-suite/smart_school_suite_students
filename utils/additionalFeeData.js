@@ -3,6 +3,7 @@
 
 import { asArray } from "./safe";
 import { toNumber } from "./student";
+import { richTextOrEmpty } from "./richText";
 
 const DAY = 24 * 60 * 60 * 1000;
 const SOON_DAYS = 7;
@@ -38,7 +39,7 @@ export const toFee = (raw, now = new Date()) => {
     id: String(raw?.id ?? ""),
     title: raw?.fee_category?.title?.trim() || "Additional fee",
     reason: String(raw?.reason ?? "").trim(),
-    description: String(raw?.fee_category?.description ?? "").trim(),
+    description: richTextOrEmpty(String(raw?.fee_category?.description ?? "").trim()),
     amount: toNumber(raw?.amount) ?? 0,
     dueDate,
     billedAt: parseStamp(raw?.created_at),
