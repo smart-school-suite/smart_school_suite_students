@@ -6,5 +6,5 @@ import { registerBackgroundMessageHandler } from "./services/push/background";
 
 registerBackgroundMessageHandler();
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+// A require, not an import, so it runs after the handler above (imports are hoisted).
 require("expo-router/entry");

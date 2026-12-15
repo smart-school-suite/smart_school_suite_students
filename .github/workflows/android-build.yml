@@ -1,0 +1,259 @@
+# Reusable: checks, builds, signs and verifies the Android APK for one exact
+# commit, then uploads it as a workflow artifact. Called by android.yml (beta
+# builds and releases); it never publishes anything itself.
+# See docs/ANDROID_CICD.md.
+name: Android build (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Full commit SHA to build.
+        type: string
+        required: true
+      build-kind:
+        description: beta or release.
+        type: string
+        required: true
+      version-name:
+        type: string
+        required: true
+      version-code:
+        type: string
+        required: true
+      apk-name:
+        description: File name of the APK, e.g. SmartSchoolSuite-Android-v1.0.0.apk.
+        type: string
+        required: true
+      artifact-name:
+        type: string
+        required: true
+      retention-days:
+        type: number
+        default: 30
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
+    outputs:
+      apk-sha256:
+        value: ${{ jobs.build.outputs.apk-sha256 }}
+      cert-sha256:
+        value: ${{ jobs.build.outputs.cert-sha256 }}
+      apk-size:
+        value: ${{ jobs.build.outputs.apk-size }}
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_PACKAGE: com.schoolsmartsuite.student
+  NODE_VERSION: "22"
+  JAVA_VERSION: "17"
+  EXPO_NO_TELEMETRY: "1"
+  CI: "1"
+
+jobs:
+  build:
+    name: Build signed APK (${{ inputs.build-kind }} ${{ inputs.version-name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      apk-sha256: ${{ steps.verify.outputs.apk_sha256 }}
+      cert-sha256: ${{ steps.verify.outputs.cert_sha256 }}
+      apk-size: ${{ steps.verify.outputs.apk_size }}
+    steps:
+      - name: Check inputs
+        env:
+          KIND: ${{ inputs.build-kind }}
+          REF: ${{ inputs.ref }}
+          CODE: ${{ inputs.version-code }}
+          APK: ${{ inputs.apk-name }}
+        run: |
+          [[ "$KIND" == beta || "$KIND" == release ]] || { echo "::error::build-kind must be beta or release, got '$KIND'."; exit 1; }
+          [[ "$REF" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::ref must be a full commit SHA, got '$REF'."; exit 1; }
+          [[ "$CODE" =~ ^[1-9][0-9]*$ ]] || { echo "::error::version-code must be a positive integer, got '$CODE'."; exit 1; }
+          [[ "$APK" =~ ^[A-Za-z0-9._-]+\.apk$ ]] || { echo "::error::apk-name '$APK' is not a safe file name."; exit 1; }
+
+      # Fail in seconds, not after a 30-minute build, when signing isn't set up.
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=()
+          [[ -n "$KS" ]] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [[ -n "$KS_PASS" ]] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [[ -n "$ALIAS" ]] || missing+=(ANDROID_KEY_ALIAS)
+          [[ -n "$KEY_PASS" ]] || missing+=(ANDROID_KEY_PASSWORD)
+          if (( ${#missing[@]} )); then
+            echo "::error title=Signing secrets missing::Add these repository secrets: ${missing[*]} (Settings > Secrets and variables > Actions). See docs/ANDROID_CICD.md."
+            exit 1
+          fi
+
+      - name: Check out ${{ inputs.ref }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate Expo config
+        env:
+          APP_VERSION_NAME: ${{ inputs.version-name }}
+          ANDROID_VERSION_CODE: ${{ inputs.version-code }}
+        run: |
+          npx expo config --type public --json > "$RUNNER_TEMP/expo-config.json"
+          # shellcheck disable=SC2016 # JavaScript, not shell
+          node -e '
+            const c = require(process.argv[1]);
+            const want = { package: process.env.ANDROID_PACKAGE, version: process.env.APP_VERSION_NAME, versionCode: Number(process.env.ANDROID_VERSION_CODE) };
+            const got = { package: c.android?.package, version: c.version, versionCode: c.android?.versionCode };
+            for (const k of Object.keys(want)) if (got[k] !== want[k]) { console.log(`::error::Expo config ${k} is ${got[k]}, expected ${want[k]}.`); process.exit(1); }
+            console.log("Expo config OK:", JSON.stringify(got));
+          ' "$RUNNER_TEMP/expo-config.json"
+
+      - name: Lint
+        run: npx eslint .
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Tests
+        run: |
+          npm run test:push
+          npm run test:rich-text
+          npm run test:profile-edit
+          npm run test:ci
+
+      - name: Generate the native Android project (expo prebuild)
+        env:
+          APP_VERSION_NAME: ${{ inputs.version-name }}
+          ANDROID_VERSION_CODE: ${{ inputs.version-code }}
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Decode the upload keystore
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          umask 077
+          dir="$RUNNER_TEMP/signing"
+          mkdir -p "$dir"
+          printf '%s' "$KS" | tr -d '\r\n ' | base64 --decode > "$dir/upload.keystore" \
+            || { echo "::error title=Bad keystore::ANDROID_KEYSTORE_BASE64 is not valid Base64."; exit 1; }
+          [[ -s "$dir/upload.keystore" ]] || { echo "::error title=Bad keystore::ANDROID_KEYSTORE_BASE64 decodes to an empty file."; exit 1; }
+          keytool -list -keystore "$dir/upload.keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null 2>&1 \
+            || { echo "::error title=Keystore check failed::The keystore could not be opened with ANDROID_KEYSTORE_PASSWORD, or it has no key named ANDROID_KEY_ALIAS."; exit 1; }
+          echo "ANDROID_KEYSTORE_PATH=$dir/upload.keystore" >> "$GITHUB_ENV"
+          echo "Keystore decoded."
+
+      - name: Build release APK (Gradle)
+        working-directory: android
+        env:
+          APP_VERSION_NAME: ${{ inputs.version-name }}
+          ANDROID_VERSION_CODE: ${{ inputs.version-code }}
+          NODE_ENV: production
+          ANDROID_REQUIRE_RELEASE_SIGNING: "true"
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        # :app only. A bare "assembleRelease" also packages every library
+        # module as its own AAR, and @react-native-firebase/messaging cannot
+        # resolve the app's notification colour on its own, so it fails.
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain
+
+      - name: Remove the keystore
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/signing"
+          echo "ANDROID_KEYSTORE_PATH=" >> "$GITHUB_ENV"
+
+      - name: Collect the APK
+        env:
+          APK: ${{ inputs.apk-name }}
+        run: |
+          src=android/app/build/outputs/apk/release/app-release.apk
+          [[ -f "$src" ]] || { echo "::error title=No APK::Gradle finished but $src does not exist."; ls -R android/app/build/outputs/apk || true; exit 1; }
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$src" "$RUNNER_TEMP/out/$APK"
+
+      - name: Verify the APK
+        id: verify
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+          REQUIRE_CERT_MATCH: ${{ inputs.build-kind == 'release' }}
+          APK: ${{ inputs.apk-name }}
+          NAME: ${{ inputs.version-name }}
+          CODE: ${{ inputs.version-code }}
+        run: scripts/ci/verify-apk.sh "$RUNNER_TEMP/out/$APK" "$ANDROID_PACKAGE" "$NAME" "$CODE"
+
+      - name: Upload the APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/out/${{ inputs.apk-name }}
+          if-no-files-found: error
+          # A re-run of the same run rebuilds the same version and versionCode.
+          overwrite: true
+          retention-days: ${{ inputs.retention-days }}
+          compression-level: 0
+
+      - name: Summary
+        env:
+          KIND: ${{ inputs.build-kind }}
+          APK: ${{ inputs.apk-name }}
+          ARTIFACT: ${{ inputs.artifact-name }}
+          NAME: ${{ inputs.version-name }}
+          CODE: ${{ inputs.version-code }}
+          REF: ${{ inputs.ref }}
+          SIZE: ${{ steps.verify.outputs.apk_size }}
+          APK_SHA: ${{ steps.verify.outputs.apk_sha256 }}
+          CERT: ${{ steps.verify.outputs.cert_sha256 }}
+          RETENTION: ${{ inputs.retention-days }}
+        run: |
+          {
+            echo "## Android ${KIND} build"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| APK | \`${APK}\` |"
+            echo "| Artifact | \`${ARTIFACT}\` (kept ${RETENTION} days) |"
+            echo "| Package | \`${ANDROID_PACKAGE}\` |"
+            echo "| Version | ${NAME} (versionCode ${CODE}) |"
+            echo "| Commit | \`${REF}\` |"
+            echo "| Size | $(( SIZE / 1024 / 1024 )) MB |"
+            echo "| APK SHA-256 | \`${APK_SHA}\` |"
+            echo "| Signing certificate SHA-256 | \`${CERT}\` |"
+            echo "| Built | $(date -u '+%Y-%m-%d %H:%M UTC') |"
+            echo
+            echo "Download it from **Artifacts** at the bottom of this run's summary page."
+          } >> "$GITHUB_STEP_SUMMARY"
