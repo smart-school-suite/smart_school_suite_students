@@ -242,8 +242,25 @@ function CourseRow({ course, last }) {
     : course.failed
       ? { color: c.dangerStrong, backgroundColor: c.dangerSoft, bar: c.scheme === "dark" ? c.danger : c.dangerStrong }
       : { color: c.textPrimary, backgroundColor: c.chip, bar: c.textSecondary };
-  const status = course.resit ? "Resit" : course.passed ? "Pass" : null;
-  const meta = [course.code, course.credit != null ? `${formatNumber(course.credit)} ${course.credit === 1 ? "credit" : "credits"}` : null]
+  // A resat course shows the resit outcome; the exam's grade stays visible beside it.
+  const status = course.resitApplied
+    ? course.passed
+      ? "Passed at resit"
+      : "Failed resit"
+    : course.resit
+      ? "Resit"
+      : course.passed
+        ? "Pass"
+        : null;
+  const resitNote = course.resitApplied
+    ? [
+        course.resitScore != null ? `Resit ${formatNumber(course.resitScore)}` : "Resit",
+        course.originalGrade ? `exam grade ${course.originalGrade}` : null,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : null;
+  const meta = [course.code, course.credit != null ? `${formatNumber(course.credit)} ${course.credit === 1 ? "credit" : "credits"}` : null, resitNote]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -255,6 +272,7 @@ function CourseRow({ course, last }) {
         course.code,
         course.score != null ? `score ${formatNumber(course.score)}${course.max ? ` out of ${formatNumber(course.max)}` : ""}` : null,
         `grade ${course.grade}`,
+        resitNote,
         course.points != null ? `${formatNumber(course.points)} grade points` : null,
         status,
       ]
@@ -288,7 +306,7 @@ function CourseRow({ course, last }) {
           <View style={styles.rowStatus}>
             {course.points != null ? <Text style={styles.rowPoints}>{`${formatNumber(course.points)} GP`}</Text> : null}
             {status ? (
-              <Text style={[styles.statusText, { color: course.resit ? c.dangerStrong : c.successText }]}>{status}</Text>
+              <Text style={[styles.statusText, { color: (course.resitApplied ? !course.passed : course.resit) ? c.dangerStrong : c.successText }]}>{status}</Text>
             ) : null}
           </View>
         </View>
