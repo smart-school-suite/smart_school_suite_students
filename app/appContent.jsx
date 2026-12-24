@@ -21,8 +21,9 @@ const AppContent = () => {
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
-        {/* Signed-in screens: unreachable (even by deep link) when signed out. */}
-        <Stack.Protected guard={isAuthenticated}>
+        {/* Signed-in screens: unreachable (even by deep link) when signed out;
+            asking for one then opens Login. */}
+        <Stack.Protected guard={isAuthenticated} redirectTo="/Login">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="setting" />
@@ -38,8 +39,12 @@ const AppContent = () => {
             options={{ presentation: "modal", title: "Modal" }}
           />
         </Stack.Protected>
-        {/* Sign-in screens: left automatically once the student is signed in. */}
-        <Stack.Protected guard={!isAuthenticated}>
+        {/* Sign-in screens: left automatically once the student is signed in.
+            redirectTo matters on every cold start: the launcher opens the app
+            at "/" (sssstudent:///), which is the onboarding screen in (auth).
+            Without it expo-router fell back to "/(tabs)", which matches no
+            route, and showed "Unmatched Route" to every signed-in student. */}
+        <Stack.Protected guard={!isAuthenticated} redirectTo="/Home">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

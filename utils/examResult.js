@@ -6,7 +6,12 @@
 //   result: null | { exam_status, gpa, passing_gpa, gpa_shortfall, total_score,
 //           max_total_score, courses, courses_passed, courses_failed, total_credits },
 //   courses: [{ course_id, course_code, course_title, credit, score, max_score,
-//           letter_grade, grade_points, grade_status, determinant, resit_result }] }
+//           letter_grade, grade_points, grade_status, determinant, resit_result,
+//           resit_applied, original_letter_grade, original_grade_points,
+//           original_grade_status, resit_score, resit_exam_name }],
+//   original_result: null | { exam_status, gpa, courses_passed, courses_failed } }
+// A course the student resat shows the resit outcome (grade, points, status),
+// with what the exam gave in original_*; its score stays the exam score.
 // Anything missing or malformed reads as "no result" rather than failing.
 
 const num = (value) => {
@@ -42,6 +47,10 @@ function toCourse(c, i, examMax) {
     failed: status === "failed" || status === "fail",
     determinant: str(c.determinant),
     resit: lower(c.resit_result) === "resit" || status === "failed" || status === "fail",
+    resitApplied: c.resit_applied === true,
+    originalGrade: str(c.original_letter_grade),
+    resitScore: num(c.resit_score),
+    resitExamName: str(c.resit_exam_name),
   };
 }
 
