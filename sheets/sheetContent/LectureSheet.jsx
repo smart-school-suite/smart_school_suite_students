@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { ClockLine } from "../../assets/icons/ClockLine";
 import { Location } from "../../assets/icons/Location";
 import { CourseCodeRow, CourseTypePills, JointCourseCard, lecturerInitials } from "../../components/course/courseParts";
@@ -49,6 +50,7 @@ export default function LectureSheet(props) {
 
 function LectureSheetBody(props) {
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle();
   const styles = useThemedStyles(makeStyles);
   const p = useColors();
   const l = props?.payload?.lecture ?? {};
@@ -60,7 +62,7 @@ function LectureSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.topRow}>
             <CourseCodeRow code={l.course_code} joint={l.is_joint} large />

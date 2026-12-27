@@ -2,7 +2,9 @@ import { CalendarLine } from "@/assets/icons/CalendarLine";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import ActionSheet, { SheetManager } from "react-native-actions-sheet";
+import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { Download } from "../../assets/icons/Download";
 import { Forward } from "../../assets/icons/Forward";
 import { Scale } from "../../assets/icons/Scale";
@@ -81,6 +83,8 @@ function ExamActionSheetBody(props) {
   const resit = props?.payload?.resit === true;
   const student = useSelector((state) => state.auth.user);
   const [busy, setBusy] = useState(null);
+  const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle(0);
   const actions = actionsFor({
     timetableReady: props?.payload?.timetableReady !== false,
     resultsReady: props?.payload?.resultsReady !== false,
@@ -117,7 +121,7 @@ function ExamActionSheetBody(props) {
   };
   return (
     <ActionSheet gestureEnabled containerStyle={styles.container} indicatorStyle={styles.handle} id={props.sheetId}>
-      <View style={styles.content}>
+      <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}>
         {examName ? (
           <Text style={styles.heading} numberOfLines={1} accessibilityRole="header">
             {examName}
@@ -157,7 +161,7 @@ function ExamActionSheetBody(props) {
             </Pressable>
           ))}
         </View>
-      </View>
+      </ScrollView>
     </ActionSheet>
   );
 }

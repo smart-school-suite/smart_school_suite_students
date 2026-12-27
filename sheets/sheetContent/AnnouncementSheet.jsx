@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { authorInitials, labelStyle } from "../../components/home/announcementStyles";
 import Pill from "../../components/home/Pill";
@@ -51,6 +52,7 @@ export default function AnnouncementSheet(props) {
 
 function AnnouncementSheetBody(props) {
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle();
   const p = useColors();
   const styles = useThemedStyles(makeStyles);
   const a = props?.payload ?? {};
@@ -69,7 +71,7 @@ function AnnouncementSheetBody(props) {
       indicatorStyle={styles.handle}
       containerStyle={styles.container}
     >
-      <ScrollView style={{ maxHeight: 620 }} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.topRow}>
             <Pill
