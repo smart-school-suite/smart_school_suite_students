@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import ActionSheet, { SheetManager } from "react-native-actions-sheet";
+import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { CheckFilled } from "../../assets/icons/CheckFilled";
 import { TransactionIcon } from "../../components/finance/transactionParts";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
@@ -24,6 +25,7 @@ function TransactionSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle(0);
   const t = props?.payload?.transaction;
   const currency = props?.payload?.currency ?? "FCFA";
   const close = () => SheetManager.hide(props.sheetId);
@@ -42,7 +44,7 @@ function TransactionSheetBody(props) {
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
       {t ? (
-        <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <ScrollView style={scrollStyle} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.hero}>
             <View>
               <TransactionIcon kind={t.kind} size={56} />
@@ -75,7 +77,7 @@ function TransactionSheetBody(props) {
           >
             <Text style={styles.buttonText}>Done</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       ) : null}
     </ActionSheet>
   );

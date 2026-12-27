@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { InfoLine } from "../../assets/icons/InfoLine";
 import { FeeIcon, FeeStatusChip, feeTone } from "../../components/fees/feeParts";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
@@ -28,6 +29,7 @@ function AdditionalFeeSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle();
   const fee = props?.payload?.fee;
   const currency = props?.payload?.currency ?? "FCFA";
   if (!fee) return null;
@@ -52,7 +54,7 @@ function AdditionalFeeSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.hero}>
             <FeeIcon fee={fee} size={56} />

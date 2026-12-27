@@ -6,6 +6,7 @@ import { HapticTab } from "@/components/haptic-tab";
 import { colorPrimitives } from "@/constants/theme";
 import { lightModeStyles } from "@/styles/theme/light";
 import { Platform, Text } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabIcon } from "../../components/navigation/TabIcon";
 import { useResolvedScheme } from "../../hooks/useThemePreference";
 import { DARK } from "../../theme/palette";
@@ -19,23 +20,40 @@ export function ErrorBoundary(props: { error: Error; retry: () => Promise<void> 
   return <ErrorFallback {...props} />;
 }
 
-const tabBarStyle = {
-  ...lightModeStyles.bgLight,
-  borderTopWidth: 0.5,
-  borderTopColor: colorPrimitives.light.colorBorder,
-  height: Platform.OS === "ios" ? 83 : 83,
-  paddingBottom: Platform.OS === "ios" ? 20 : 20,
-};
+// The tab buttons' own height; the room for the phone's navigation bar is
+// added under it.
+const TAB_CONTENT_HEIGHT = 63;
 
-// Dark mode is rolled out screen by screen: while a screen that supports it
-// is in front, the tab bar matches it.
-const darkTabBar = {
-  tabBarStyle: { ...tabBarStyle, backgroundColor: DARK.background, borderTopColor: DARK.border },
-  tabBarInactiveTintColor: DARK.textMuted,
-};
+/**
+ * The tab bar sits above the phone's own navigation: Android's three-button
+ * bar or gesture handle (the app draws edge to edge) and the iPhone home
+ * indicator. It was a fixed 83 high with 20 at the bottom, so on Android
+ * phones with navigation buttons the tabs sat under those buttons.
+ */
+function useTabBarStyles() {
+  const insets = useSafeAreaInsets();
+  // iOS keeps its earlier look; Android gets the bar's real height, or a
+  // small margin on phones that report none.
+  const bottom = Platform.OS === "ios" ? 20 : Math.max(insets.bottom, 12);
+  const tabBarStyle = {
+    ...lightModeStyles.bgLight,
+    borderTopWidth: 0.5,
+    borderTopColor: colorPrimitives.light.colorBorder,
+    height: TAB_CONTENT_HEIGHT + bottom,
+    paddingBottom: bottom,
+  };
+  // Dark mode is rolled out screen by screen: while a screen that supports
+  // it is in front, the tab bar matches it.
+  const darkTabBar = {
+    tabBarStyle: { ...tabBarStyle, backgroundColor: DARK.background, borderTopColor: DARK.border },
+    tabBarInactiveTintColor: DARK.textMuted,
+  };
+  return { tabBarStyle, darkTabBar };
+}
 
 export default function TabLayout() {
   const dark = useResolvedScheme() === "dark";
+  const { tabBarStyle, darkTabBar } = useTabBarStyles();
   return (
     <Tabs
       backBehavior="initialRoute"

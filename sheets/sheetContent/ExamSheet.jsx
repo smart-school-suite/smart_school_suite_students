@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { ClockLine } from "../../assets/icons/ClockLine";
 import { ExamScoreLine } from "../../assets/icons/ExamScoreLine";
@@ -57,6 +58,7 @@ function ExamSheetBody(props) {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle(150);
   const p = props?.payload ?? {};
   const exam = p.exam ?? {
     exam_id: p.examId,
@@ -93,7 +95,7 @@ function ExamSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={{ maxHeight: 640 }}>
+      <ScrollView style={scrollStyle}>
         <View style={styles.content}>
           <View style={styles.tags}>
             <Pill label={kind.label} color={kind.color} backgroundColor={kind.backgroundColor} />

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
 import { ExamLine } from "../../assets/icons/ExamLine";
 import { Level } from "../../assets/icons/Level";
@@ -68,6 +69,7 @@ function ResitSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle();
   const r = props?.payload?.resit ?? {};
   const currency = props?.payload?.currency ?? "FCFA";
   const money = (v) => `${formatAmount(v)} ${currency}`;
@@ -79,7 +81,7 @@ function ResitSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.topRow}>
             <CourseCode code={r.code} large />
