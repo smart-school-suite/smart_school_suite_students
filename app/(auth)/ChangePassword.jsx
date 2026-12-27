@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { LoginImg } from "../../assets/svgImages/loginImg";
 import {
   AuthHeader,
   AuthScreen,
@@ -45,12 +44,8 @@ function ChangePasswordScreen() {
         <View style={[utilityStyles.w100]}>
           <AuthHeader title="Change Password" onBack={goBack} />
         </View>
-        <View style={[utilityStyles.flexRow, utilityStyles.justifyCenter, utilityStyles.alignCenter]}>
-          <View style={{ width: 250, height: 165 }}>
-            <LoginImg width={"100%"} height={"100%"} />
-          </View>
-        </View>
         <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
+          <Text style={text.body}>Choose a new password for your account. You will use it the next time you sign in.</Text>
           <FormError message={authError.changePassword} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
             <Text style={text.label}>New Password</Text>

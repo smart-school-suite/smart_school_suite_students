@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { LoginImg } from "../../assets/svgImages/loginImg";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AuthBrand } from "../../components/auth/AuthBrand";
 import {
   AuthScreen,
   FormError,
@@ -50,15 +50,11 @@ function LoginScreen() {
 
   return (
     <AuthScreen>
-      <View style={[utilityStyles.flexCol, utilityStyles.gXl, { paddingInline: 20, paddingTop: 50 }]}>
-        <View style={[utilityStyles.flexCol, utilityStyles.gNone]}>
-          <Text style={text.title}>Welcome Back</Text>
-          <Text style={text.subtitle}>Login To Your Account</Text>
-        </View>
-        <View style={[utilityStyles.flexRow, utilityStyles.justifyCenter, utilityStyles.alignCenter]}>
-          <View style={{ width: 250, height: 165 }}>
-            <LoginImg width={"100%"} height={"100%"} />
-          </View>
+      <View style={[utilityStyles.flexCol, utilityStyles.gXl, { paddingInline: 20, paddingTop: 20 }]}>
+        <AuthBrand />
+        <View style={[utilityStyles.flexCol, utilityStyles.gNone, { marginTop: 24 }]}>
+          <Text style={text.title}>Welcome back</Text>
+          <Text style={text.subtitle}>Sign in to your Smart School Suite account</Text>
         </View>
         <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
           <FormNotice message={!authError.login ? loginNotice?.message : null} />
@@ -76,19 +72,7 @@ function LoginScreen() {
             />
           </View>
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <View style={[utilityStyles.flexRow, utilityStyles.alignCenter, utilityStyles.justifyBetween]}>
-              <Text style={text.label}>Password</Text>
-              <Pressable
-                onPress={() => router.push("/PasswordReset")}
-                disabled={loading.login}
-                hitSlop={8}
-                accessibilityRole="button"
-                style={[utilityStyles.flexRow, utilityStyles.alignCenter, utilityStyles.gXs]}
-              >
-                <Text style={text.muted}>Forgot Password?</Text>
-                <Text style={text.link}>Recover</Text>
-              </Pressable>
-            </View>
+            <Text style={text.label}>Password</Text>
             <Input
               ref={passwordRef}
               type="password"
@@ -99,6 +83,18 @@ function LoginScreen() {
               onChangeText={(newText) => handleStateChange("password", newText)}
               onSubmitEditing={handleSubmit}
             />
+            {/* Its own row under the field, as on the desktop sign-in, with
+                a full-size touch target instead of a small link by the label. */}
+            <Pressable
+              onPress={() => router.push("/PasswordReset")}
+              disabled={loading.login}
+              hitSlop={{ top: 4, bottom: 4, left: 12, right: 12 }}
+              accessibilityRole="link"
+              accessibilityLabel="Forgot password? Reset it"
+              style={({ pressed }) => [styles.forgot, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={text.link}>Forgot password?</Text>
+            </Pressable>
           </View>
           <PrimaryButton title="Login" onPress={handleSubmit} loading={loading.login} />
         </View>
@@ -107,3 +103,8 @@ function LoginScreen() {
   );
 }
 export default LoginScreen;
+
+const styles = StyleSheet.create({
+  // At least 44 high so it is easy to hit with a thumb.
+  forgot: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: -2 },
+});
