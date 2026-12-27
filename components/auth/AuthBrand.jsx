@@ -17,17 +17,6 @@ export function AppLogo({ size = 56, style }) {
   );
 }
 
-/** The logo with the app's name, at the top of the sign-in screens. */
-export function AuthBrand() {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.brand}>
-      <AppLogo size={52} />
-      <Text style={styles.brandName}>Smart School Suite</Text>
-    </View>
-  );
-}
-
 const GRID = 32;
 
 /**
@@ -72,8 +61,6 @@ export function AuthHero({ width, height }) {
 
 const makeStyles = (c) =>
   StyleSheet.create({
-    brand: { flexDirection: "row", alignItems: "center", gap: 12 },
-    brandName: { fontFamily: "Poppins_600SemiBold", fontSize: 18, color: c.textPrimary },
     hero: { overflow: "hidden", backgroundColor: c.primarySoft, alignItems: "center", justifyContent: "center" },
     heroCenter: { alignItems: "center", gap: 20 },
     heroTagline: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary, textAlign: "center" },

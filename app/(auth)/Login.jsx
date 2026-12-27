@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { AuthBrand } from "../../components/auth/AuthBrand";
+import { AppLogo } from "../../components/auth/AuthBrand";
 import {
   AuthScreen,
   FormError,
@@ -50,11 +50,14 @@ function LoginScreen() {
 
   return (
     <AuthScreen>
-      <View style={[utilityStyles.flexCol, utilityStyles.gXl, { paddingInline: 20, paddingTop: 20 }]}>
-        <AuthBrand />
-        <View style={[utilityStyles.flexCol, utilityStyles.gNone, { marginTop: 24 }]}>
-          <Text style={text.title}>Welcome back</Text>
-          <Text style={text.subtitle}>Sign in to your Smart School Suite account</Text>
+      {/* Centred on the screen: the logo and greeting, then the form. */}
+      <View style={[utilityStyles.flexCol, utilityStyles.gXl, styles.page]}>
+        <View style={styles.intro}>
+          <AppLogo size={80} />
+          <View style={{ alignItems: "center" }}>
+            <Text style={[text.title, styles.center]}>Welcome back</Text>
+            <Text style={[text.subtitle, styles.center]}>Sign in to your Smart School Suite account</Text>
+          </View>
         </View>
         <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
           <FormNotice message={!authError.login ? loginNotice?.message : null} />
@@ -105,6 +108,9 @@ function LoginScreen() {
 export default LoginScreen;
 
 const styles = StyleSheet.create({
+  page: { flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 24 },
+  intro: { alignItems: "center", gap: 16 },
+  center: { textAlign: "center" },
   // At least 44 high so it is easy to hit with a thumb.
   forgot: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: -2 },
 });
