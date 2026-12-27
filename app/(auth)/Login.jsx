@@ -50,16 +50,17 @@ function LoginScreen() {
 
   return (
     <AuthScreen>
-      {/* Centred on the screen: the logo and greeting, then the form. */}
+      {/* The logo and greeting at the top left; the form centred in the
+          space below them. */}
       <View style={[utilityStyles.flexCol, utilityStyles.gXl, styles.page]}>
         <View style={styles.intro}>
-          <AppLogo size={80} />
-          <View style={{ alignItems: "center" }}>
-            <Text style={[text.title, styles.center]}>Welcome back</Text>
-            <Text style={[text.subtitle, styles.center]}>Sign in to your Smart School Suite account</Text>
+          <AppLogo size={64} />
+          <View>
+            <Text style={text.title}>Welcome back</Text>
+            <Text style={text.subtitle}>Sign in to your Smart School Suite account</Text>
           </View>
         </View>
-        <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
+        <View style={[utilityStyles.flexCol, utilityStyles.gLg, styles.form]}>
           <FormNotice message={!authError.login ? loginNotice?.message : null} />
           <FormError message={authError.login} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
@@ -108,9 +109,10 @@ function LoginScreen() {
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  page: { flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 24 },
-  intro: { alignItems: "center", gap: 16 },
-  center: { textAlign: "center" },
+  page: { flex: 1, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24 },
+  intro: { alignItems: "flex-start", gap: 16 },
+  // Room is kept under the form so it sits a little above the middle.
+  form: { flex: 1, justifyContent: "center", paddingBottom: 48 },
   // At least 44 high so it is easy to hit with a thumb.
   forgot: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: -2 },
 });
