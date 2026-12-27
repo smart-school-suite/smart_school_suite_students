@@ -21,6 +21,7 @@ function AuthStack() {
       }}
     >
       <Stack.Screen name="index" />
+      <Stack.Screen name="AccountInactive" />
       <Stack.Screen name="ChangePassword" />
       <Stack.Screen name="Login" />
       <Stack.Screen name="LoginOtp" />

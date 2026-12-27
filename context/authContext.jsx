@@ -10,7 +10,9 @@ import React, {
 } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "../axios/axios";
-import authAxios, { setUnauthorizedHandler } from "../axios/authAxios";
+import { router as appRouter } from "expo-router";
+import authAxios, { setInactiveHandler, setUnauthorizedHandler } from "../axios/authAxios";
+import { inactiveInfo, isInactiveError } from "../utils/accountActivation";
 import {
   handleSetAuthUser,
   handleSetUserLogout,
@@ -72,6 +74,9 @@ export const AuthProvider = ({ children }) => {
   const [resetEmail, setResetEmail] = useState("");
   // Set after a password reset: Login shows it and fills in the email.
   const [loginNotice, setLoginNotice] = useState(null);
+  // Set when the API says the account is not activated: the student is signed
+  // out and the AccountInactive page explains why.
+  const [inactiveAccount, setInactiveAccount] = useState(null);
 
   // Guards against double taps firing the same request twice.
   const inFlight = useRef({});
@@ -120,6 +125,35 @@ export const AuthProvider = ({ children }) => {
     });
     return () => setUnauthorizedHandler(null);
   }, [clearSession]);
+
+  // Any student route refusing with "account not activated": sign out (the
+  // API keeps logout and forgetting the phone open for this), then show why.
+  // Login sends the student on to the AccountInactive page once the signed-in
+  // screens have closed.
+  useEffect(() => {
+    let signingOut = false;
+    setInactiveHandler((error) => {
+      setInactiveAccount(inactiveInfo(error));
+      if (signingOut) return;
+      signingOut = true;
+      (async () => {
+        await forgetDeviceOnServer().catch(() => {});
+        await authAxios.post("auth/student/logout").catch(() => {});
+        await clearSession();
+      })().finally(() => {
+        signingOut = false;
+      });
+    });
+    return () => setInactiveHandler(null);
+  }, [clearSession]);
+
+  const clearInactiveAccount = useCallback(() => setInactiveAccount(null), []);
+
+  // Login and the code step: the API refuses an account that is not activated.
+  const showInactive = useCallback((error) => {
+    setInactiveAccount(inactiveInfo(error));
+    appRouter.replace("/AccountInactive");
+  }, []);
 
   // On start-up, make sure a persisted session still has its token.
   useEffect(() => {
@@ -178,6 +212,10 @@ export const AuthProvider = ({ children }) => {
           router?.push("/LoginOtp");
           return true;
         } catch (error) {
+          if (isInactiveError(error)) {
+            showInactive(error);
+            return false;
+          }
           setError(
             "login",
             getApiErrorMessage(error, "Login failed. Please check your credentials.")
@@ -185,7 +223,7 @@ export const AuthProvider = ({ children }) => {
           return false;
         }
       }),
-    [run, setError]
+    [run, setError, showInactive]
   );
 
   const handleTwoStepVerification = useCallback(
@@ -243,6 +281,12 @@ export const AuthProvider = ({ children }) => {
           dispatch(handleSetAuthUser({ user }));
           return true;
         } catch (error) {
+          if (isInactiveError(error)) {
+            await secureStorage.removeItem(STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER);
+            setLoginEmail("");
+            showInactive(error);
+            return false;
+          }
           setError(
             "otp",
             getApiErrorMessage(error, "Verification failed. Please check the code and try again.")
@@ -250,7 +294,7 @@ export const AuthProvider = ({ children }) => {
           return false;
         }
       }),
-    [run, setError, dispatch, queryClient]
+    [run, setError, dispatch, queryClient, showInactive]
   );
 
   const handleResendLoginOtp = useCallback(
@@ -469,6 +513,8 @@ export const AuthProvider = ({ children }) => {
       resetEmail,
       loginNotice,
       clearLoginNotice,
+      inactiveAccount,
+      clearInactiveAccount,
       clearAuthError,
       handleLogin,
       handleTwoStepVerification,
@@ -481,6 +527,8 @@ export const AuthProvider = ({ children }) => {
       getAuthenticatedUser,
     }),
     [
+      inactiveAccount,
+      clearInactiveAccount,
       authError,
       loading,
       loginEmail,
