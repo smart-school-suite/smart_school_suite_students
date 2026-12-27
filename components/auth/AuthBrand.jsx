@@ -4,18 +4,16 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 
 const LOGO = require("../../assets/images/app-logo.png");
 
-/** The app icon (white logo on the brand blue) as a rounded tile. */
-export function AppLogo({ size = 40, shadow = false }) {
-  const styles = useThemedStyles(makeStyles);
+/** The app's logo mark: the blue logo on a transparent background (from splash-icon.png). */
+export function AppLogo({ size = 56, style }) {
   return (
-    <View style={[{ width: size, height: size, borderRadius: size * 0.26 }, shadow && styles.logoShadow]}>
-      <Image
-        source={LOGO}
-        style={{ width: size, height: size, borderRadius: size * 0.26 }}
-        accessibilityRole="image"
-        accessibilityLabel="Smart School Suite logo"
-      />
-    </View>
+    <Image
+      source={LOGO}
+      resizeMode="contain"
+      style={[{ width: size, height: size }, style]}
+      accessibilityRole="image"
+      accessibilityLabel="Smart School Suite logo"
+    />
   );
 }
 
@@ -24,7 +22,7 @@ export function AuthBrand() {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.brand}>
-      <AppLogo size={40} />
+      <AppLogo size={52} />
       <Text style={styles.brandName}>Smart School Suite</Text>
     </View>
   );
@@ -62,7 +60,7 @@ export function AuthHero({ width, height }) {
         <Rect x={0} y={0} width={width} height={height} fill="url(#glow)" />
       </Svg>
       <View style={styles.heroCenter}>
-        <AppLogo size={104} shadow />
+        <AppLogo size={132} />
         <View style={{ alignItems: "center", gap: 2 }}>
           <Text style={styles.heroTagline}>Everything connected. Nothing scattered.</Text>
           <Text style={styles.heroName}>Smart School Suite</Text>
@@ -74,16 +72,8 @@ export function AuthHero({ width, height }) {
 
 const makeStyles = (c) =>
   StyleSheet.create({
-    logoShadow: {
-      backgroundColor: c.primary,
-      shadowColor: "#083049",
-      shadowOpacity: 0.22,
-      shadowRadius: 22,
-      shadowOffset: { width: 0, height: 14 },
-      elevation: 10,
-    },
-    brand: { flexDirection: "row", alignItems: "center", gap: 10 },
-    brandName: { fontFamily: "Poppins_600SemiBold", fontSize: 16, color: c.textPrimary },
+    brand: { flexDirection: "row", alignItems: "center", gap: 12 },
+    brandName: { fontFamily: "Poppins_600SemiBold", fontSize: 18, color: c.textPrimary },
     hero: { overflow: "hidden", backgroundColor: c.primarySoft, alignItems: "center", justifyContent: "center" },
     heroCenter: { alignItems: "center", gap: 20 },
     heroTagline: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.textPrimary, textAlign: "center" },
