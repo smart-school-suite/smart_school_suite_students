@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSheetScrollStyle } from "../../hooks/useSheetScrollStyle";
 import { DepartmentLine } from "../../assets/icons/DepartmentLine";
 import { Level } from "../../assets/icons/Level";
 import { CalendarLine } from "../../assets/icons/CalendarLine";
@@ -49,6 +50,7 @@ function CourseSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const scrollStyle = useSheetScrollStyle();
   const course = props?.payload ?? {};
   const lecturers = Array.isArray(course.lecturers) ? course.lecturers : [];
   const credit = Number(course.credit) || 0;
@@ -58,7 +60,7 @@ function CourseSheetBody(props) {
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
-      <ScrollView style={{ maxHeight: 640 }} contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView style={scrollStyle} contentContainerStyle={{ paddingBottom: 8 }}>
         <View style={styles.content}>
           <View style={styles.topRow}>
             <CourseCodeRow code={course.code} joint={course.joint} large />
