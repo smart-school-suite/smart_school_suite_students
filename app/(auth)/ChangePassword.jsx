@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import {
   AuthHeader,
   AuthScreen,
@@ -41,13 +41,18 @@ function ChangePasswordScreen() {
 
   return (
     <AuthScreen>
-      <View style={[utilityStyles.flexCol, utilityStyles.gXl, { paddingInline: 20, paddingTop: 20 }]}>
+      <View style={[utilityStyles.flexCol, utilityStyles.gXl, styles.page]}>
         <View style={[utilityStyles.w100]}>
           <AuthHeader title="Change Password" onBack={goBack} />
         </View>
-        <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
-          <AppLogo size={64} />
-          <Text style={text.body}>Choose a new password for your account. You will use it the next time you sign in.</Text>
+        {/* The rest is centred in the space under the header. */}
+        <View style={[utilityStyles.flexCol, utilityStyles.gLg, styles.form]}>
+          <View style={styles.intro}>
+            <AppLogo size={80} />
+            <Text style={[text.body, styles.center]}>
+              Choose a new password for your account. You will use it the next time you sign in.
+            </Text>
+          </View>
           <FormError message={authError.changePassword} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
             <Text style={text.label}>New Password</Text>
@@ -86,3 +91,10 @@ function ChangePasswordScreen() {
   );
 }
 export default ChangePasswordScreen;
+
+const styles = StyleSheet.create({
+  page: { flex: 1, paddingHorizontal: 20, paddingTop: 20 },
+  form: { flex: 1, justifyContent: "center", paddingBottom: 44 },
+  intro: { alignItems: "center", gap: 16, marginBottom: 8 },
+  center: { textAlign: "center" },
+});
