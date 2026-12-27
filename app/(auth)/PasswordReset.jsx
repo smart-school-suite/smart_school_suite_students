@@ -8,7 +8,6 @@ import {
   PrimaryButton,
   useAuthTextStyles,
 } from "../../components/auth/AuthUi";
-import { AppLogo } from "../../components/auth/AuthBrand";
 import Input from "../../components/ui/input/input";
 import { useAuth } from "../../context/authContext";
 import { utilityStyles } from "../../styles/utility";
@@ -37,7 +36,6 @@ function PasswordResetScreen() {
           <AuthHeader title="Password Reset" onBack={goBack} />
         </View>
         <View style={[utilityStyles.flexCol, utilityStyles.gMd]}>
-          <AppLogo size={64} />
           <Text style={text.body}>
             Enter the email linked to your account and we will send you a verification code.
           </Text>
