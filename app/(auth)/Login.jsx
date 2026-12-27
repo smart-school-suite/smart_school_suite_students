@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppLogo } from "../../components/auth/AuthBrand";
 import {
@@ -16,7 +16,8 @@ import { utilityStyles } from "../../styles/utility";
 function LoginScreen() {
   const router = useRouter();
   const text = useAuthTextStyles();
-  const { handleLogin, loading, authError, clearAuthError, loginNotice, clearLoginNotice } = useAuth();
+  const { handleLogin, loading, authError, clearAuthError, loginNotice, clearLoginNotice, inactiveAccount } =
+    useAuth();
   const emailRef = useRef();
   const passwordRef = useRef();
   const [formData, setFormData] = useState({
@@ -38,6 +39,11 @@ function LoginScreen() {
     }, [clearAuthError, clearLoginNotice, loginNotice?.email])
   );
 
+  // Signed out because the account is not activated: say why.
+  useEffect(() => {
+    if (inactiveAccount) router.replace("/AccountInactive");
+  }, [inactiveAccount, router]);
+
   const handleSubmit = async () => {
     const { email, password } = formData;
     await handleLogin(email, password, router);
@@ -50,17 +56,15 @@ function LoginScreen() {
 
   return (
     <AuthScreen>
-      {/* The logo and greeting at the top left; the form centred in the
-          space below them. */}
-      <View style={[utilityStyles.flexCol, utilityStyles.gXl, styles.page]}>
-        <View style={styles.intro}>
-          <AppLogo size={64} />
-          <View>
+      {/* The logo at the top left; the greeting and the form together,
+          centred in the space below it. */}
+      <View style={styles.page}>
+        <AppLogo size={64} />
+        <View style={[utilityStyles.flexCol, utilityStyles.gLg, styles.form]}>
+          <View style={styles.greeting}>
             <Text style={text.title}>Welcome back</Text>
             <Text style={text.subtitle}>Sign in to your Smart School Suite account</Text>
           </View>
-        </View>
-        <View style={[utilityStyles.flexCol, utilityStyles.gLg, styles.form]}>
           <FormNotice message={!authError.login ? loginNotice?.message : null} />
           <FormError message={authError.login} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
@@ -110,9 +114,9 @@ export default LoginScreen;
 
 const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24 },
-  intro: { alignItems: "flex-start", gap: 16 },
   // Room is kept under the form so it sits a little above the middle.
-  form: { flex: 1, justifyContent: "center", paddingBottom: 48 },
+  form: { flex: 1, justifyContent: "center", paddingTop: 24, paddingBottom: 48 },
+  greeting: { marginBottom: 4 },
   // At least 44 high so it is easy to hit with a thumb.
   forgot: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: -2 },
 });

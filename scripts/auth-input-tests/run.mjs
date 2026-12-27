@@ -14,7 +14,13 @@ const work = mkdtempSync(join(tmpdir(), "auth-input-tests-"));
 try {
   copyFileSync(join(here, "..", "..", "utils", "authInputs.js"), join(work, "authInputs.mjs"));
   copyFileSync(join(here, "authInputs.test.mjs"), join(work, "authInputs.test.mjs"));
-  const run = spawnSync(process.execPath, ["--test", join(work, "authInputs.test.mjs")], { stdio: "inherit" });
+  copyFileSync(join(here, "..", "..", "utils", "accountActivation.js"), join(work, "accountActivation.mjs"));
+  copyFileSync(join(here, "accountActivation.test.mjs"), join(work, "accountActivation.test.mjs"));
+  const run = spawnSync(
+    process.execPath,
+    ["--test", join(work, "authInputs.test.mjs"), join(work, "accountActivation.test.mjs")],
+    { stdio: "inherit" },
+  );
   process.exitCode = run.status ?? 1;
 } finally {
   rmSync(work, { recursive: true, force: true });

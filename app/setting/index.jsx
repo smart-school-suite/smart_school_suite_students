@@ -20,6 +20,7 @@ import { TransactionFilled } from "../../assets/icons/TransactionFilled";
 import { TrashFilled } from "../../assets/icons/TrashFilled";
 import { UserPlusFilled } from "../../assets/icons/UserPlusFilled";
 import { VersionFilled } from "../../assets/icons/Version";
+import AccountActivationCard from "../../components/settings/AccountActivationCard";
 import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avatar";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
@@ -218,6 +219,8 @@ function SettingContent() {
             </View>
           )}
         </Pressable>
+
+        <AccountActivationCard studentId={user?.id} />
 
         {sections.map((section, i) => (
           <Section key={section.title ?? `section-${i}`} title={section.title} rows={section.rows} />
