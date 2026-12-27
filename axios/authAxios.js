@@ -1,6 +1,7 @@
 import axios from "axios";
 import { API_TIMEOUT_MS, API_URL } from "../constants/api";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
+import { isInactiveError } from "../utils/accountActivation";
 
 const axiosInstance = axios.create({
   baseURL: API_URL,
@@ -12,6 +13,13 @@ const axiosInstance = axios.create({
 let unauthorizedHandler = null;
 export const setUnauthorizedHandler = (handler) => {
   unauthorizedHandler = handler;
+};
+
+// Set by the AuthProvider: a student whose account activation is missing or
+// has ended is signed out and shown the "account not activated" page.
+let inactiveHandler = null;
+export const setInactiveHandler = (handler) => {
+  inactiveHandler = handler;
 };
 
 axiosInstance.interceptors.request.use(async (config) => {
@@ -43,6 +51,13 @@ axiosInstance.interceptors.response.use(
         unauthorizedHandler();
       } catch (handlerError) {
         console.warn("Unauthorized handler failed", handlerError);
+      }
+    }
+    if (isInactiveError(error) && typeof inactiveHandler === "function") {
+      try {
+        inactiveHandler(error);
+      } catch (handlerError) {
+        console.warn("Inactive account handler failed", handlerError);
       }
     }
     return Promise.reject(error);
