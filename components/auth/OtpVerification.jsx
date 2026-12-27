@@ -4,6 +4,7 @@ import { OTP_LENGTH } from "../../context/authContext";
 import { useThemedStyles } from "../../theme/ThemeScope";
 import { utilityStyles } from "../../styles/utility";
 import StepInput from "../ui/input/stepInput";
+import { AppLogo } from "./AuthBrand";
 import { AuthHeader, AuthScreen, FormError, FormNotice, PrimaryButton } from "./AuthUi";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -70,6 +71,7 @@ export default function OtpVerification({
       <View style={styles.page}>
         <AuthHeader title={title} onBack={onBack} />
         <View style={styles.body}>
+          <AppLogo size={72} />
           <View style={styles.intro}>
             <Text style={styles.text}>
               {email ? `We sent a ${OTP_LENGTH}-digit code to` : `We sent a ${OTP_LENGTH}-digit code to your email.`}

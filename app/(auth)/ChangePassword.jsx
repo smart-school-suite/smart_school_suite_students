@@ -8,6 +8,7 @@ import {
   PrimaryButton,
   useAuthTextStyles,
 } from "../../components/auth/AuthUi";
+import { AppLogo } from "../../components/auth/AuthBrand";
 import Input from "../../components/ui/input/input";
 import { PASSWORD_MIN_LENGTH, useAuth } from "../../context/authContext";
 import { utilityStyles } from "../../styles/utility";
@@ -45,6 +46,7 @@ function ChangePasswordScreen() {
           <AuthHeader title="Change Password" onBack={goBack} />
         </View>
         <View style={[utilityStyles.flexCol, utilityStyles.gLg]}>
+          <AppLogo size={64} />
           <Text style={text.body}>Choose a new password for your account. You will use it the next time you sign in.</Text>
           <FormError message={authError.changePassword} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
