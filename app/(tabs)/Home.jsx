@@ -41,6 +41,7 @@ import { useNow } from "../../hooks/useNow";
 import ElectionCard from "../../components/home/ElectionCard";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
+import { t, tn } from "../../i18n/t";
 
 // Where each election card's action leads (with the election's id).
 const ELECTION_ROUTES = {
@@ -64,7 +65,7 @@ function EventCard({ event, width, onLike, onOpen }) {
   const Heart = event.liked ? HeartFilled : HeartLine;
   return (
     <View style={[styles.event, { width }]}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${event.title}, open the event`} style={({ pressed }) => pressed && { opacity: 0.9 }}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={t("{0}, open the event", [event.title])} style={({ pressed }) => pressed && { opacity: 0.9 }}>
         <Image source={event.image ? { uri: event.image } : EVENT_IMAGE} style={styles.eventImage} />
       </Pressable>
       <View style={styles.eventRow}>
@@ -84,11 +85,11 @@ function EventCard({ event, width, onLike, onOpen }) {
           </View>
           {event.location ? (
             <Text style={styles.eventMeta} numberOfLines={1}>
-              {event.ongoing ? "Happening now · " : ""}
+              {event.ongoing ? t("Happening now · ") : ""}
               {event.location}
             </Text>
           ) : event.ongoing ? (
-            <Text style={styles.eventMeta}>Happening now</Text>
+            <Text style={styles.eventMeta}>{t("Happening now")}</Text>
           ) : null}
         </Pressable>
         <Pressable
@@ -96,7 +97,7 @@ function EventCard({ event, width, onLike, onOpen }) {
           hitSlop={10}
           accessibilityRole="button"
           accessibilityState={{ selected: event.liked }}
-          accessibilityLabel={`${event.liked ? "Unlike" : "Like"} ${event.title}, ${event.likes} ${event.likes === 1 ? "like" : "likes"}`}
+          accessibilityLabel={`${event.liked ? t("Unlike") : t("Like")} ${event.title}, ${tn(event.likes, "{0} like", "{0} likes")}`}
           style={({ pressed }) => [styles.eventLikes, pressed && { opacity: 0.6 }]}
         >
           <Text style={styles.eventTitle}>{event.likes}</Text>
@@ -116,7 +117,7 @@ function SectionNotice({ title, message, onRetry }) {
       {message ? <Text style={styles.noticeText}>{message}</Text> : null}
       {onRetry ? (
         <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{t("Try again")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -196,9 +197,9 @@ function HomeContent() {
   const toVote = elections.filter((e) => e.phase === "vote").length;
   const toApply = elections.filter((e) => e.phase === "apply").length;
   const electionCaption =
-    [toVote ? `${toVote} open for voting` : null, toApply ? `${toApply} open for applications` : null]
+    [toVote ? t("{0} open for voting", [toVote]) : null, toApply ? t("{0} open for applications", [toApply]) : null]
       .filter(Boolean)
-      .join(" · ") || `${elections.length} ${elections.length === 1 ? "election" : "elections"}`;
+      .join(" · ") || tn(elections.length, "{0} election", "{0} elections");
   const [refreshing, setRefreshing] = useState(false);
   // Pull down to reload the student's details (name, avatar, tuition owed),
   // their timetable, announcements, exams, elections and events.
@@ -252,8 +253,8 @@ function HomeContent() {
             {upcomingExam ? (
               <View style={{ gap: 12 }}>
                 <SectionHeader
-                  title="Upcoming exam"
-                  actionLabel="See all"
+                  title={t("Upcoming exam")}
+                  actionLabel={t("See all")}
                   onAction={() => router.push("/Exam")}
                 />
                 {/* Tapping the card opens the exam details drawer. */}
@@ -263,7 +264,7 @@ function HomeContent() {
             {/* Elections only show while the student has one (or one is loading or failed). */}
             {electionsNotice || elections.length ? (
               <View style={{ gap: 12 }}>
-                <SectionHeader title="Elections" caption={electionsNotice ? undefined : electionCaption} />
+                <SectionHeader title={t("Elections")} caption={electionsNotice ? undefined : electionCaption} />
                 {electionsNotice ?? (
                   <ScrollView
                     horizontal
@@ -291,7 +292,7 @@ function HomeContent() {
               </View>
             ) : null}
             <View style={styles.events}>
-              <SectionHeader title="School Events" />
+              <SectionHeader title={t("School Events")} />
               {eventsNotice ??
                 (events.length ? (
                   <ScrollView
@@ -312,7 +313,7 @@ function HomeContent() {
                     ))}
                   </ScrollView>
                 ) : (
-                  <SectionNotice title="No upcoming events" message="Events your school invites you to will show here." />
+                  <SectionNotice title={t("No upcoming events")} message={t("Events your school invites you to will show here.")} />
                 ))}
             </View>
           </View>

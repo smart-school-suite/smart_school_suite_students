@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useThemedStyles } from "../../theme/ThemeScope";
 import { describeApiError } from "../../utils/safe";
+import { t } from "../../i18n/t";
 
 // The mascot, a little book, in the pose that fits the moment.
 const MASCOT = {
@@ -45,7 +46,7 @@ export function QueryError({ error, onRetry, title, message }) {
           accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
-          <Text style={styles.buttonText}>Try Again</Text>
+          <Text style={styles.buttonText}>{t("Try Again")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -53,7 +54,7 @@ export function QueryError({ error, onRetry, title, message }) {
 }
 
 // Shown when a request succeeded but returned nothing.
-export function EmptyState({ title, message = "Nothing to show yet.", mascot = "sad" }) {
+export function EmptyState({ title, message = t("Nothing to show yet."), mascot = "sad" }) {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>

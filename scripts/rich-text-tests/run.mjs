@@ -8,11 +8,12 @@ import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { copyUtil } from "../i18n-copy.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const work = mkdtempSync(join(tmpdir(), "rich-text-tests-"));
 try {
-  copyFileSync(join(here, "..", "..", "utils", "richText.js"), join(work, "richText.mjs"));
+  copyUtil("richText", work);
   copyFileSync(join(here, "richText.test.mjs"), join(work, "richText.test.mjs"));
   const run = spawnSync(process.execPath, ["--test", join(work, "richText.test.mjs")], { stdio: "inherit" });
   process.exitCode = run.status ?? 1;

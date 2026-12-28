@@ -5,7 +5,10 @@
 //
 // Everything comes from the API (the database); nothing is typed in here.
 // No pictures: the student's profile photo is left out on purpose. Plain
-// functions with no imports, so they can be tested in Node.
+// functions (only the i18n/t import), so they can be tested in Node. The
+// labels follow the app's language; what comes from the API is printed as is.
+
+import { currentLanguage, t, tn } from "../i18n/t";
 
 const BRAND = "#0EA7E9";
 
@@ -23,15 +26,24 @@ const text = (value, fallback = "—") => {
   return s ? escapeHtml(s) : fallback;
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const NAMES = {
+  en: {
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  },
+  fr: {
+    months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+    weekdays: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."],
+  },
+};
+const names = () => NAMES[currentLanguage()] ?? NAMES.en;
 
 /** "2026-12-14" -> "14 Dec 2026" (with the weekday: "Mon 14 Dec 2026"). */
 export function formatDay(key, withWeekday = false) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key ?? ""));
   if (!m) return "";
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return `${withWeekday ? `${WEEKDAYS[d.getDay()]} ` : ""}${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${withWeekday ? `${names().weekdays[d.getDay()]} ` : ""}${d.getDate()} ${names().months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /** "13:05" -> "1:05 PM". */
@@ -39,6 +51,7 @@ export function formatTime(hhmm) {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm ?? ""));
   if (!m) return "";
   const h = Number(m[1]);
+  if (currentLanguage() === "fr") return `${String(h).padStart(2, "0")}:${m[2]}`;
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
@@ -108,7 +121,7 @@ const detailsTable = (pairs) => {
   for (let i = 0; i < pairs.length; i += 2) {
     const cells = pairs
       .slice(i, i + 2)
-      .map(([label, value]) => `<td class="label">${escapeHtml(label)}</td><td>${text(value)}</td>`)
+      .map(([label, value]) => `<td class="label">${escapeHtml(t(label))}</td><td>${text(value)}</td>`)
       .join("");
     rows.push(`<tr>${cells}${pairs.length - i === 1 ? "<td></td><td></td>" : ""}</tr>`);
   }
@@ -118,7 +131,7 @@ const detailsTable = (pairs) => {
 const generated = (iso) => {
   const d = iso ? new Date(iso) : new Date();
   const ok = !Number.isNaN(d.getTime());
-  return ok ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${formatTime(`${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`)}` : "";
+  return ok ? `${d.getDate()} ${names().months[d.getMonth()]} ${d.getFullYear()}, ${formatTime(`${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`)}` : "";
 };
 
 /**
@@ -146,8 +159,8 @@ export function formBHtml(formB) {
     .join("");
 
   const body = `
-    ${header(formB?.school, "FORM B", `${text(exam.exam_name, "Exam")}${exam.academic_year ? ` · ${escapeHtml(exam.academic_year)}` : ""}`)}
-    <h2>Student details</h2>
+    ${header(formB?.school, t("FORM B"), `${text(exam.exam_name, t("Exam"))}${exam.academic_year ? ` · ${escapeHtml(exam.academic_year)}` : ""}`)}
+    <h2>${t("Student details")}</h2>
     ${detailsTable([
       ["Full name", name],
       ["Username", s.username],
@@ -162,25 +175,25 @@ export function formBHtml(formB) {
       ["Academic year", s.academic_year || exam.academic_year],
       ["Semester", exam.semester],
     ])}
-    <h2>Exam</h2>
+    <h2>${t("Exam")}</h2>
     ${detailsTable([
       ["Exam", exam.exam_name],
       ["Exam period", period(exam)],
     ])}
-    <h2>Courses registered for this exam</h2>
+    <h2>${t("Courses registered for this exam")}</h2>
     ${
       courses.length
         ? `<table class="list">
-            <thead><tr><th class="narrow">#</th><th class="narrow">Course code</th><th>Course title</th><th class="num">Credit</th></tr></thead>
+            <thead><tr><th class="narrow">#</th><th class="narrow">${t("Course code")}</th><th>${t("Course title")}</th><th class="num">${t("Credit")}</th></tr></thead>
             <tbody>${rows}</tbody>
-            <tfoot><tr><td colspan="3">Total credit (${courses.length} ${courses.length === 1 ? "course" : "courses"})</td><td class="num">${total}</td></tr></tfoot>
+            <tfoot><tr><td colspan="3">${tn(courses.length, "Total credit ({0} course)", "Total credit ({0} courses)")}</td><td class="num">${total}</td></tr></tfoot>
           </table>`
-        : `<div class="empty">No courses are registered for this exam yet.</div>`
+        : `<div class="empty">${t("No courses are registered for this exam yet.")}</div>`
     }
-    <div class="signatures"><div>Student's signature</div><div>Head of department</div><div>Registrar's stamp</div></div>
-    <footer>Generated from your school records on ${escapeHtml(generated(formB?.generated_at))}.</footer>`;
+    <div class="signatures"><div>${t("Student's signature")}</div><div>${t("Head of department")}</div><div>${t("Registrar's stamp")}</div></div>
+    <footer>${t("Generated from your school records on {0}.", [escapeHtml(generated(formB?.generated_at))])}</footer>`;
 
-  return page(`Form B – ${name || "Student"}`, body);
+  return page(t("Form B – {0}", [name || t("Student")]), body);
 }
 
 /**
@@ -212,7 +225,7 @@ export function timetableHtml(timetable, { studentName, school } = {}) {
     .join("");
 
   const body = `
-    ${header(school, resit ? "RESIT TIMETABLE" : "EXAM TIMETABLE", `${text(exam.exam_name, resit ? "Resit" : "Exam")}${exam.academic_year ? ` · ${escapeHtml(exam.academic_year)}` : ""}`)}
+    ${header(school, resit ? t("RESIT TIMETABLE") : t("EXAM TIMETABLE"), `${text(exam.exam_name, resit ? t("Resit") : t("Exam"))}${exam.academic_year ? ` · ${escapeHtml(exam.academic_year)}` : ""}`)}
     ${detailsTable([
       ["Student", studentName],
       [resit ? "Resit period" : "Exam period", period(exam)],
@@ -221,13 +234,13 @@ export function timetableHtml(timetable, { studentName, school } = {}) {
       ["Semester", exam.semester],
       ["Papers", String(slots.length)],
     ])}
-    <h2>Papers</h2>
+    <h2>${t("Papers")}</h2>
     ${
       slots.length
-        ? `<table class="list"><thead><tr><th class="narrow">Date</th><th class="narrow">Time</th><th class="narrow">Code</th><th>Course</th><th class="num">Credit</th><th>Hall</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<div class="empty">The timetable for this ${resit ? "resit" : "exam"} has not been published yet.</div>`
+        ? `<table class="list"><thead><tr><th class="narrow">${t("Date")}</th><th class="narrow">${t("Time")}</th><th class="narrow">${t("Code")}</th><th>${t("Course")}</th><th class="num">${t("Credit")}</th><th>${t("Hall")}</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<div class="empty">${resit ? t("The timetable for this resit has not been published yet.") : t("The timetable for this exam has not been published yet.")}</div>`
     }
-    <footer>Generated from your school records on ${escapeHtml(generated())}.</footer>`;
+    <footer>${t("Generated from your school records on {0}.", [escapeHtml(generated())])}</footer>`;
 
-  return page(`${exam.exam_name || (resit ? "Resit" : "Exam")} timetable`, body);
+  return page(t("{0} timetable", [exam.exam_name || (resit ? t("Resit") : t("Exam"))]), body);
 }

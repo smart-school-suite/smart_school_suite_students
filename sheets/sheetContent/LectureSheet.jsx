@@ -10,6 +10,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatDuration } from "../../utils/schedule";
 import { toSharedWith } from "../../utils/courseData";
 import { clockLabel, dayLabel } from "../../utils/scheduleData";
+import { t } from "../../i18n/t";
 
 function SectionTitle({ children }) {
   const styles = useThemedStyles(makeStyles);
@@ -81,14 +82,14 @@ function LectureSheetBody(props) {
           <View style={styles.details}>
             <DetailRow
               icon={<ClockLine width={18} height={18} color={iconColor} />}
-              label="Time"
+              label={t("Time")}
               value={time}
               caption={formatDuration(l.minutes ?? 0)}
             />
             {l.hall_name ? (
               <DetailRow
                 icon={<Location width={18} height={18} color={iconColor} />}
-                label="Hall"
+                label={t("Hall")}
                 value={l.hall_name}
                 caption={[l.hall_location, hallKind].filter(Boolean).join(" · ")}
               />
@@ -97,14 +98,14 @@ function LectureSheetBody(props) {
 
           {l.is_joint ? (
             <View style={styles.section}>
-              <SectionTitle>Joint course</SectionTitle>
+              <SectionTitle>{t("Joint course")}</SectionTitle>
               <JointCourseCard sharedWith={sharedWith} />
             </View>
           ) : null}
 
           {l.teacher_name ? (
             <View style={styles.section}>
-              <SectionTitle>Lecturer</SectionTitle>
+              <SectionTitle>{t("Lecturer")}</SectionTitle>
               <View style={styles.person}>
                 <Avatar
                   sources={l.teacher_avatar ? [l.teacher_avatar] : []}
@@ -119,7 +120,7 @@ function LectureSheetBody(props) {
 
           {week.length > 1 ? (
             <View style={styles.section}>
-              <SectionTitle>This course every week</SectionTitle>
+              <SectionTitle>{t("This course every week")}</SectionTitle>
               <View style={styles.week}>
                 {week.map((w, i) => {
                   const current = w.id === l.id;
@@ -141,7 +142,7 @@ function LectureSheetBody(props) {
                             </Text>
                           ) : null}
                         </View>
-                        {current ? <Text style={styles.thisOne}>This one</Text> : null}
+                        {current ? <Text style={styles.thisOne}>{t("This one")}</Text> : null}
                       </View>
                     </View>
                   );
@@ -154,7 +155,7 @@ function LectureSheetBody(props) {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => SheetManager.hide(props.sheetId)}>
-          <Text style={styles.buttonText}>Done</Text>
+          <Text style={styles.buttonText}>{t("Done")}</Text>
         </TouchableOpacity>
       </View>
     </ActionSheet>

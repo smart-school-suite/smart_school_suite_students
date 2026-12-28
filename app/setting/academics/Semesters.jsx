@@ -21,6 +21,7 @@ import {
   semesterStatusLabel,
   toSemesterOverview,
 } from "../../../utils/semesterData";
+import { t } from "../../../i18n/t";
 
 /** Colours per status: green while running, blue before, neutral once over. */
 const statusTone = (status, c) =>
@@ -31,8 +32,8 @@ const statusTone = (status, c) =>
 
 /** "12 Jan – 30 May 2026"; the year shows once when both dates share it. */
 const dateRange = (s) => {
-  if (!s.start && !s.end) return "Dates not set yet";
-  if (!s.start || !s.end) return s.start ? `From ${formatDay(s.start, true)}` : `Until ${formatDay(s.end, true)}`;
+  if (!s.start && !s.end) return t("Dates not set yet");
+  if (!s.start || !s.end) return s.start ? t("From {0}", [formatDay(s.start, true)]) : t("Until {0}", [formatDay(s.end, true)]);
   const sameYear = s.start.getFullYear() === s.end.getFullYear();
   return `${formatDay(s.start, !sameYear)} – ${formatDay(s.end, true)}`;
 };
@@ -72,7 +73,7 @@ function CurrentSemester({ semester, onCourses, onTimetable }) {
   const styles = useThemedStyles(makeStyles);
   const progressLine = semesterProgressLine(semester);
   const eyebrow =
-    semester.status === "ongoing" ? "Current semester" : semester.status === "upcoming" ? "Next semester" : "Last semester";
+    semester.status === "ongoing" ? t("Current semester") : semester.status === "upcoming" ? t("Next semester") : t("Last semester");
   return (
     <View style={styles.hero}>
       <View style={styles.heroTop}>
@@ -84,7 +85,7 @@ function CurrentSemester({ semester, onCourses, onTimetable }) {
           {semester.name}
         </Text>
         <Text style={styles.heroMeta} numberOfLines={2}>
-          {[semester.schoolYear, semester.level].filter(Boolean).join(" · ") || "Your school year"}
+          {[semester.schoolYear, semester.level].filter(Boolean).join(" · ") || t("Your school year")}
         </Text>
       </View>
 
@@ -106,26 +107,26 @@ function CurrentSemester({ semester, onCourses, onTimetable }) {
       </View>
 
       <View style={styles.stats}>
-        <Stat icon={BookFilled} value={String(semester.courses)} label={semester.courses === 1 ? "Course" : "Courses"} />
+        <Stat icon={BookFilled} value={String(semester.courses)} label={semester.courses === 1 ? t("Course") : t("Courses")} />
         <View style={styles.statDivider} />
-        <Stat icon={Star} value={String(semester.credits)} label={semester.credits === 1 ? "Credit" : "Credits"} />
+        <Stat icon={Star} value={String(semester.credits)} label={semester.credits === 1 ? t("Credit") : t("Credits")} />
         <View style={styles.statDivider} />
-        <Stat icon={CalendarCheckFilled} value={semester.timetablePublished ? "Ready" : "Not yet"} label="Timetable" />
+        <Stat icon={CalendarCheckFilled} value={semester.timetablePublished ? t("Ready") : t("Not yet")} label={t("Timetable")} />
       </View>
 
       <View style={styles.actions}>
-        <Pressable onPress={onCourses} accessibilityRole="button" accessibilityLabel="View your courses" style={{ flex: 1 }}>
+        <Pressable onPress={onCourses} accessibilityRole="button" accessibilityLabel={t("View your courses")} style={{ flex: 1 }}>
           {({ pressed }) => (
             <View style={[styles.action, styles.actionPrimary, pressed && { opacity: 0.85 }]}>
-              <Text style={[styles.actionText, { color: c.onPrimary }]}>View courses</Text>
+              <Text style={[styles.actionText, { color: c.onPrimary }]}>{t("View courses")}</Text>
             </View>
           )}
         </Pressable>
         {semester.timetablePublished && semester.status !== "finished" ? (
-          <Pressable onPress={onTimetable} accessibilityRole="button" accessibilityLabel="View your timetable" style={{ flex: 1 }}>
+          <Pressable onPress={onTimetable} accessibilityRole="button" accessibilityLabel={t("View your timetable")} style={{ flex: 1 }}>
             {({ pressed }) => (
               <View style={[styles.action, styles.actionSecondary, pressed && { opacity: 0.85 }]}>
-                <Text style={[styles.actionText, { color: c.primaryText }]}>Timetable</Text>
+                <Text style={[styles.actionText, { color: c.primaryText }]}>{t("Timetable")}</Text>
               </View>
             )}
           </Pressable>
@@ -197,12 +198,10 @@ function SemestersContent() {
         }
       >
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Semesters
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Semesters")}</Text>
         </View>
 
         {isLoading || !user?.id ? (
@@ -239,13 +238,11 @@ function SemestersContent() {
 
             <View style={styles.note}>
               <InfoLine width={18} height={18} color={c.accentIcon} />
-              <Text style={styles.noteText}>
-                Semester dates are set by your school and may change. Courses and credits are those of your specialty.
-              </Text>
+              <Text style={styles.noteText}>{t("Semester dates are set by your school and may change. Courses and credits are those of your specialty.")}</Text>
             </View>
           </>
         ) : (
-          <EmptyState mascot="sad" title="No semesters yet" message="Your semesters will show here once your school sets them up." />
+          <EmptyState mascot="sad" title={t("No semesters yet")} message={t("Your semesters will show here once your school sets them up.")} />
         )}
       </ScrollView>
     </SafeAreaView>

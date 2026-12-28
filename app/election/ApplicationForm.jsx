@@ -27,6 +27,7 @@ import {
 } from "../../utils/electionScreens";
 import { getApiErrorMessage } from "../../utils/safe";
 import RichContent from "../../components/ui/RichContent";
+import { dateLocale, t } from "../../i18n/t";
 
 /**
  * Applying to stand for a position, in three steps: write the manifesto,
@@ -104,7 +105,7 @@ function ApplicationFormContent() {
       setStep("sent");
       toTop();
     } catch (error) {
-      setFailure(getApiErrorMessage(error, "Your application couldn’t be sent. Try again."));
+      setFailure(getApiErrorMessage(error, t("Your application couldn’t be sent. Try again.")));
       // The reason shows under the confirmation, which can be below the fold.
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     }
@@ -116,14 +117,14 @@ function ApplicationFormContent() {
   const loadError = [electionsQuery, rolesQuery, applicationsQuery].find((q) => q.isError && !q.data);
   if (step === "write" && (loading || loadError)) {
     return (
-      <ElectionScreen title="Apply" onBack={goBack}>
+      <ElectionScreen title={t("Apply")} onBack={goBack}>
         {loadError ? (
           <Notice
             tone="danger"
-            title="Couldn’t load this application"
-            action={<TextLink label="Try again" onPress={() => [electionsQuery, rolesQuery, applicationsQuery].forEach((q) => q.refetch())} />}
+            title={t("Couldn’t load this application")}
+            action={<TextLink label={t("Try again")} onPress={() => [electionsQuery, rolesQuery, applicationsQuery].forEach((q) => q.refetch())} />}
           >
-            {getApiErrorMessage(loadError.error, "Check your connection and try again.")}
+            {getApiErrorMessage(loadError.error, t("Check your connection and try again."))}
           </Notice>
         ) : (
           <LoadingForm />
@@ -136,33 +137,25 @@ function ApplicationFormContent() {
   if (step === "write" && (!position || !election?.application_open || existing || earlierForPosition)) {
     const applied = existing ?? earlierForPosition;
     return (
-      <ElectionScreen title="Apply" onBack={goBack}>
+      <ElectionScreen title={t("Apply")} onBack={goBack}>
         {applied ? (
           <Notice
             tone="info"
-            title={`You already applied for ${applied.position?.name ?? "a position"}`}
-            action={<TextLink label="View my applications" onPress={() => router.replace("/setting/election/Application")} />}
+            title={t("You already applied for {0}", [applied.position?.name ?? t("a position")])}
+            action={<TextLink label={t("View my applications")} onPress={() => router.replace("/setting/election/Application")} />}
           >
             {existing
-              ? "You can apply for one position per election. To change position, withdraw that application first."
-              : "Your school takes one application per position in an election."}
+              ? t("You can apply for one position per election. To change position, withdraw that application first.")
+              : t("Your school takes one application per position in an election.")}
           </Notice>
         ) : !election ? (
-          <Notice tone="warn" title="This election isn’t open to you">
-            It may have been cancelled, or your school hasn’t included your class in it.
-          </Notice>
+          <Notice tone="warn" title={t("This election isn’t open to you")}>{t("It may have been cancelled, or your school hasn’t included your class in it.")}</Notice>
         ) : !position ? (
-          <Notice tone="warn" title="This position isn’t available" action={<TextLink label="See the positions" onPress={toPositionsScreen} />}>
-            Your school may have closed it. Choose another position from the list.
-          </Notice>
+          <Notice tone="warn" title={t("This position isn’t available")} action={<TextLink label={t("See the positions")} onPress={toPositionsScreen} />}>{t("Your school may have closed it. Choose another position from the list.")}</Notice>
         ) : election.can_apply ? (
-          <Notice tone="warn" title="Applications are closed">
-            This election isn’t taking applications at the moment.
-          </Notice>
+          <Notice tone="warn" title={t("Applications are closed")}>{t("This election isn’t taking applications at the moment.")}</Notice>
         ) : (
-          <Notice tone="warn" title="You can’t stand in this election">
-            Your school hasn’t opened applications in this election to your class.
-          </Notice>
+          <Notice tone="warn" title={t("You can’t stand in this election")}>{t("Your school hasn’t opened applications in this election to your class.")}</Notice>
         )}
       </ElectionScreen>
     );
@@ -170,23 +163,23 @@ function ApplicationFormContent() {
 
   const footer =
     step === "write" ? (
-      <ElectionButton label="Review application" onPress={review} />
+      <ElectionButton label={t("Review application")} onPress={review} />
     ) : step === "review" ? (
       <>
-        <ElectionButton label="Send application" onPress={send} busy={busy} disabled={!confirmed} />
-        <ElectionButton variant="outline" label="Edit" onPress={() => setStep("write")} disabled={busy} />
+        <ElectionButton label={t("Send application")} onPress={send} busy={busy} disabled={!confirmed} />
+        <ElectionButton variant="outline" label={t("Edit")} onPress={() => setStep("write")} disabled={busy} />
       </>
     ) : (
       <>
-        <ElectionButton label="View my applications" onPress={() => router.replace("/setting/election/Application")} />
-        <ElectionButton variant="outline" label="Back to positions" onPress={toPositionsScreen} />
+        <ElectionButton label={t("View my applications")} onPress={() => router.replace("/setting/election/Application")} />
+        <ElectionButton variant="outline" label={t("Back to positions")} onPress={toPositionsScreen} />
       </>
     );
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ElectionScreen
-        title={step === "review" ? "Review" : step === "sent" ? "Application sent" : "Apply"}
+        title={step === "review" ? t("Review") : step === "sent" ? t("Application sent") : t("Apply")}
         onBack={step === "sent" ? toPositionsScreen : goBack}
         footer={footer}
         scrollRef={scrollRef}
@@ -196,9 +189,7 @@ function ApplicationFormContent() {
 
         {step === "write" ? (
           <>
-            <Text style={styles.intro}>
-              Students read this on the ballot when they choose who to vote for. Be specific: say what you will do and how.
-            </Text>
+            <Text style={styles.intro}>{t("Students read this on the ballot when they choose who to vote for. Be specific: say what you will do and how.")}</Text>
             {APPLICATION_FIELDS.map((field) => (
               <Field
                 key={field.key}
@@ -226,15 +217,13 @@ function ApplicationFormContent() {
               <View style={[styles.box, confirmed && styles.boxOn]}>
                 {confirmed ? <Tick width={14} height={14} color={c.onPrimary} /> : null}
               </View>
-              <Text style={styles.confirmText}>
-                What I wrote is true, and I will follow the election rules if my school approves my application.
-              </Text>
+              <Text style={styles.confirmText}>{t("What I wrote is true, and I will follow the election rules if my school approves my application.")}</Text>
             </Pressable>
-            {failure ? <Notice tone="danger" title="Not sent">{failure}</Notice> : null}
+            {failure ? <Notice tone="danger" title={t("Not sent")}>{failure}</Notice> : null}
           </>
         ) : (
-          <Notice tone="success" title="Your application is in">
-            {`Your school will review your application for ${position.name}. You’ll get a notification when they decide, and you can follow it in My applications.`}
+          <Notice tone="success" title={t("Your application is in")}>
+            {t("Your school will review your application for {0}. You’ll get a notification when they decide, and you can follow it in My applications.", [position.name])}
           </Notice>
         )}
       </ElectionScreen>
@@ -260,10 +249,10 @@ function LoadingForm() {
 function Steps({ step }) {
   const styles = useThemedStyles(makeStyles);
   const order = ["write", "review", "sent"];
-  const labels = { write: "Write", review: "Review", sent: "Sent" };
+  const labels = { write: t("Write"), review: t("Review"), sent: t("Sent") };
   const at = order.indexOf(step);
   return (
-    <View style={styles.steps} accessibilityLabel={`Step ${at + 1} of 3: ${labels[step]}`}>
+    <View style={styles.steps} accessibilityLabel={t("Step {0} of 3: {1}", [at + 1, labels[step]])}>
       {order.map((s, i) => (
         <View key={s} style={styles.step}>
           <View style={[styles.stepBar, i <= at && styles.stepBarOn]} />
@@ -303,7 +292,7 @@ function Field({ field, value, error, onChange }) {
       <View style={styles.fieldHead}>
         <Text style={styles.label}>{field.label}</Text>
         <Text style={[styles.counter, length > field.max && styles.counterOver]}>
-          {length.toLocaleString("en-US")} / {field.max.toLocaleString("en-US")}
+          {length.toLocaleString(dateLocale())} / {field.max.toLocaleString(dateLocale())}
         </Text>
       </View>
       <Text style={styles.hint}>{field.hint}</Text>

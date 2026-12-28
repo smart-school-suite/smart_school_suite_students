@@ -5,6 +5,7 @@ import { formatClock, formatCountdown, formatDuration } from "../../utils/schedu
 import { JointPill, lecturerInitials } from "../course/courseParts";
 import Avatar from "../ui/Avatar";
 import Pill from "./Pill";
+import { t } from "../../i18n/t";
 
 // The "Up next" bar fills over the last hour before a lecture starts.
 const NEXT_WINDOW_MS = 60 * 60 * 1000;
@@ -15,19 +16,19 @@ const NEXT_WINDOW_MS = 60 * 60 * 1000;
 const variants = (p) => ({
   ongoing: {
     border: p.border,
-    pill: { label: "Live", color: p.liveText, backgroundColor: p.liveSoft, live: true },
+    pill: { label: t("Live"), color: p.liveText, backgroundColor: p.liveSoft, live: true },
   },
   next: {
     border: p.primaryBorder,
-    pill: { label: "Up next", color: p.primaryText, backgroundColor: p.primarySoft },
+    pill: { label: t("Up next"), color: p.primaryText, backgroundColor: p.primarySoft },
   },
   upcoming: {
     border: p.border,
-    pill: { label: "Later", color: p.textSecondary, backgroundColor: p.chip },
+    pill: { label: t("Later"), color: p.textSecondary, backgroundColor: p.chip },
   },
   done: {
     border: p.border,
-    pill: { label: "Done", color: p.textMuted, backgroundColor: p.chipMuted },
+    pill: { label: t("Done"), color: p.textMuted, backgroundColor: p.chipMuted },
   },
 });
 
@@ -66,29 +67,25 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
   const fg = done ? p.textMuted : p.textPrimary;
   const sub = done ? p.textMuted : p.textSecondary;
   const time = `${formatClock(item.start)} – ${formatClock(item.end)}`.replace(/ (AM|PM)/g, " $1");
-  const pill = isToday || done ? v.pill : { ...VARIANTS.upcoming.pill, label: "Scheduled" };
+  const pill = isToday || done ? v.pill : { ...VARIANTS.upcoming.pill, label: t("Scheduled") };
 
   let footer = null;
   if (live) {
     footer = (
       <View style={styles.progress}>
-        <Text style={[styles.countdown, { color: p.successText }]} numberOfLines={1}>
-          Ends {formatCountdown(item.msToEnd)}
-        </Text>
-        <Bar value={item.progress} fill={p.success} track={p.successTrack} label="Lecture progress" />
+        <Text style={[styles.countdown, { color: p.successText }]} numberOfLines={1}>{t("Ends {0}", [formatCountdown(item.msToEnd)])}</Text>
+        <Bar value={item.progress} fill={p.success} track={p.successTrack} label={t("Lecture progress")} />
       </View>
     );
   } else if (next) {
     footer = (
       <View style={styles.progress}>
-        <Text style={[styles.countdown, { color: p.primaryText }]} numberOfLines={1}>
-          Starts {formatCountdown(item.msToStart)}
-        </Text>
+        <Text style={[styles.countdown, { color: p.primaryText }]} numberOfLines={1}>{t("Starts {0}", [formatCountdown(item.msToStart)])}</Text>
         <Bar
           value={1 - Math.min(1, item.msToStart / NEXT_WINDOW_MS)}
           fill={p.primary}
           track={p.primaryTrack}
-          label="Time until the lecture starts"
+          label={t("Time until the lecture starts")}
         />
       </View>
     );
@@ -96,7 +93,7 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
     footer = (
       <View style={styles.inline}>
         <CheckFilled width={14} height={14} color={p.textMuted} />
-        <Text style={[styles.countdown, { color: p.textMuted }]}>Completed</Text>
+        <Text style={[styles.countdown, { color: p.textMuted }]}>{t("Completed")}</Text>
       </View>
     );
   }
@@ -105,8 +102,8 @@ export default function TimetableCard({ item, width, isToday = true, onPress }) 
     <Pressable
       onPress={onPress}
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-      accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}. ${pill.label}. ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${item.teacher_name ? `, with ${item.teacher_name}` : ""}.`}
-      accessibilityHint="Shows the lecture details"
+      accessibilityLabel={`${item.course_title}${item.is_joint ? t(", joint course") : ""}. ${pill.label}. ${t("{0} to {1}", [formatClock(item.start), formatClock(item.end)])}${item.hall_name ? t(" in {0}", [item.hall_name]) : ""}${item.teacher_name ? t(", with {0}", [item.teacher_name]) : ""}.`}
+      accessibilityHint={t("Shows the lecture details")}
       style={({ pressed }) => [
         styles.card,
         { width, borderColor: v.border, borderWidth: next && isToday ? 1.5 : 1 },

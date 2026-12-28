@@ -10,6 +10,7 @@ import FilterTab from "../ui/FilterTab";
 import AnnouncementCard from "./AnnouncementCard";
 import { categoryStyle } from "./announcementStyles";
 import SectionHeader from "./SectionHeader";
+import { t } from "../../i18n/t";
 
 /** Category tab with the category's icon (filled when selected). */
 function CategoryTab({ id, label, count, selected, onPress }) {
@@ -35,7 +36,7 @@ function Notice({ title, message, onRetry }) {
       {message ? <Text style={styles.emptyText}>{message}</Text> : null}
       {onRetry ? (
         <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{t("Try again")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -45,7 +46,7 @@ function Notice({ title, message, onRetry }) {
 function Loading({ width }) {
   const mode = useColors().scheme;
   return (
-    <View style={{ gap: 12 }} accessibilityLabel="Loading announcements">
+    <View style={{ gap: 12 }} accessibilityLabel={t("Loading announcements")}>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {[90, 100, 110].map((w) => (
           <Skeleton key={w} colorMode={mode} width={w} height={36} radius={18} />
@@ -116,11 +117,11 @@ function Announcement({ query, labelsQuery, onSeen }) {
       const { title, message } = describeApiError(query.error);
       body = <Notice title={title} message={message} onRetry={() => query.refetch()} />;
     } else {
-      body = <Notice title="No announcements" message="Announcements from your school will show here." />;
+      body = <Notice title={t("No announcements")} message={t("Announcements from your school will show here.")} />;
     }
     return (
       <View style={styles.section}>
-        <SectionHeader title="Announcements" />
+        <SectionHeader title={t("Announcements")} />
         {body}
       </View>
     );
@@ -129,8 +130,8 @@ function Announcement({ query, labelsQuery, onSeen }) {
   return (
     <View style={styles.section}>
       <SectionHeader
-        title="Announcements"
-        caption={unread ? `${unread} unread` : "You're all caught up"}
+        title={t("Announcements")}
+        caption={unread ? t("{0} unread", [unread]) : t("You're all caught up")}
       />
 
       <ScrollView
@@ -174,10 +175,8 @@ function Announcement({ query, labelsQuery, onSeen }) {
         </ScrollView>
       ) : (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Nothing here yet</Text>
-          <Text style={styles.emptyText}>
-            There are no {categoryStyle(category).label.toLowerCase()} announcements right now.
-          </Text>
+          <Text style={styles.emptyTitle}>{t("Nothing here yet")}</Text>
+          <Text style={styles.emptyText}>{t("There are no {0} announcements right now.", [categoryStyle(category).label.toLowerCase()])}</Text>
         </View>
       )}
     </View>

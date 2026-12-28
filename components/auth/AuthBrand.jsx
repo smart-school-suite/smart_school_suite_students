@@ -1,6 +1,7 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, Line, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { t } from "../../i18n/t";
 
 const LOGO = require("../../assets/images/app-logo.png");
 
@@ -12,7 +13,7 @@ export function AppLogo({ size = 56, style }) {
       resizeMode="contain"
       style={[{ width: size, height: size }, style]}
       accessibilityRole="image"
-      accessibilityLabel="Smart School Suite logo"
+      accessibilityLabel={t("Smart School Suite logo")}
     />
   );
 }
@@ -51,8 +52,8 @@ export function AuthHero({ width, height }) {
       <View style={styles.heroCenter}>
         <AppLogo size={132} />
         <View style={{ alignItems: "center", gap: 2 }}>
-          <Text style={styles.heroTagline}>Everything connected. Nothing scattered.</Text>
-          <Text style={styles.heroName}>Smart School Suite</Text>
+          <Text style={styles.heroTagline}>{t("Everything connected. Nothing scattered.")}</Text>
+          <Text style={styles.heroName}>{t("Smart School Suite")}</Text>
         </View>
       </View>
     </View>

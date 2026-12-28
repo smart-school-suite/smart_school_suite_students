@@ -1,3 +1,4 @@
+import { dateLocale, t, tn } from "../i18n/t";
 // Turns GET student/{id}/profile into the groups shown on My account.
 // The response is the student with specialty.level, specialty.department,
 // guardian and schoolbranches loaded, plus level and department shortcuts.
@@ -16,8 +17,8 @@ export function formatBirthday(value, now = new Date()) {
   const beforeBirthday =
     now.getMonth() < day.getMonth() || (now.getMonth() === day.getMonth() && now.getDate() < day.getDate());
   if (beforeBirthday) age -= 1;
-  const date = day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  return age >= 0 ? `${date} · ${age} ${age === 1 ? "year" : "years"} old` : date;
+  const date = day.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
+  return age >= 0 ? `${date} · ${tn(age, "{0} year old", "{0} years old")}` : date;
 }
 
 /**
@@ -33,38 +34,38 @@ export function toProfileSections(data, now = new Date()) {
 
   const sections = [
     {
-      title: "School",
+      title: t("School"),
       rows: [
-        { key: "school", label: "School", value: clean(data.schoolbranches?.name) },
-        { key: "department", label: "Department", value: clean(department?.department_name) },
-        { key: "specialty", label: "Specialty", value: clean(data.specialty?.specialty_name) },
-        { key: "level", label: "Level", value: clean(level?.name) },
+        { key: "school", label: t("School"), value: clean(data.schoolbranches?.name) },
+        { key: "department", label: t("Department"), value: clean(department?.department_name) },
+        { key: "specialty", label: t("Specialty"), value: clean(data.specialty?.specialty_name) },
+        { key: "level", label: t("Level"), value: clean(level?.name) },
       ],
     },
     {
-      title: "Personal",
+      title: t("Personal"),
       rows: [
-        { key: "username", label: "Username", value: clean(data.username) },
-        { key: "first_name", label: "First name", value: clean(data.first_name) },
-        { key: "last_name", label: "Last name", value: clean(data.last_name) },
-        { key: "dob", label: "Date of birth", value: formatBirthday(data.DOB, now) },
+        { key: "username", label: t("Username"), value: clean(data.username) },
+        { key: "first_name", label: t("First name"), value: clean(data.first_name) },
+        { key: "last_name", label: t("Last name"), value: clean(data.last_name) },
+        { key: "dob", label: t("Date of birth"), value: formatBirthday(data.DOB, now) },
       ],
     },
     {
-      title: "Contact",
+      title: t("Contact"),
       rows: [
-        { key: "email", label: "Email", value: clean(data.email) },
-        { key: "phone", label: "Phone", value: clean(data.phone) },
+        { key: "email", label: t("Email"), value: clean(data.email) },
+        { key: "phone", label: t("Phone"), value: clean(data.phone) },
       ],
     },
   ];
 
   if (guardian) {
     sections.push({
-      title: "Guardian",
+      title: t("Guardian"),
       rows: [
-        { key: "guardian_name", label: "Name", value: clean(guardian.name) },
-        { key: "guardian_phone", label: "Phone", value: clean(guardian.phone) },
+        { key: "guardian_name", label: t("Name"), value: clean(guardian.name) },
+        { key: "guardian_phone", label: t("Phone"), value: clean(guardian.phone) },
       ],
     });
   }

@@ -15,6 +15,7 @@ import { fromSemesterCourses, searchCourseGroups, toSemesterTabs } from "../../u
 import { getAcademicLine } from "../../utils/student";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
+import { t as tr, tn } from "../../i18n/t";
 
 /** Courses follow the student's dark mode choice. */
 function CourseScreen() {
@@ -61,7 +62,7 @@ function CourseContent() {
   const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
   const visible = activeTab === "all" ? matches : matches.filter((g) => g.semesterId === activeTab);
   const found = visible.reduce((sum, g) => sum + g.courses.length, 0);
-  const inSemester = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this semester"}`;
+  const inSemester = activeTab === "all" ? "" : tr(" in {0}", [tabs.find((tab) => tab.id === activeTab)?.label ?? tr("this semester")]);
   const open = (course) => SheetManager.show("course-sheet", { payload: course });
 
   return (
@@ -80,9 +81,7 @@ function CourseContent() {
           />}
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Courses
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{tr("Courses")}</Text>
           {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
         </View>
 
@@ -116,22 +115,20 @@ function CourseContent() {
             <SearchField
               value={query}
               onChangeText={setQuery}
-              placeholder="Search by course, code or lecturer"
-              accessibilityLabel="Search courses"
+              placeholder={tr("Search by course, code or lecturer")}
+              accessibilityLabel={tr("Search courses")}
             />
 
             {searching && found ? (
               <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-                {`${found} ${found === 1 ? "course matches" : "courses match"} “${query.trim()}”${inSemester}`}
+                {tn(found, "{0} course matches “{1}”{2}", "{0} courses match “{1}”{2}", [query.trim(), inSemester])}
               </Text>
             ) : null}
 
             {searching && !found ? (
               <EmptyState
-                title="No courses found"
-                message={`Nothing matches “${query.trim()}”${inSemester}. Try a course code like ${
-                  groups[0]?.courses[0]?.code || "SWE201"
-                } or a lecturer’s name.`}
+                title={tr("No courses found")}
+                message={tr("Nothing matches “{0}”{1}. Try a course code like {2} or a lecturer’s name.", [query.trim(), inSemester, groups[0]?.courses[0]?.code || "SWE201"])}
               />
             ) : null}
 
@@ -139,7 +136,7 @@ function CourseContent() {
               <View key={group.semesterId} style={styles.group}>
                 <SectionHeader
                   title={group.semester}
-                  caption={`${group.courses.length} ${group.courses.length === 1 ? "course" : "courses"} · ${group.credits} credits`}
+                  caption={tn(group.courses.length, "{0} course · {1} credits", "{0} courses · {1} credits", [group.credits])}
                 />
                 {group.courses.map((course) => (
                   <CourseCard key={course.id} course={course} onPress={() => open(course)} />
@@ -149,8 +146,8 @@ function CourseContent() {
           </>
         ) : (
           <EmptyState
-            title="No courses yet"
-            message="Your courses will appear here once your school sets them up."
+            title={tr("No courses yet")}
+            message={tr("Your courses will appear here once your school sets them up.")}
           />
         )}
       </ScrollView>

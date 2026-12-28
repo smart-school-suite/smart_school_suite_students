@@ -15,6 +15,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { searchResitSections, toResits, toResitSections, toResitTabs } from "../../utils/resitData";
 import { getCurrencyLabel } from "../../utils/student";
+import { t as tr, tn } from "../../i18n/t";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -71,7 +72,7 @@ function ResitContent() {
   const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
   const visible = activeTab === "all" ? matches : matches.filter((s) => s.id === activeTab);
   const found = visible.reduce((sum, s) => sum + s.resits.length, 0);
-  const inTab = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this tab"}`;
+  const inTab = activeTab === "all" ? "" : tr(" in {0}", [tabs.find((tab) => tab.id === activeTab)?.label ?? tr("this tab")]);
 
   const open = (resit) => SheetManager.show("resit-sheet", { payload: { resit, currency, scheme: c.scheme } });
 
@@ -87,10 +88,8 @@ function ResitContent() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Resits
-          </Text>
-          <Text style={styles.subtitle}>Courses you need to retake and their fees</Text>
+          <Text style={styles.title} accessibilityRole="header">{tr("Resits")}</Text>
+          <Text style={styles.subtitle}>{tr("Courses you need to retake and their fees")}</Text>
         </View>
 
         {user?.id ? <ResitTimetableLinks studentId={user.id} /> : null}
@@ -116,19 +115,19 @@ function ResitContent() {
             <SearchField
               value={query}
               onChangeText={setQuery}
-              placeholder="Search by course, code or unpaid"
-              accessibilityLabel="Search resits"
+              placeholder={tr("Search by course, code or unpaid")}
+              accessibilityLabel={tr("Search resits")}
             />
 
             {searching && found ? (
               <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-                {`${found} ${found === 1 ? "resit matches" : "resits match"} “${query.trim()}”${inTab}`}
+                {tn(found, "{0} resit matches “{1}”{2}", "{0} resits match “{1}”{2}", [query.trim(), inTab])}
               </Text>
             ) : null}
 
             {searching && !found ? (
               <EmptyState
-                title="No resits found"
+                title={tr("No resits found")}
                 message={`Nothing matches “${query.trim()}”${inTab}. Try a course name, a code like MAT101, or paid / unpaid.`}
               />
             ) : null}
@@ -141,8 +140,8 @@ function ResitContent() {
                     title={section.title}
                     caption={
                       section.isCarryOver
-                        ? `Carried into this year · ${plural(section.resits.length, "course", "courses")}`
-                        : `${plural(section.resits.length, "resit", "resits")} · ${settled} paid`
+                        ? tr("Carried into this year · {0}", [tn(section.resits.length, "{0} course", "{0} courses")])
+                        : `${tn(section.resits.length, "{0} resit", "{0} resits")} · ${tr("{0} paid", [settled])}`
                     }
                   />
                   {section.resits.map((resit) => (
@@ -153,7 +152,7 @@ function ResitContent() {
             })}
           </>
         ) : (
-          <EmptyState mascot="happy" title="No resits" message="You passed every course. Nothing to retake." />
+          <EmptyState mascot="happy" title={tr("No resits")} message={tr("You passed every course. Nothing to retake.")} />
         )}
       </ScrollView>
     </SafeAreaView>

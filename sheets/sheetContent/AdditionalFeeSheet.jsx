@@ -9,6 +9,7 @@ import { dueLabel, formatDay } from "../../utils/additionalFeeData";
 import { formatAmount } from "../../utils/student";
 import RichContent from "../../components/ui/RichContent";
 import { richTextToPlain } from "../../utils/richText";
+import { t } from "../../i18n/t";
 
 /**
  * One additional fee. Opened with
@@ -39,17 +40,17 @@ function AdditionalFeeSheetBody(props) {
 
   const details = [
     fee.paid
-      ? { label: "Paid on", value: fee.updatedAt ? formatDay(fee.updatedAt, true) : "Paid" }
+      ? { label: t("Paid on"), value: fee.updatedAt ? formatDay(fee.updatedAt, true) : t("Paid") }
       : {
-          label: "Due date",
-          value: fee.dueDate ? formatDay(fee.dueDate, true) : "No due date",
-          caption: fee.dueDate ? dueLabel(fee) : "Pay it when you can",
+          label: t("Due date"),
+          value: fee.dueDate ? formatDay(fee.dueDate, true) : t("No due date"),
+          caption: fee.dueDate ? dueLabel(fee) : t("Pay it when you can"),
           captionColor: urgent ? tone.fg : null,
         },
-    fee.paid && fee.dueDate ? { label: "Was due", value: formatDay(fee.dueDate, true) } : null,
-    { label: "Billed on", value: fee.billedAt ? formatDay(fee.billedAt, true) : null },
-    { label: "Category", value: fee.title },
-    { label: "Reference", value: fee.id ? fee.id.toUpperCase() : null, selectable: true },
+    fee.paid && fee.dueDate ? { label: t("Was due"), value: formatDay(fee.dueDate, true) } : null,
+    { label: t("Billed on"), value: fee.billedAt ? formatDay(fee.billedAt, true) : null },
+    { label: t("Category"), value: fee.title },
+    { label: t("Reference"), value: fee.id ? fee.id.toUpperCase() : null, selectable: true },
   ].filter((d) => d && d.value);
 
   return (
@@ -70,7 +71,7 @@ function AdditionalFeeSheetBody(props) {
 
           {fee.reason || fee.description ? (
             <View style={styles.about}>
-              <Text style={styles.aboutLabel}>What it&apos;s for</Text>
+              <Text style={styles.aboutLabel}>{t("What it's for")}</Text>
               {fee.reason ? <Text style={styles.reason}>{fee.reason}</Text> : null}
               {fee.description && richTextToPlain(fee.description) !== fee.reason ? (
                 <RichContent html={fee.description} style={styles.description} gap={6} />
@@ -97,10 +98,7 @@ function AdditionalFeeSheetBody(props) {
           {!fee.paid ? (
             <View style={styles.note}>
               <InfoLine width={18} height={18} color={c.primaryText} />
-              <Text style={styles.noteText}>
-                Pay at your school&apos;s finance office and quote the reference above. It shows as paid here once the
-                payment is recorded.
-              </Text>
+              <Text style={styles.noteText}>{t("Pay at your school's finance office and quote the reference above. It shows as paid here once the payment is recorded.")}</Text>
             </View>
           ) : null}
         </View>
@@ -112,7 +110,7 @@ function AdditionalFeeSheetBody(props) {
           accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.pressed }]}
         >
-          <Text style={styles.buttonText}>Done</Text>
+          <Text style={styles.buttonText}>{t("Done")}</Text>
         </Pressable>
       </View>
     </ActionSheet>

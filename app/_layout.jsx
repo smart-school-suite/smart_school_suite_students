@@ -23,6 +23,7 @@ import { PersistGate } from "redux-persist/integration/react";
 import AppContent from "../app/appContent";
 import ErrorFallback from "../components/ErrorFallback";
 import { AuthProvider } from "../context/authContext";
+import { useLanguage, useLanguageReady } from "../i18n";
 import "../sheets/sheets";
 import { persistor, store } from "../store/reduxStore";
 
@@ -99,10 +100,12 @@ export default function RootLayout() {
   });
 
   const rehydrated = useStoreRehydrated();
+  const languageReady = useLanguageReady();
+  const language = useLanguage();
   // A font that fails to load falls back to the system font rather than
   // keeping the splash up.
   const fontsReady = loaded || Boolean(error);
-  const ready = fontsReady && rehydrated;
+  const ready = fontsReady && rehydrated && languageReady;
 
   useEffect(() => {
     if (ready) {
@@ -123,7 +126,9 @@ export default function RootLayout() {
                 <ThemeProvider
                   value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
                 >
-                  <AppContent />
+                  {/* Keyed by language: switching it draws every screen
+                      again, so each text is translated anew. */}
+                  <AppContent key={language} />
                 </ThemeProvider>
               </SheetProvider>
             </AuthProvider>

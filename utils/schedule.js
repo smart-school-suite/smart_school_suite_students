@@ -1,3 +1,4 @@
+import { currentLanguage, dateLocale, t } from "../i18n/t";
 // Time helpers for the live timetable and "time ago" labels.
 // All functions are pure (they take `now`), so the UI decides how often to tick.
 
@@ -39,6 +40,8 @@ export const compareDay = (day, now) => {
 export const formatClock = (date) => {
   const h = date.getHours();
   const m = date.getMinutes();
+  // French times use the 24-hour clock: "13:05".
+  if (currentLanguage() === "fr") return `${pad(h)}:${pad(m)}`;
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
 };
 
@@ -99,14 +102,14 @@ export const timeAgo = (date, now) => {
   const diff = now - then;
   if (isNaN(diff)) return "";
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return t("Just now");
+  if (mins < 60) return t("{0} min ago", [mins]);
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t("{0}h ago", [hours]);
   const days = Math.floor(hours / 24);
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  return then.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  if (days === 1) return t("Yesterday");
+  if (days < 7) return t("{0} days ago", [days]);
+  return then.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
 };
 
 /** Short label for inside a countdown ring: "45m", "1h 20m" -> "1h20", "2h". */

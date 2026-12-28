@@ -6,6 +6,7 @@ import { getAvatarSources } from "../components/ui/Avatar";
 import { useAuth } from "../context/authContext";
 import { removeStudentAvatar, uploadStudentAvatar } from "../services/avatar";
 import { describeApiError } from "../utils/safe";
+import { t } from "../i18n/t";
 
 // The server keeps the last 3 changes in 30 days (StudentAvatarService).
 export const PHOTO_CHANGE_LIMIT = { changes: 3, days: 30 };
@@ -39,8 +40,8 @@ const PICKER_OPTIONS = {
 };
 
 const permissionError = (what) => ({
-  title: `No access to your ${what}`,
-  message: `Allow access to your ${what} in your phone's settings to choose a profile photo.`,
+  title: t("No access to your {0}", [what]),
+  message: t("Allow access to your {0} in your phone's settings to choose a profile photo.", [what]),
 });
 
 /**

@@ -9,19 +9,20 @@ import { softTone } from "../../theme/palette";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { timeAgo } from "../../utils/schedule";
 import RichContent from "../../components/ui/RichContent";
+import { dateLocale, t as tr } from "../../i18n/t";
 
 const formatPosted = (value) => {
   const d = new Date(value);
   if (isNaN(d.getTime())) return null;
-  const date = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const date = d.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit" });
   return `${date}, ${time}`;
 };
 
 const formatDay = (value) => {
   const d = value ? new Date(value) : null;
   if (!d || isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
 
 function DetailRow({ icon, label, value }) {
@@ -95,7 +96,7 @@ function AnnouncementSheetBody(props) {
             ) : null}
             <View style={{ flexShrink: 1 }}>
               {a.category ? <Text style={styles.authorName}>{a.category}</Text> : null}
-              {posted ? <Text style={styles.authorMeta}>Published {posted}</Text> : null}
+              {posted ? <Text style={styles.authorMeta}>{tr("Published {0}", [posted])}</Text> : null}
             </View>
           </View>
 
@@ -117,7 +118,7 @@ function AnnouncementSheetBody(props) {
             <View style={styles.details}>
               <DetailRow
                 icon={<CalendarLine width={18} height={18} color={iconColor} />}
-                label="Visible until"
+                label={tr("Visible until")}
                 value={expires}
               />
             </View>
@@ -131,7 +132,7 @@ function AnnouncementSheetBody(props) {
           accessibilityRole="button"
           onPress={() => SheetManager.hide(props.sheetId)}
         >
-          <Text style={styles.buttonText}>Got it</Text>
+          <Text style={styles.buttonText}>{tr("Got it")}</Text>
         </TouchableOpacity>
       </View>
     </ActionSheet>

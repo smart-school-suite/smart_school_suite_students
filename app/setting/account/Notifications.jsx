@@ -20,6 +20,7 @@ import { usePushPermission } from "../../../hooks/usePushPermission";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { devicePermissionInfo, toPreferences } from "../../../utils/notificationPreferences";
 import { getApiErrorMessage } from "../../../utils/safe";
+import { t } from "../../../i18n/t";
 
 /**
  * Which notifications also alert the student on their phone
@@ -54,21 +55,21 @@ function NotificationSettingsContent() {
   const sendTest = () => {
     setTestResult(null);
     test.mutate(undefined, {
-      onSuccess: () => setTestResult({ tone: "success", text: "Sent. It should arrive in a few seconds." }),
+      onSuccess: () => setTestResult({ tone: "success", text: t("Sent. It should arrive in a few seconds.") }),
       onError: (error) =>
         setTestResult({
           tone: "danger",
           text:
             error?.response?.status === 429
-              ? "You've sent a few already. Wait a minute and try again."
-              : getApiErrorMessage(error, "The test notification couldn't be sent. Try again."),
+              ? t("You've sent a few already. Wait a minute and try again.")
+              : getApiErrorMessage(error, t("The test notification couldn't be sent. Try again.")),
         }),
     });
   };
 
   return (
     <Screen
-      title="Notifications"
+      title={t("Notifications")}
       onBack={goBack}
       refreshControl={
         <RefreshControl refreshing={query.isRefetching} onRefresh={query.refetch} tintColor={c.textSecondary} colors={[c.primary]} />
@@ -80,25 +81,22 @@ function NotificationSettingsContent() {
         <QueryError error={query.error} onRetry={query.refetch} />
       ) : prefs ? (
         <>
-          <Notice tone="info">
-            Every notification always appears in your notification list in the app. These settings choose which ones also alert you on your
-            phone.
-          </Notice>
+          <Notice tone="info">{t("Every notification always appears in your notification list in the app. These settings choose which ones also alert you on your phone.")}</Notice>
 
           <DeviceCard permission={permission} onAllow={allow} />
 
           {update.isError ? (
-            <Notice tone="danger" title="Your change wasn't saved">
-              {getApiErrorMessage(update.error, "Check your connection and try again.")}
+            <Notice tone="danger" title={t("Your change wasn't saved")}>
+              {getApiErrorMessage(update.error, t("Check your connection and try again."))}
             </Notice>
           ) : null}
 
           <View style={{ gap: 8 }}>
-            <SectionTitle title="Phone alerts" />
+            <SectionTitle title={t("Phone alerts")} />
             <View style={styleCard(c)}>
               <ToggleRow
-                label="Push notifications"
-                hint={prefs.pushEnabled ? "On for the topics below" : "Off for everything"}
+                label={t("Push notifications")}
+                hint={prefs.pushEnabled ? t("On for the topics below") : t("Off for everything")}
                 value={prefs.pushEnabled}
                 onChange={(v) => change({ push_enabled: v })}
                 icon
@@ -108,7 +106,7 @@ function NotificationSettingsContent() {
           </View>
 
           <View style={{ gap: 8 }}>
-            <SectionTitle title="Alert me about" caption={prefs.pushEnabled ? null : "Turn on push to choose"} />
+            <SectionTitle title={t("Alert me about")} caption={prefs.pushEnabled ? null : t("Turn on push to choose")} />
             <View style={styleCard(c)}>
               {prefs.categories.map((cat, i) => (
                 <ToggleRow
@@ -125,8 +123,8 @@ function NotificationSettingsContent() {
           </View>
 
           <View style={{ gap: 10 }}>
-            <SectionTitle title="Check it works" />
-            <Button variant="outline" label="Send a test notification" onPress={sendTest} busy={test.isPending} />
+            <SectionTitle title={t("Check it works")} />
+            <Button variant="outline" label={t("Send a test notification")} onPress={sendTest} busy={test.isPending} />
             {testResult ? <Notice tone={testResult.tone}>{testResult.text}</Notice> : null}
           </View>
         </>
@@ -161,7 +159,7 @@ function DeviceCard({ permission, onAllow }) {
       </View>
       {info.text ? <Text style={styles.deviceText}>{info.text}</Text> : null}
       {info.state === "ask" || info.state === "blocked" ? (
-        <Button label={info.state === "ask" ? "Allow notifications" : "Open phone settings"} onPress={onAllow} />
+        <Button label={info.state === "ask" ? t("Allow notifications") : t("Open phone settings")} onPress={onAllow} />
       ) : null}
     </View>
   );
@@ -216,7 +214,7 @@ function ToggleRow({ label, hint, value, onChange, disabled = false, last = fals
 function LoadingState() {
   const mode = useColors().scheme;
   return (
-    <View style={{ gap: 20 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View style={{ gap: 20 }} accessibilityLabel={t("Loading")} accessibilityRole="progressbar">
       <Skeleton colorMode={mode} width={"100%"} height={70} radius={16} />
       <Skeleton colorMode={mode} width={"100%"} height={90} radius={20} />
       <Skeleton colorMode={mode} width={"100%"} height={72} radius={20} />

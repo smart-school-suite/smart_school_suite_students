@@ -29,6 +29,7 @@ import {
 } from "../../utils/electionScreens";
 import { getApiErrorMessage } from "../../utils/safe";
 import RichContent from "../../components/ui/RichContent";
+import { t, tn } from "../../i18n/t";
 
 /**
  * The ballot: one position at a time, choose a candidate (or up to the
@@ -95,8 +96,8 @@ function ElectionVotingContent() {
 
   if (!electionId) {
     return (
-      <ElectionScreen title="Ballot" onBack={leave}>
-        <Notice tone="warn" title="No election chosen">Open an election from Home to see its ballot.</Notice>
+      <ElectionScreen title={t("Ballot")} onBack={leave}>
+        <Notice tone="warn" title={t("No election chosen")}>{t("Open an election from Home to see its ballot.")}</Notice>
       </ElectionScreen>
     );
   }
@@ -105,14 +106,14 @@ function ElectionVotingContent() {
   const loadError = queries.find((q) => q.isError && !q.data);
   if ((electionsQuery.isPending && !!authUser?.id) || ballotQuery.isPending || myBallotQuery.isPending || loadError) {
     return (
-      <ElectionScreen title="Ballot" onBack={leave}>
+      <ElectionScreen title={t("Ballot")} onBack={leave}>
         {loadError ? (
           <Notice
             tone="danger"
-            title="Couldn’t load the ballot"
-            action={<TextLink label="Try again" onPress={() => queries.forEach((q) => q.refetch())} />}
+            title={t("Couldn’t load the ballot")}
+            action={<TextLink label={t("Try again")} onPress={() => queries.forEach((q) => q.refetch())} />}
           >
-            {getApiErrorMessage(loadError.error, "Check your connection and try again.")}
+            {getApiErrorMessage(loadError.error, t("Check your connection and try again."))}
           </Notice>
         ) : (
           <LoadingBallot />
@@ -128,13 +129,13 @@ function ElectionVotingContent() {
     const skipped = ballot.length;
     return (
       <ElectionScreen
-        title="Your ballot"
+        title={t("Your ballot")}
         onBack={leave}
         footer={
           canVoteMore ? (
             <>
               <ElectionButton
-                label={`Vote for ${skipped === 1 ? "the position" : `the ${skipped} positions`} you skipped`}
+                label={t("Vote for {0} you skipped", [skipped === 1 ? t("the position") : t("the {0} positions", [skipped])])}
                 onPress={() => {
                   setContinuing(true);
                   setIndex(0);
@@ -143,20 +144,20 @@ function ElectionVotingContent() {
                   toTop();
                 }}
               />
-              <ElectionButton variant="outline" label="Done" onPress={leave} />
+              <ElectionButton variant="outline" label={t("Done")} onPress={leave} />
             </>
           ) : (
-            <ElectionButton variant="outline" label="Done" onPress={leave} />
+            <ElectionButton variant="outline" label={t("Done")} onPress={leave} />
           )
         }
       >
         <ElectionSummary election={election} />
-        <Notice tone="success" title="Your vote is in">
-          {`${votedAt ? `Submitted ${dateTime(votedAt)}. ` : ""}Votes can’t be changed once they are cast. Results come out when your school publishes them.`}
+        <Notice tone="success" title={t("Your vote is in")}>
+          {t("{0}Votes can’t be changed once they are cast. Results come out when your school publishes them.", [votedAt ? t("Submitted {0}. ", [dateTime(votedAt)]) : ""])}
         </Notice>
         {canVoteMore ? (
-          <Notice tone="info" title={`You skipped ${skipped === 1 ? "a position" : `${skipped} positions`}`}>
-            {`You can still vote for ${skipped === 1 ? "it" : "them"} until voting closes.`}
+          <Notice tone="info" title={t("You skipped {0}", [skipped === 1 ? t("a position") : t("{0} positions", [skipped])])}>
+            {t("You can still vote for {0} until voting closes.", [skipped === 1 ? t("it") : t("them")])}
           </Notice>
         ) : null}
         <ReviewList review={ballotReview(fullBallot, votes)} onProfile={openProfile} />
@@ -167,25 +168,25 @@ function ElectionVotingContent() {
   // Voting not open (yet, or any more), not allowed, or nothing on the ballot.
   if (!canVoteMore) {
     const title = !canVote
-      ? "You can’t vote in this election"
+      ? t("You can’t vote in this election")
       : !fullBallot.length
-        ? "The ballot isn’t ready"
+        ? t("The ballot isn’t ready")
         : election?.phase === "results"
-          ? "Voting has closed"
+          ? t("Voting has closed")
           : votingOpen
-            ? "Nothing left to vote for"
-            : "Voting hasn’t opened yet";
+            ? t("Nothing left to vote for")
+            : t("Voting hasn’t opened yet");
     const message = !canVote
-      ? "Your school hasn’t included your class among this election’s voters."
+      ? t("Your school hasn’t included your class among this election’s voters.")
       : !fullBallot.length
-        ? "Candidates are still being confirmed. Check back when voting opens."
+        ? t("Candidates are still being confirmed. Check back when voting opens.")
         : election?.phase === "results"
-          ? "This election is over."
+          ? t("This election is over.")
           : votingOpen
-            ? "You have voted for every position on this ballot."
-            : election?.countdown ?? "You’ll get a notification when voting opens.";
+            ? t("You have voted for every position on this ballot.")
+            : election?.countdown ?? t("You’ll get a notification when voting opens.");
     return (
-      <ElectionScreen title="Ballot" onBack={leave}>
+      <ElectionScreen title={t("Ballot")} onBack={leave}>
         <ElectionSummary election={election} />
         <Notice tone="info" title={title}>{message}</Notice>
       </ElectionScreen>
@@ -218,33 +219,33 @@ function ElectionVotingContent() {
       // my-ballot is fetched again, so the receipt below shows these votes.
       await myBallotQuery.refetch();
     } catch (error) {
-      setFailure(getApiErrorMessage(error, "Your ballot couldn’t be submitted. Try again."));
+      setFailure(getApiErrorMessage(error, t("Your ballot couldn’t be submitted. Try again.")));
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     }
   };
   const confirmSubmit = () => {
     const skipped = review.filter((r) => !r.chosen.length).length;
     confirmAction(
-      "Submit your ballot?",
-      `${skipped ? `You skipped ${skipped} ${skipped === 1 ? "position" : "positions"}; you can vote for ${skipped === 1 ? "it" : "them"} later while voting is open. ` : ""}Your votes can’t be changed after you submit them.`,
-      "Submit",
+      t("Submit your ballot?"),
+      t("{0}Your votes can’t be changed after you submit them.", [skipped ? tn(skipped, "You skipped {0} position; you can vote for it later while voting is open. ", "You skipped {0} positions; you can vote for them later while voting is open. ") : ""]),
+      t("Submit"),
       submit,
     );
   };
 
   const footer = reviewing ? (
     <>
-      <ElectionButton label="Submit ballot" onPress={confirmSubmit} busy={busy} disabled={!votesChosen} />
-      <ElectionButton variant="outline" label="Back" onPress={back} disabled={busy} />
+      <ElectionButton label={t("Submit ballot")} onPress={confirmSubmit} busy={busy} disabled={!votesChosen} />
+      <ElectionButton variant="outline" label={t("Back")} onPress={back} disabled={busy} />
     </>
   ) : (
     <View style={styles.footerRow}>
       <View style={styles.footerSmall}>
-        <ElectionButton variant="outline" label={index > 0 ? "Back" : "Cancel"} onPress={back} />
+        <ElectionButton variant="outline" label={index > 0 ? t("Back") : t("Cancel")} onPress={back} />
       </View>
       <View style={styles.footerBig}>
         <ElectionButton
-          label={!chosen.length ? "Skip this position" : index === ballot.length - 1 ? "Review ballot" : "Next position"}
+          label={!chosen.length ? t("Skip this position") : index === ballot.length - 1 ? t("Review ballot") : t("Next position")}
           variant={chosen.length ? "solid" : "outline"}
           onPress={() => go(index + 1)}
         />
@@ -253,17 +254,17 @@ function ElectionVotingContent() {
   );
 
   return (
-    <ElectionScreen title={reviewing ? "Review your ballot" : "Ballot"} onBack={back} footer={footer} scrollRef={scrollRef}>
+    <ElectionScreen title={reviewing ? t("Review your ballot") : t("Ballot")} onBack={back} footer={footer} scrollRef={scrollRef}>
       <Progress ballot={ballot} index={index} selection={selection} onJump={(i) => go(i)} />
 
       {reviewing ? (
         <>
-          <Text style={styles.lead}>Check your choices. Tap Change to go back to a position.</Text>
+          <Text style={styles.lead}>{t("Check your choices. Tap Change to go back to a position.")}</Text>
           <ReviewList review={review} onChange={(i) => go(i)} onProfile={openProfile} />
           {!votesChosen ? (
-            <Notice tone="warn" title="You haven’t chosen anyone">Choose at least one candidate to submit your ballot.</Notice>
+            <Notice tone="warn" title={t("You haven’t chosen anyone")}>{t("Choose at least one candidate to submit your ballot.")}</Notice>
           ) : null}
-          {failure ? <Notice tone="danger" title="Not submitted">{failure}</Notice> : null}
+          {failure ? <Notice tone="danger" title={t("Not submitted")}>{failure}</Notice> : null}
         </>
       ) : (
         <>
@@ -274,7 +275,7 @@ function ElectionVotingContent() {
             </Text>
             {position.description ? <RichContent html={position.description} style={styles.positionText} gap={6} /> : null}
             <Pill
-              label={`${position.chooseLabel}${position.seats > 1 ? ` · ${chosen.length} chosen` : ""}`}
+              label={`${position.chooseLabel}${position.seats > 1 ? t(" · {0} chosen", [chosen.length]) : ""}`}
               color={position.seats > 1 && chosen.length >= position.seats ? styles.full.color : styles.choose.color}
               backgroundColor={styles.choose.backgroundColor}
             />
@@ -318,7 +319,7 @@ function Progress({ ballot, index, selection, onJump }) {
   return (
     <View style={styles.progress}>
       <Text style={styles.progressText}>
-        {reviewing ? "Review" : `Position ${index + 1} of ${ballot.length}`}
+        {reviewing ? t("Review") : t("Position {0} of {1}", [index + 1, ballot.length])}
       </Text>
       <View style={styles.dots}>
         {ballot.map((p, i) => (
@@ -357,7 +358,7 @@ function CandidateOption({ candidate, multiple, selected, full, onToggle, onProf
         <Avatar initials={candidate.initials} size={48} accessibilityLabel={candidate.name} />
         <View style={styles.optionName}>
           <Text style={styles.name}>{candidate.name}</Text>
-          <TextLink label="View profile" onPress={onProfile} accessibilityLabel={`View ${candidate.name}’s profile`} />
+          <TextLink label={t("View profile")} onPress={onProfile} accessibilityLabel={t("View {0}’s profile", [candidate.name])} />
         </View>
         <View style={[multiple ? styles.check : styles.radio, selected && styles.markOn]}>
           {selected ? (
@@ -372,7 +373,7 @@ function CandidateOption({ candidate, multiple, selected, full, onToggle, onProf
       ) : null}
       {selected ? (
         <Text style={[styles.picked, { color: c.scheme === "dark" ? c.primaryText : c.primary }]}>
-          {multiple ? "Chosen" : "Your choice"}
+          {multiple ? t("Chosen") : t("Your choice")}
         </Text>
       ) : null}
     </Pressable>
@@ -388,7 +389,7 @@ function ReviewList({ review, onChange, onProfile }) {
         <View key={position.id} style={styles.reviewCard}>
           <View style={styles.reviewHead}>
             <SectionTitle title={position.name} />
-            {onChange ? <TextLink label="Change" onPress={() => onChange(i)} accessibilityLabel={`Change ${position.name}`} /> : null}
+            {onChange ? <TextLink label={t("Change")} onPress={() => onChange(i)} accessibilityLabel={t("Change {0}", [position.name])} /> : null}
           </View>
           {chosen.length ? (
             chosen.map((candidate) => (
@@ -396,7 +397,7 @@ function ReviewList({ review, onChange, onProfile }) {
                 key={candidate.id}
                 onPress={() => onProfile(candidate)}
                 accessibilityRole="button"
-                accessibilityHint="Opens their profile"
+                accessibilityHint={t("Opens their profile")}
                 style={styles.reviewRow}
               >
                 <Avatar initials={candidate.initials} size={36} accessibilityLabel={candidate.name} />
@@ -404,7 +405,7 @@ function ReviewList({ review, onChange, onProfile }) {
               </Pressable>
             ))
           ) : (
-            <Text style={styles.skipped}>No vote for this position</Text>
+            <Text style={styles.skipped}>{t("No vote for this position")}</Text>
           )}
         </View>
       ))}

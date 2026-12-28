@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 // "Clear cache" in settings: the data the app has loaded from the school
 // (timetables, courses, results, fees, notifications...) and keeps in
 // memory. Clearing it keeps the student signed in and keeps their settings
@@ -20,7 +21,7 @@ export function cachedDataSize(queryClient) {
 
 /** 0 -> "Empty", 812 -> "812 B", 245760 -> "240 KB", 3.4e6 -> "3.2 MB". */
 export function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "Empty";
+  if (!Number.isFinite(bytes) || bytes <= 0) return t("Empty");
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

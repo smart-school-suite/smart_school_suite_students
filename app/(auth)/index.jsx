@@ -6,6 +6,7 @@ import { PrimaryButton } from "../../components/auth/AuthUi";
 import { utilityStyles } from "../../styles/utility";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
+import { t } from "../../i18n/t";
 
 /** The welcome screen: the brand panel (as on the desktop sign-in), then Get Started. */
 function OnboardScreen() {
@@ -22,12 +23,10 @@ function OnboardScreen() {
         <View style={styles.content}>
           <View style={styles.bottom}>
             <View style={[utilityStyles.flexCol, utilityStyles.gMd]}>
-              <Text style={styles.title}>All your school in one app</Text>
-              <Text style={styles.body}>
-                Access your school timetable, monitor your progress, and never miss an important event or deadline again.
-              </Text>
+              <Text style={styles.title}>{t("All your school in one app")}</Text>
+              <Text style={styles.body}>{t("Access your school timetable, monitor your progress, and never miss an important event or deadline again.")}</Text>
             </View>
-            <PrimaryButton title="Get Started" onPress={() => router.push("/Login")} />
+            <PrimaryButton title={t("Get Started")} onPress={() => router.push("/Login")} />
           </View>
         </View>
       </SafeAreaView>

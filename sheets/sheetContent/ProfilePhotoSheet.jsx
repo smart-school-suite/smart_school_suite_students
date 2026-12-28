@@ -7,6 +7,7 @@ import { ImageLine } from "../../assets/icons/ImageLine";
 import { TrashFilled } from "../../assets/icons/TrashFilled";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { PHOTO_CHANGE_LIMIT, useProfilePhoto } from "../../hooks/useProfilePhoto";
+import { t } from "../../i18n/t";
 
 function Option({ icon, label, onPress }) {
   const styles = useThemedStyles(makeStyles);
@@ -74,10 +75,8 @@ function ProfilePhotoSheetBody(props) {
               <TrashFilled width={26} height={26} color={c.dangerStrong} />
             </View>
             <View style={{ gap: 6, alignItems: "center" }}>
-              <Text style={styles.title} accessibilityRole="header">
-                Remove profile photo?
-              </Text>
-              <Text style={styles.message}>Your initials will show instead until you add a new photo.</Text>
+              <Text style={styles.title} accessibilityRole="header">{t("Remove profile photo?")}</Text>
+              <Text style={styles.message}>{t("Your initials will show instead until you add a new photo.")}</Text>
             </View>
             <View style={{ gap: 10 }}>
               <Pressable
@@ -87,7 +86,7 @@ function ProfilePhotoSheetBody(props) {
                 accessibilityState={{ busy: removing }}
                 style={({ pressed }) => [styles.button, styles.danger, (pressed || removing) && { opacity: 0.85 }]}
               >
-                {removing ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.dangerText}>Remove</Text>}
+                {removing ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.dangerText}>{t("Remove")}</Text>}
               </Pressable>
               <Pressable
                 onPress={() => setConfirming(false)}
@@ -95,22 +94,20 @@ function ProfilePhotoSheetBody(props) {
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.pressed }]}
               >
-                <Text style={styles.cancelText}>Cancel</Text>
+                <Text style={styles.cancelText}>{t("Cancel")}</Text>
               </Pressable>
             </View>
           </>
         ) : (
           <>
             <View style={styles.header}>
-              <Text style={styles.title} accessibilityRole="header">
-                Profile photo
-              </Text>
+              <Text style={styles.title} accessibilityRole="header">{t("Profile photo")}</Text>
               {hasPhoto ? (
                 <Pressable
                   onPress={() => setConfirming(true)}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel="Remove profile photo"
+                  accessibilityLabel={t("Remove profile photo")}
                   style={({ pressed }) => [styles.bin, pressed && { backgroundColor: c.dangerPressed }]}
                 >
                   <TrashFilled width={20} height={20} color={c.dangerStrong} />
@@ -122,20 +119,18 @@ function ProfilePhotoSheetBody(props) {
               {Platform.OS !== "web" ? (
                 <Option
                   icon={<CameraLine width={26} height={26} color={c.primaryText} />}
-                  label="Camera"
+                  label={t("Camera")}
                   onPress={() => pick("camera")}
                 />
               ) : null}
               <Option
                 icon={<ImageLine width={26} height={26} color={c.primaryText} />}
-                label="Gallery"
+                label={t("Gallery")}
                 onPress={() => pick("gallery")}
               />
             </View>
 
-            <Text style={styles.note}>
-              You can change your photo {PHOTO_CHANGE_LIMIT.changes} times every {PHOTO_CHANGE_LIMIT.days} days.
-            </Text>
+            <Text style={styles.note}>{t("You can change your photo {0} times every {1} days.", [PHOTO_CHANGE_LIMIT.changes, PHOTO_CHANGE_LIMIT.days])}</Text>
           </>
         )}
       </View>

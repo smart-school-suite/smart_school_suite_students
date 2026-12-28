@@ -1,6 +1,9 @@
+import { t } from "../../../i18n/t";
 export const INPUT_TYPES = {
   text: {
-    placeholder: "Enter text",
+    get placeholder() {
+    return t("Enter text");
+  },
     keyboardType: "default",
     textContentType: "none",
     autoComplete: "off",
@@ -8,7 +11,9 @@ export const INPUT_TYPES = {
     autoCorrect: true,
   },
   name: {
-    placeholder: "John Doe",
+    get placeholder() {
+    return t("John Doe");
+  },
     keyboardType: "default",
     textContentType: "name",
     autoComplete: "name",
@@ -23,7 +28,9 @@ export const INPUT_TYPES = {
     autoCorrect: false,
   },
   password: {
-    placeholder: "Enter Password",
+    get placeholder() {
+    return t("Enter Password");
+  },
     keyboardType: "default",
     textContentType: "password",
     autoComplete: "password",

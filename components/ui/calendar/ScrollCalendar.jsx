@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colorPrimitives } from "../../../constants/theme";
 import { lightModeStyles } from "../../../styles/theme/light";
+import { dateLocale, t } from "../../../i18n/t";
 
 const toLocalDateString = (date) => {
   const y = date.getFullYear();
@@ -75,8 +76,8 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
 
     // Cap the range so bad dates can never build a huge list.
     while (current <= rangeEnd && temp.length < MAX_DAYS) {
-      const monthLabel = current.toLocaleDateString("en-US", { month: "short" });
-      const weekday = current.toLocaleDateString("en-US", { weekday: "short" });
+      const monthLabel = current.toLocaleDateString(dateLocale(), { month: "short" });
+      const weekday = current.toLocaleDateString(dateLocale(), { weekday: "short" });
       const dayNumber = current.getDate();
       const value = toLocalDateString(current);
 
@@ -147,7 +148,7 @@ function ScrollCalendar({ startDate, endDate, onSelect, value, hasLectures }) {
             onPress={() => handleSelect(item.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: isActive }}
-            accessibilityLabel={`${item.isToday ? "Today, " : ""}${item.date.toLocaleDateString("en-GB", {
+            accessibilityLabel={`${item.isToday ? t("Today, ") : ""}${item.date.toLocaleDateString(dateLocale(), {
               weekday: "long",
               day: "numeric",
               month: "long",

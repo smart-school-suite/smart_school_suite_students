@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 // A student's result in one exam, from
 // GET exam-results/exams/{examId}/students/{studentId}/results:
 // { exam: { exam_id, exam_name, exam_type, semester, level_name, specialty_name,
@@ -35,7 +36,7 @@ function toCourse(c, i, examMax) {
   return {
     id: str(c.course_id) ?? `course-${i}`,
     code: str(c.course_code) ?? "",
-    title: str(c.course_title) ?? str(c.course_code) ?? "Course",
+    title: str(c.course_title) ?? str(c.course_code) ?? t("Course"),
     credit: num(c.credit),
     score,
     max,

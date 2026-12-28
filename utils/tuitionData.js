@@ -6,6 +6,7 @@
 
 import { asArray } from "./safe";
 import { toNumber } from "./student";
+import { dateLocale, t, tn } from "../i18n/t";
 
 const DAY = 24 * 60 * 60 * 1000;
 const SOON_DAYS = 14;
@@ -23,7 +24,7 @@ export function levelLabel(raw) {
   const text = String(raw ?? "").trim();
   const [short, ...rest] = text.split(" - ");
   const name = rest.join(" - ").trim();
-  return { short: short.trim() || "Level", name: name && name !== short.trim() ? name : null };
+  return { short: short.trim() || t("Level"), name: name && name !== short.trim() ? name : null };
 }
 
 /**
@@ -55,7 +56,7 @@ export function toInstallment(raw, academicYear = null, now = new Date()) {
   const percent = toNumber(raw?.percentage_paid) ?? (expected > 0 ? (paid / expected) * 100 : 100);
   return {
     id: String(raw?.slot_id ?? `${raw?.installment_id}-${raw?.due_date}`),
-    name: String(raw?.installment ?? "").trim() || "Installment",
+    name: String(raw?.installment ?? "").trim() || t("Installment"),
     number: toNumber(raw?.installment_count),
     dueDate,
     daysLeft,
@@ -115,33 +116,33 @@ export function defaultLevelId(levels) {
 }
 
 export const formatDay = (d, withYear = true) =>
-  d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) }) : null;
+  d ? d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) }) : null;
 
 /** "Due today", "Due in 5 days", "3 days overdue", "Due 12 Jan 2027". */
 export function dueText(installment) {
   const { daysLeft, dueDate } = installment;
-  if (daysLeft === null) return "No due date";
-  if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? "day" : "days"} overdue`;
-  if (daysLeft === 0) return "Due today";
-  if (daysLeft === 1) return "Due tomorrow";
-  if (daysLeft <= SOON_DAYS) return `Due in ${daysLeft} days`;
-  return `Due ${formatDay(dueDate)}`;
+  if (daysLeft === null) return t("No due date");
+  if (daysLeft < 0) return tn(-daysLeft, "{0} day overdue", "{0} days overdue");
+  if (daysLeft === 0) return t("Due today");
+  if (daysLeft === 1) return t("Due tomorrow");
+  if (daysLeft <= SOON_DAYS) return t("Due in {0} days", [daysLeft]);
+  return t("Due {0}", [formatDay(dueDate)]);
 }
 
 /** Short status for an installment's chip. */
 export function stateLabel(installment) {
   switch (installment.state) {
     case "onTime":
-      return "Paid on time";
+      return t("Paid on time");
     case "late":
-      return "Paid late";
+      return t("Paid late");
     case "overdue":
-      return "Overdue";
+      return t("Overdue");
     case "partial":
-      return `${Math.round(installment.percent)}% paid`;
+      return t("{0}% paid", [Math.round(installment.percent)]);
     case "soon":
-      return installment.daysLeft === 0 ? "Due today" : "Due soon";
+      return installment.daysLeft === 0 ? t("Due today") : t("Due soon");
     default:
-      return "Upcoming";
+      return t("Upcoming");
   }
 }

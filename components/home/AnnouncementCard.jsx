@@ -4,6 +4,7 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { timeAgo } from "../../utils/schedule";
 import { authorInitials, labelStyle } from "./announcementStyles";
 import Pill from "./Pill";
+import { t } from "../../i18n/t";
 
 /**
  * One announcement (from utils/homeData toAnnouncements). Tapping it calls `onPress` (Home opens the details sheet
@@ -21,8 +22,8 @@ export default function AnnouncementCard({ announcement, width, now, onPress }) 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${unread ? "Unread. " : ""}${cat.label}: ${announcement.title}`}
-      accessibilityHint="Opens the full announcement"
+      accessibilityLabel={`${unread ? t("Unread. ") : ""}${cat.label}: ${announcement.title}`}
+      accessibilityHint={t("Opens the full announcement")}
       style={({ pressed }) => [
         styles.card,
         { width },
@@ -64,7 +65,7 @@ export default function AnnouncementCard({ announcement, width, now, onPress }) 
         ) : (
           <View />
         )}
-        <Text style={styles.more}>Read more</Text>
+        <Text style={styles.more}>{t("Read more")}</Text>
       </View>
     </Pressable>
   );

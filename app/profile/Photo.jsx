@@ -8,6 +8,7 @@ import { EditLine } from "../../assets/icons/EditLine";
 import { openPhotoSheet } from "../../components/profile/ProfilePhoto";
 import { useProfilePhoto } from "../../hooks/useProfilePhoto";
 import { getDisplayName } from "../../utils/student";
+import { t } from "../../i18n/t";
 
 /**
  * The profile photo full screen on black, WhatsApp style, with the edit
@@ -39,13 +40,11 @@ export default function PhotoScreen() {
     <SafeAreaView style={styles.screen}>
       <StatusBar style="light" />
       <View style={styles.bar}>
-        <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.barButton}>
+        <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.barButton}>
           <Back width={24} height={24} color="#ffffff" />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.title} accessibilityRole="header">
-            Profile photo
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Profile photo")}</Text>
           {name ? (
             <Text style={styles.subtitle} numberOfLines={1}>
               {name}
@@ -57,7 +56,7 @@ export default function PhotoScreen() {
           disabled={status !== "idle"}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel="Edit profile photo"
+          accessibilityLabel={t("Edit profile photo")}
           style={({ pressed }) => [styles.barButton, pressed && { opacity: 0.6 }, status !== "idle" && { opacity: 0.4 }]}
         >
           <EditLine width={24} height={24} color="#ffffff" />
@@ -71,18 +70,18 @@ export default function PhotoScreen() {
             source={{ uri }}
             style={{ width: side, height: side }}
             resizeMode="cover"
-            accessibilityLabel={name ? `${name}'s profile photo` : "Profile photo"}
+            accessibilityLabel={name ? t("{0}'s profile photo", [name]) : t("Profile photo")}
             onError={() => setAttempt((n) => n + 1)}
           />
         ) : null}
         {status === "uploading" ? (
           <View style={styles.pill}>
-            <Text style={styles.pillText}>{`Updating… ${Math.round(progress * 100)}%`}</Text>
+            <Text style={styles.pillText}>{t("Updating… {0}%", [Math.round(progress * 100)])}</Text>
           </View>
         ) : null}
         {status === "removing" ? (
           <View style={styles.pill}>
-            <Text style={styles.pillText}>Removing…</Text>
+            <Text style={styles.pillText}>{t("Removing…")}</Text>
           </View>
         ) : null}
       </View>
