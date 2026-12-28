@@ -6,6 +6,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { LOCAL_MARKER, toLocalData } from "./payload";
+import { t } from "../../i18n/t";
 
 
 // Must match messaging_android_notification_channel_id in firebase.json, so
@@ -20,7 +21,7 @@ export async function ensureAndroidChannel() {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
     name: "School updates",
-    description: "Results, timetables, fees, elections and announcements from your school.",
+    description: t("Results, timetables, fees, elections and announcements from your school."),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#0EA7E9",

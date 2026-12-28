@@ -12,11 +12,12 @@ import { CourseCode } from "../../components/course/courseParts";
 import { PaymentPill, attemptLabel } from "../../components/resit/resitParts";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatAmount } from "../../utils/student";
+import { dateLocale, t, tn } from "../../i18n/t";
 
 const formatDate = (value) => {
   const d = value ? new Date(value) : null;
   if (!d || isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
 };
 
 function SectionTitle({ children }) {
@@ -96,31 +97,31 @@ function ResitSheetBody(props) {
           </View>
 
           <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>{r.balance > 0 ? "Left to pay" : "Resit fee paid"}</Text>
+            <Text style={styles.balanceLabel}>{r.balance > 0 ? t("Left to pay") : t("Resit fee paid")}</Text>
             <Text style={styles.balanceValue}>
               {formatAmount(r.balance > 0 ? r.balance : r.fee)}
               <Text style={styles.balanceCurrency}> {currency}</Text>
             </Text>
             <View style={styles.feeRows}>
-              <FeeRow label="Resit fee" value={money(r.fee)} />
-              <FeeRow label="Paid so far" value={money(r.paid)} />
+              <FeeRow label={t("Resit fee")} value={money(r.fee)} />
+              <FeeRow label={t("Paid so far")} value={money(r.paid)} />
               <View style={styles.feeDivider} />
-              <FeeRow label="Balance" value={money(r.balance)} strong />
+              <FeeRow label={t("Balance")} value={money(r.balance)} strong />
             </View>
             <Text style={styles.payments}>
               {r.transactions
-                ? `${r.transactions} payment${r.transactions === 1 ? "" : "s"}${lastPaid ? ` · last on ${lastPaid}` : ""}`
-                : "No payments yet"}
+                ? `${tn(r.transactions, "{0} payment", "{0} payments")}${lastPaid ? t(" · last on {0}", [lastPaid]) : ""}`
+                : t("No payments yet")}
             </Text>
           </View>
 
           <View style={styles.section}>
-            <SectionTitle>Result</SectionTitle>
+            <SectionTitle>{t("Result")}</SectionTitle>
             {graded ? (
               <View style={[styles.result, passed ? styles.resultPassed : styles.resultFailed]}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.resultTitle}>{passed ? "Passed" : "Failed"}</Text>
-                  <Text style={styles.resultText}>Resit score {r.score} / 20</Text>
+                  <Text style={styles.resultTitle}>{passed ? t("Passed") : t("Failed")}</Text>
+                  <Text style={styles.resultText}>{t("Resit score {0} / 20", [r.score])}</Text>
                 </View>
                 {r.grade ? (
                   <View style={styles.grade}>
@@ -130,32 +131,32 @@ function ResitSheetBody(props) {
               </View>
             ) : (
               <View style={styles.empty}>
-                <Text style={styles.muted}>Not graded yet. Your score will show here once resit results are released.</Text>
+                <Text style={styles.muted}>{t("Not graded yet. Your score will show here once resit results are released.")}</Text>
               </View>
             )}
           </View>
 
           <View style={styles.section}>
-            <SectionTitle>Details</SectionTitle>
+            <SectionTitle>{t("Details")}</SectionTitle>
             <View style={styles.details}>
-              <DetailRow icon={<ExamLine width={18} height={18} color={iconColor} />} label="Failed in" value={r.examName} />
+              <DetailRow icon={<ExamLine width={18} height={18} color={iconColor} />} label={t("Failed in")} value={r.examName} />
               <DetailRow
                 icon={<CalendarLine width={18} height={18} color={iconColor} />}
-                label="Semester"
+                label={t("Semester")}
                 value={[r.semester, r.academicYear].filter(Boolean).join(", ")}
               />
               <DetailRow
                 icon={<Repeat width={18} height={18} color={iconColor} />}
-                label="Attempt"
+                label={t("Attempt")}
                 value={`${attemptLabel(r.attempts)}${r.isCarryOver ? " · carried over" : ""}`}
               />
               <DetailRow
                 icon={<Star width={18} height={18} color={iconColor} />}
-                label="Credits"
-                value={`${r.credit} ${r.credit === 1 ? "credit" : "credits"}`}
+                label={t("Credits")}
+                value={tn(r.credit, "{0} credit", "{0} credits")}
               />
-              <DetailRow icon={<SchoolLine width={18} height={18} color={iconColor} />} label="Specialty" value={r.specialty} />
-              <DetailRow icon={<Level width={18} height={18} color={iconColor} />} label="Level" value={r.level} />
+              <DetailRow icon={<SchoolLine width={18} height={18} color={iconColor} />} label={t("Specialty")} value={r.specialty} />
+              <DetailRow icon={<Level width={18} height={18} color={iconColor} />} label={t("Level")} value={r.level} />
             </View>
           </View>
         </View>
@@ -163,7 +164,7 @@ function ResitSheetBody(props) {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => SheetManager.hide(props.sheetId)}>
-          <Text style={styles.buttonText}>Done</Text>
+          <Text style={styles.buttonText}>{t("Done")}</Text>
         </TouchableOpacity>
       </View>
     </ActionSheet>

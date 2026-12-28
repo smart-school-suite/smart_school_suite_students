@@ -15,6 +15,7 @@ import {
   validateProfileChanges,
 } from "../../utils/profileEdit";
 import { getApiErrorMessage } from "../../utils/safe";
+import { t as tr } from "../../i18n/t";
 
 /**
  * The details a student can change themselves: username and phone number
@@ -110,36 +111,36 @@ function EditProfileContent() {
           const first = EDITABLE_FIELDS.find((f) => fields[f.key]);
           if (first) refs[first.key].current?.focus();
         } else {
-          setFailure(message ?? getApiErrorMessage(error, "Your changes couldn’t be saved. Try again."));
+          setFailure(message ?? getApiErrorMessage(error, tr("Your changes couldn’t be saved. Try again.")));
         }
       },
     });
   };
 
   const fixed = [
-    ["Name", [student?.first_name, student?.last_name].filter(Boolean).join(" ") || student?.name],
-    ["Email", student?.email],
-    ["Specialty", student?.specialty?.specialty_name],
+    [tr("Name"), [student?.first_name, student?.last_name].filter(Boolean).join(" ") || student?.name],
+    [tr("Email"), student?.email],
+    [tr("Specialty"), student?.specialty?.specialty_name],
   ].filter(([, v]) => v);
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen
-        title="Edit profile"
+        title={tr("Edit profile")}
         onBack={goBack}
         footer={
           <Button
-            label={changed ? "Save changes" : "No changes yet"}
+            label={changed ? tr("Save changes") : tr("No changes yet")}
             onPress={submit}
             busy={busy}
             disabled={!changed}
           />
         }
       >
-        <Text style={styles.intro}>You can change your username and phone number. Your school keeps the rest of your details.</Text>
+        <Text style={styles.intro}>{tr("You can change your username and phone number. Your school keeps the rest of your details.")}</Text>
 
         {failure ? (
-          <Notice tone="danger" title="Couldn’t save your changes">
+          <Notice tone="danger" title={tr("Couldn’t save your changes")}>
             {failure}
           </Notice>
         ) : null}
@@ -161,7 +162,7 @@ function EditProfileContent() {
 
         {fixed.length ? (
           <View style={{ gap: 8 }}>
-            <SectionTitle title="Set by your school" />
+            <SectionTitle title={tr("Set by your school")} />
             <View style={styles.fixedCard}>
               {fixed.map(([label, value], i) => (
                 <View
@@ -177,7 +178,7 @@ function EditProfileContent() {
                 </View>
               ))}
             </View>
-            <Text style={styles.fixedNote}>Something wrong here? Ask your school’s office to correct it.</Text>
+            <Text style={styles.fixedNote}>{tr("Something wrong here? Ask your school’s office to correct it.")}</Text>
           </View>
         ) : null}
       </Screen>
@@ -193,7 +194,7 @@ function Field({ ref, field, value, error, changed, disabled, onChange, onSubmit
     <View style={styles.field}>
       <View style={styles.fieldHead}>
         <Text style={styles.label}>{field.label}</Text>
-        {changed ? <Text style={styles.changed}>Changed</Text> : null}
+        {changed ? <Text style={styles.changed}>{tr("Changed")}</Text> : null}
       </View>
       <TextInput
         ref={ref}

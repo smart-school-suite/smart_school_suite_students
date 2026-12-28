@@ -1,6 +1,7 @@
 // Turns the semester timetable slots response (see mocks/home.js) into what the
 // Schedule screen shows. Every function tolerates missing or partial data.
 import { toCourseType } from "./courseData";
+import { currentLanguage, t as tr } from "../i18n/t";
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -132,6 +133,7 @@ export const clockLabel = (hhmm) => {
   if (mins === null) return "";
   const h = Math.floor(mins / 60);
   const m = mins % 60;
+  if (currentLanguage() === "fr") return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
@@ -155,7 +157,7 @@ export function toSemester(response) {
   const weekOf = (date) =>
     bounded ? Math.floor((startOfWeek(date) - startOfWeek(start)) / WEEK_MS) + 1 : null;
   return {
-    name: titleCase(response?.semester?.name) || "Semester",
+    name: titleCase(response?.semester?.name) || tr("Semester"),
     start: bounded ? start : null,
     end: bounded ? end : null,
     weeks: bounded ? weekOf(end) : null,

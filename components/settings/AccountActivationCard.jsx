@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useAccountActivation } from "../../hooks/api/profile/useAccountActivation";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { activationView } from "../../utils/accountActivation";
+import { t } from "../../i18n/t";
 
 const TONES = (c) => ({
   ok: { bg: c.okBg, text: c.okText, tile: c.successSoft, icon: c.success },
@@ -20,16 +21,16 @@ export default function AccountActivationCard({ studentId }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.sectionTitle}>Account activation</Text>
+      <Text style={styles.sectionTitle}>{t("Account activation")}</Text>
       <View style={styles.card}>
         <View style={styles.top}>
           <View style={[styles.tile, { backgroundColor: view ? tone.tile : c.primarySoft }]}>
             <BadgeCheck size={20} color={view ? tone.icon : c.accentIcon} strokeWidth={2} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.label}>Student account</Text>
+            <Text style={styles.label}>{t("Student account")}</Text>
             <Text style={styles.headline} numberOfLines={2}>
-              {view?.headline ?? (isLoading ? "Checking your activation…" : isError ? "Could not load your activation." : "—")}
+              {view?.headline ?? (isLoading ? t("Checking your activation…") : isError ? t("Could not load your activation.") : "—")}
             </Text>
           </View>
           {view ? (

@@ -19,6 +19,7 @@ import { useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { utilityStyles } from "../../../styles/utility";
 import { INPUT_TYPES } from "./inputConfig";
 import { useRevealOnFocus } from "./keyboardReveal";
+import { t } from "../../../i18n/t";
 
 // Text field used by the sign-in screens. Colours come from the theme (light
 // outside a <ThemeScope>), and on focus it asks the screen to scroll it just
@@ -124,7 +125,7 @@ const Input = forwardRef(function Input(
           onPress={handleClear}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           accessibilityRole="button"
-          accessibilityLabel="Clear"
+          accessibilityLabel={t("Clear")}
         >
           <Text style={styles.clearIcon}>×</Text>
         </TouchableOpacity>

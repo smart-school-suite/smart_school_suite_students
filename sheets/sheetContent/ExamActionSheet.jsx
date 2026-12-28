@@ -13,6 +13,7 @@ import { useSelector } from "react-redux";
 import { downloadExamTimetable, downloadFormB } from "../../services/examPdf";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { getApiErrorMessage } from "../../utils/safe";
+import { t } from "../../i18n/t";
 
 /**
  * The exam's menu rows. `page` is the exam screen a row opens; `download`
@@ -25,16 +26,16 @@ const actionsFor = ({ timetableReady, resultsReady, downloadsOnly, resit }) => {
     // Form B is for exams; a resit's papers come from the student's resits.
     ...(resit
       ? []
-      : [{ label: "Download Form B", Icon: Download, download: "form-b", note: "Your details and the courses you write, as a PDF" }]),
+      : [{ label: t("Download Form B"), Icon: Download, download: "form-b", note: t("Your details and the courses you write, as a PDF") }]),
     {
-      label: "Download timetable PDF",
+      label: t("Download timetable PDF"),
       Icon: Download,
       download: "timetable",
       note: timetableReady
         ? resit
-          ? "Your resit papers with their date, time and hall"
-          : "Every paper with its date, time and hall"
-        : "Not published yet",
+          ? t("Your resit papers with their date, time and hall")
+          : t("Every paper with its date, time and hall")
+        : t("Not published yet"),
       disabled: !timetableReady,
     },
   ];
@@ -43,18 +44,18 @@ const actionsFor = ({ timetableReady, resultsReady, downloadsOnly, resit }) => {
 
 const pages = ({ timetableReady, resultsReady, resit }) => [
   {
-    label: resit ? "Resit timetable" : "Exam timetable",
+    label: resit ? t("Resit timetable") : t("Exam timetable"),
     Icon: CalendarLine,
     page: resit ? "resit-timetable" : "exam-timetable",
-    note: timetableReady ? "See dates, times and halls" : "Not published yet",
+    note: timetableReady ? t("See dates, times and halls") : t("Not published yet"),
     disabled: !timetableReady,
   },
-  { label: "Grade scale", Icon: Scale, page: "exam-grading", note: "How marks turn into grades" },
+  { label: t("Grade scale"), Icon: Scale, page: "exam-grading", note: t("How marks turn into grades") },
   {
-    label: "Standings",
+    label: t("Standings"),
     Icon: Trophy,
     page: "exam-standings",
-    note: resultsReady ? "Who came first, and your position" : "Once results are out",
+    note: resultsReady ? t("Who came first, and your position") : t("Once results are out"),
     disabled: !resultsReady,
   },
 ];
@@ -112,8 +113,8 @@ function ExamActionSheetBody(props) {
       await SheetManager.hide(props.sheetId).catch(() => {});
     } catch (error) {
       Alert.alert(
-        "Couldn't make the PDF",
-        error?.response || error?.isAxiosError ? getApiErrorMessage(error) : error?.message || "Please try again.",
+        t("Couldn't make the PDF"),
+        error?.response || error?.isAxiosError ? getApiErrorMessage(error) : error?.message || t("Please try again."),
       );
     } finally {
       setBusy(null);

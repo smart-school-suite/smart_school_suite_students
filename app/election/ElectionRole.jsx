@@ -19,6 +19,7 @@ import { useNow } from "../../hooks/useNow";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { APPLICATION_STATUS, activeApplicationFor, toElectionSummary, toPositions } from "../../utils/electionScreens";
 import RichContent from "../../components/ui/RichContent";
+import { t, tn } from "../../i18n/t";
 
 /**
  * An election's positions: what each one does, its seats and term, and how
@@ -81,39 +82,35 @@ function ElectionRoleContent() {
 
   let footer = null;
   if (election?.phase === "vote") {
-    footer = <ElectionButton label="Go to the ballot" onPress={() => router.push({ pathname: "/election/ElectionVoting", params: { electionId } })} />;
+    footer = <ElectionButton label={t("Go to the ballot")} onPress={() => router.push({ pathname: "/election/ElectionVoting", params: { electionId } })} />;
   } else if (election?.phase === "voted") {
-    footer = <ElectionButton variant="outline" label="See your ballot" onPress={() => router.push({ pathname: "/election/ElectionVoting", params: { electionId } })} />;
+    footer = <ElectionButton variant="outline" label={t("See your ballot")} onPress={() => router.push({ pathname: "/election/ElectionVoting", params: { electionId } })} />;
   } else if (election?.phase === "results") {
-    footer = <ElectionButton variant="outline" label="See the results" onPress={() => router.push({ pathname: "/setting/election/ElectionResult", params: { electionId } })} />;
+    footer = <ElectionButton variant="outline" label={t("See the results")} onPress={() => router.push({ pathname: "/setting/election/ElectionResult", params: { electionId } })} />;
   }
 
   const refreshControl = (
     <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.textSecondary} colors={[c.primary]} />
   );
   const loadingElection = electionsQuery.isPending && !!authUser?.id;
-  const retry = <TextLink label="Try again" onPress={refresh} />;
+  const retry = <TextLink label={t("Try again")} onPress={refresh} />;
 
   if (!electionId) {
     return (
-      <ElectionScreen title="Positions" onBack={goBack}>
-        <Notice tone="warn" title="No election chosen">Open an election from Home to see its positions.</Notice>
+      <ElectionScreen title={t("Positions")} onBack={goBack}>
+        <Notice tone="warn" title={t("No election chosen")}>{t("Open an election from Home to see its positions.")}</Notice>
       </ElectionScreen>
     );
   }
 
   return (
-    <ElectionScreen title="Positions" onBack={goBack} footer={footer} refreshControl={refreshControl}>
+    <ElectionScreen title={t("Positions")} onBack={goBack} footer={footer} refreshControl={refreshControl}>
       {loadingElection ? (
         <LoadingBlock height={150} />
       ) : electionsQuery.isError && !electionsQuery.data ? (
-        <Notice tone="danger" title="Couldn’t load this election" action={retry}>
-          Check your connection and try again.
-        </Notice>
+        <Notice tone="danger" title={t("Couldn’t load this election")} action={retry}>{t("Check your connection and try again.")}</Notice>
       ) : !raw ? (
-        <Notice tone="warn" title="This election isn’t open to you">
-          It may have been cancelled, or your school hasn’t included your class in it.
-        </Notice>
+        <Notice tone="warn" title={t("This election isn’t open to you")}>{t("It may have been cancelled, or your school hasn’t included your class in it.")}</Notice>
       ) : (
         <ElectionSummary election={election} />
       )}
@@ -122,38 +119,30 @@ function ElectionRoleContent() {
         myApplication ? (
           <Notice
             tone={myApplication.application_status === "approved" ? "success" : "info"}
-            title={`You applied for ${myApplication.position?.name ?? "a position"}`}
-            action={<TextLink label="View my applications" onPress={() => router.push("/setting/election/Application")} />}
+            title={t("You applied for {0}", [myApplication.position?.name ?? t("a position")])}
+            action={<TextLink label={t("View my applications")} onPress={() => router.push("/setting/election/Application")} />}
           >
             {myApplication.application_status === "approved"
-              ? "Your application was approved: you are a candidate in this election."
-              : "Your school is reviewing it. You can apply for one position per election."}
+              ? t("Your application was approved: you are a candidate in this election.")
+              : t("Your school is reviewing it. You can apply for one position per election.")}
           </Notice>
         ) : canApply ? (
-          <Notice tone="info" title="Choose the position you want to stand for">
-            You can apply for one position in this election. Your school reviews every application before it reaches the ballot.
-          </Notice>
+          <Notice tone="info" title={t("Choose the position you want to stand for")}>{t("You can apply for one position in this election. Your school reviews every application before it reaches the ballot.")}</Notice>
         ) : election?.phase === "apply" ? (
-          <Notice tone="warn" title="You can’t stand in this election">
-            Your school hasn’t opened applications in this election to your class. You can still vote when voting opens.
-          </Notice>
+          <Notice tone="warn" title={t("You can’t stand in this election")}>{t("Your school hasn’t opened applications in this election to your class. You can still vote when voting opens.")}</Notice>
         ) : election?.phase === "soon" ? (
-          <Notice tone="info" title="Applications are closed">
-            Candidates are being confirmed. Their names will be on the ballot when voting opens.
-          </Notice>
+          <Notice tone="info" title={t("Applications are closed")}>{t("Candidates are being confirmed. Their names will be on the ballot when voting opens.")}</Notice>
         ) : null
       ) : null}
 
-      <SectionTitle title="Positions" caption={rolesQuery.data ? `${positions.length} open` : undefined} />
+      <SectionTitle title={t("Positions")} caption={rolesQuery.data ? t("{0} open", [positions.length]) : undefined} />
       {rolesQuery.isPending ? (
         <>
           <LoadingBlock height={130} />
           <LoadingBlock height={130} />
         </>
       ) : rolesQuery.isError && !rolesQuery.data ? (
-        <Notice tone="danger" title="Couldn’t load the positions" action={retry}>
-          Check your connection and try again.
-        </Notice>
+        <Notice tone="danger" title={t("Couldn’t load the positions")} action={retry}>{t("Check your connection and try again.")}</Notice>
       ) : positions.length ? (
         positions.map((position) => (
           <PositionCard
@@ -165,7 +154,7 @@ function ElectionRoleContent() {
           />
         ))
       ) : (
-        <Notice tone="info" title="No positions yet">Your school hasn’t set up the positions for this election.</Notice>
+        <Notice tone="info" title={t("No positions yet")}>{t("Your school hasn’t set up the positions for this election.")}</Notice>
       )}
     </ElectionScreen>
   );
@@ -183,8 +172,8 @@ function PositionCard({ position, phase, applied, onApply }) {
   const styles = useThemedStyles(makeStyles);
   const count =
     phase === "apply"
-      ? `${position.applicants} ${position.applicants === 1 ? "application" : "applications"} so far`
-      : `${position.candidates} ${position.candidates === 1 ? "candidate" : "candidates"}`;
+      ? tn(position.applicants, "{0} application so far", "{0} applications so far")
+      : tn(position.candidates, "{0} candidate", "{0} candidates");
   const status = applied ? APPLICATION_STATUS[applied] : null;
   return (
     <View style={[styles.card, applied && styles.cardMine]}>
@@ -200,9 +189,9 @@ function PositionCard({ position, phase, applied, onApply }) {
         <Text style={styles.metaText}>{count}</Text>
       </View>
       {status ? (
-        <Pill label={`Your application · ${status.label}`} {...toneColors(c, status.tone)} />
+        <Pill label={t("Your application · {0}", [status.label])} {...toneColors(c, status.tone)} />
       ) : onApply ? (
-        <ElectionButton label="Apply for this position" onPress={onApply} accessibilityLabel={`Apply for ${position.name}`} />
+        <ElectionButton label={t("Apply for this position")} onPress={onApply} accessibilityLabel={t("Apply for {0}", [position.name])} />
       ) : null}
     </View>
   );

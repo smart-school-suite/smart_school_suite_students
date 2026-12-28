@@ -19,6 +19,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { examRangeLabel, examWindow, localDate, papersOn, toExamPapers } from "../../utils/examTimetable";
 import { compareDay, formatClock, getDaySchedule } from "../../utils/schedule";
+import { dateLocale, t, tn } from "../../i18n/t";
 
 const addDays = (date, n) => {
   const d = new Date(date);
@@ -62,7 +63,7 @@ function TopBar({ onDownload, resit }) {
   };
   return (
     <View style={styles.topBar}>
-      <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.iconButton}>
+      <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.iconButton}>
         <Back width={24} height={24} color={p.textPrimary} />
       </Pressable>
       {onDownload ? (
@@ -70,11 +71,11 @@ function TopBar({ onDownload, resit }) {
           onPress={onDownload}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={resit ? "Download the resit timetable as a PDF" : "Download Form B or the timetable as a PDF"}
+          accessibilityLabel={resit ? t("Download the resit timetable as a PDF") : t("Download Form B or the timetable as a PDF")}
           style={({ pressed }) => [styles.download, pressed && styles.pressed]}
         >
           <Download width={18} height={18} color={p.scheme === "dark" ? p.primaryText : p.primary} />
-          <Text style={styles.downloadText}>PDF</Text>
+          <Text style={styles.downloadText}>{t("PDF")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -85,7 +86,7 @@ function Title({ resit }) {
   const styles = useThemedStyles(makeStyles);
   return (
     <Text style={styles.title} accessibilityRole="header">
-      {resit ? "Resit timetable" : "Exam timetable"}
+      {resit ? t("Resit timetable") : t("Exam timetable")}
     </Text>
   );
 }
@@ -93,7 +94,7 @@ function Title({ resit }) {
 function Loading({ resit }) {
   const mode = useColors().scheme;
   return (
-    <View style={{ gap: 16 }} accessibilityLabel={resit ? "Loading the resit timetable" : "Loading the exam timetable"}>
+    <View style={{ gap: 16 }} accessibilityLabel={resit ? t("Loading the resit timetable") : t("Loading the exam timetable")}>
       <Skeleton colorMode={mode} width={180} height={14} />
       <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
         {[0, 1, 2, 3, 4].map((i) => (
@@ -161,11 +162,11 @@ function ExamTimetableContent({ resit }) {
         ) : (
           <EmptyState
             mascot="sad"
-            title="Timetable not published yet"
+            title={t("Timetable not published yet")}
             message={
               resit
-                ? "Your resit papers will show here once your school publishes the resit timetable."
-                : "Your exam papers will show here once your school publishes the timetable. You can still download your Form B."
+                ? t("Your resit papers will show here once your school publishes the resit timetable.")
+                : t("Your exam papers will show here once your school publishes the timetable. You can still download your Form B.")
             }
           />
         )}
@@ -192,8 +193,8 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
   const examDays = useMemo(() => [...new Set(papers.map((p) => p.date))], [papers]);
   const dayNumber = examDays.indexOf(papers.find((p) => compareDay(localDate(p.date), selected) === 0)?.date) + 1;
   const summary = [
-    dayNumber ? `${resit ? "Resit" : "Exam"} day ${dayNumber} of ${examDays.length}` : null,
-    agenda.length ? `${agenda.length} ${agenda.length === 1 ? "paper" : "papers"}` : null,
+    dayNumber ? (resit ? t("Resit day {0} of {1}", [dayNumber, examDays.length]) : t("Exam day {0} of {1}", [dayNumber, examDays.length])) : null,
+    agenda.length ? tn(agenda.length, "{0} paper", "{0} papers") : null,
     agenda.length
       ? `${formatClock(agenda[0].start)} – ${formatClock(agenda[agenda.length - 1].end)}`.replace(/ (AM|PM)/g, " $1")
       : null,
@@ -201,14 +202,14 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
     .filter(Boolean)
     .join(" · ");
   const dayTitle = isToday
-    ? "Today"
+    ? t("Today")
     : compareDay(selected, addDays(now, 1)) === 0
-      ? "Tomorrow"
-      : selected.toLocaleDateString("en-GB", { weekday: "long" });
-  const weekday = selected.toLocaleDateString("en-GB", { weekday: "long" });
-  const longDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+      ? t("Tomorrow")
+      : selected.toLocaleDateString(dateLocale(), { weekday: "long" });
+  const weekday = selected.toLocaleDateString(dateLocale(), { weekday: "long" });
+  const longDate = (d) => d.toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" });
   // "First Semester Exam Timetable"; the semester only when the name lacks it.
-  const name = exam.exam_name || (resit ? "Resit" : "Exam");
+  const name = exam.exam_name || (resit ? t("Resit") : t("Exam"));
   const subtitle = exam.semester && !name.toLowerCase().includes(String(exam.semester).toLowerCase()) ? `${name} · ${exam.semester}` : name;
 
   const listRef = useRef(null);
@@ -231,7 +232,7 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
           <View
             style={styles.rangePill}
             accessible
-            accessibilityLabel={`The ${resit ? "resits" : "exams"} run from ${longDate(period.firstDay)} to ${longDate(period.lastDay)}`}
+            accessibilityLabel={(resit ? t("The resits run from {0} to {1}", [longDate(period.firstDay), longDate(period.lastDay)]) : t("The exams run from {0} to {1}", [longDate(period.firstDay), longDate(period.lastDay)]))}
           >
             <CalendarLine width={16} height={16} color={palette.textPrimary} />
             <Text style={styles.rangeText} numberOfLines={1}>
@@ -239,9 +240,7 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
             </Text>
           </View>
         </View>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {subtitle} Timetable
-        </Text>
+        <Text style={styles.subtitle} numberOfLines={1}>{t("{0} Timetable", [subtitle])}</Text>
 
         <DateWheel
           selected={selected}
@@ -258,7 +257,7 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
               {dayTitle}
               <Text style={styles.dayDate}>
                 {"  "}
-                {selected.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}
+                {selected.toLocaleDateString(dateLocale(), { day: "numeric", month: "long" })}
               </Text>
             </Text>
             {summary ? <Text style={styles.daySummary}>{summary}</Text> : null}
@@ -270,7 +269,7 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
               hitSlop={8}
               style={({ pressed }) => [styles.todayButton, pressed && styles.pressed]}
             >
-              <Text style={styles.todayText}>Today</Text>
+              <Text style={styles.todayText}>{t("Today")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -289,14 +288,14 @@ function ExamTimetableView({ exam, resit, papers, period, refreshing, onRefresh,
         {agenda.length ? (
           <View style={styles.agenda} key={dayKey}>
             {agenda.map((item, i) => (
-              <LectureRow key={item.id} item={item} index={i} isToday={isToday} showCredit personRole="Invigilator" />
+              <LectureRow key={item.id} item={item} index={i} isToday={isToday} showCredit personRole={t("Invigilator")} />
             ))}
           </View>
         ) : (
           <EmptyState
             mascot="happy"
-            title={`No papers ${isToday ? "today" : `on ${weekday}`}`}
-            message="A day to revise. Pick a marked day to see its papers."
+            title={t("No papers {0}", [isToday ? "today" : `on ${weekday}`])}
+            message={t("A day to revise. Pick a marked day to see its papers.")}
           />
         )}
       </Animated.ScrollView>

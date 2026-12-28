@@ -14,6 +14,7 @@ import { formatDate, getTimeLeftToStart } from "../../utils/functions";
 import Pill from "../home/Pill";
 import { softTone, tagTone } from "../../theme/palette";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { t } from "../../i18n/t";
 // Where the exam stands today, for the status pill.
 export function examStatus(startDate, endDate) {
   const toDate = (d) => {
@@ -29,9 +30,9 @@ export function examStatus(startDate, endDate) {
     return { label: getTimeLeftToStart(startDate), color: colorPrimitives.primary[700], backgroundColor: colorPrimitives.primary[100] };
   }
   if (end && now > end) {
-    return { label: "Ended", color: colorPrimitives.light.colorTextMuted, backgroundColor: "#eef1f3" };
+    return { label: t("Ended"), color: colorPrimitives.light.colorTextMuted, backgroundColor: "#eef1f3" };
   }
-  if (start) return { label: "Ongoing", color: "#1f7a1f", backgroundColor: colorPrimitives.success[100] };
+  if (start) return { label: t("Ongoing"), color: "#1f7a1f", backgroundColor: colorPrimitives.success[100] };
   return null;
 }
 
@@ -64,7 +65,7 @@ export function ExamCard(props) {
       // On the web a button role renders <button>, which cannot hold the
       // options and arrow buttons inside the card.
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-      accessibilityHint="Shows the exam details"
+      accessibilityHint={t("Shows the exam details")}
       style={({ pressed }) => [examStyles.card, pressed && { opacity: 0.92 }]}
     >
       <View style={examStyles.topRow}>
@@ -80,7 +81,7 @@ export function ExamCard(props) {
         <Pressable
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="Exam options"
+          accessibilityLabel={t("Exam options")}
           style={({ pressed }) => [examStyles.optionBtn, pressed && { backgroundColor: p.pressed }]}
           onPress={() => SheetManager.show("exam-action-sheet", { payload: { ...payload, scheme: p.scheme } })}
         >
@@ -114,7 +115,7 @@ export function ExamCard(props) {
             <CalendarLine width={20} height={20} color={p.primaryText} />
           </View>
           <View style={{ flexShrink: 1 }}>
-            <Text style={examStyles.dateLabel}>Exam period</Text>
+            <Text style={examStyles.dateLabel}>{t("Exam period")}</Text>
             <View style={examStyles.inline}>
               <Text style={examStyles.dateValue}>{formatDate(props.start_date)}</Text>
               <Dash width={14} height={14} color={p.textPrimary} />
@@ -124,7 +125,7 @@ export function ExamCard(props) {
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={`Open ${name}`}
+          accessibilityLabel={t("Open {0}", [name])}
           style={examStyles.openBtn}
           onPress={open}
         >
@@ -210,12 +211,12 @@ export function ExamResultCard(props) {
           <Announcement color={colorPrimitives.primary[700]} width={20} height={20} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={resultStyles.title}>{examDisplayName(props.result_title ?? "Results are out")}</Text>
+          <Text style={resultStyles.title}>{examDisplayName(props.result_title ?? t("Results are out"))}</Text>
           {props.result_message ? <Text style={resultStyles.body}>{props.result_message}</Text> : null}
         </View>
       </View>
       <TouchableOpacity style={resultStyles.button} accessibilityRole="button" onPress={open}>
-        <Text style={resultStyles.buttonText}>View results</Text>
+        <Text style={resultStyles.buttonText}>{t("View results")}</Text>
       </TouchableOpacity>
     </View>
   );

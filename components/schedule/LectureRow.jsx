@@ -15,16 +15,17 @@ import { TAG_COLORS } from "../../utils/tagColors";
 import { JointPill, lecturerInitials } from "../course/courseParts";
 import Pill from "../home/Pill";
 import Avatar from "../ui/Avatar";
+import { t as tr, tn } from "../../i18n/t";
 
 // A live lecture keeps the normal card and border (red would feel urgent);
 // only its Live tag says so, and its progress runs in calm green. The next
 // one is outlined in primary; finished ones fade. Colours come from the
 // theme scope (light outside one, e.g. on Home).
 const statusStyles = (p) => ({
-  ongoing: { border: p.border, pill: { label: "Live", color: p.liveText, backgroundColor: p.liveSoft, live: true } },
-  next: { border: p.primaryBorder, pill: { label: "Up next", color: p.primaryText, backgroundColor: p.primarySoft } },
+  ongoing: { border: p.border, pill: { label: tr("Live"), color: p.liveText, backgroundColor: p.liveSoft, live: true } },
+  next: { border: p.primaryBorder, pill: { label: tr("Up next"), color: p.primaryText, backgroundColor: p.primarySoft } },
   upcoming: { border: p.border, pill: null },
-  done: { border: p.border, pill: { label: "Done", color: p.textMuted, backgroundColor: p.cardMuted } },
+  done: { border: p.border, pill: { label: tr("Done"), color: p.textMuted, backgroundColor: p.cardMuted } },
 });
 
 // Rows slide in one after the other when a day opens.
@@ -70,8 +71,8 @@ function Dashes({ color }) {
 function Countdown({ item, status }) {
   const styles = useThemedStyles(makeStyles);
   const p = useColors();
-  if (status === "ongoing") return <Text style={[styles.countdown, { color: p.successText }]}>Ends {formatCountdown(item.msToEnd)}</Text>;
-  if (status === "next") return <Text style={[styles.countdown, { color: p.primaryText }]}>Starts {formatCountdown(item.msToStart)}</Text>;
+  if (status === "ongoing") return <Text style={[styles.countdown, { color: p.successText }]}>{tr("Ends {0}", [formatCountdown(item.msToEnd)])}</Text>;
+  if (status === "next") return <Text style={[styles.countdown, { color: p.primaryText }]}>{tr("Starts {0}", [formatCountdown(item.msToStart)])}</Text>;
   return null;
 }
 
@@ -108,7 +109,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
         disabled={!onPress}
         accessibilityRole={Platform.OS === "web" || !onPress ? undefined : "button"}
         accessibilityLabel={`${item.course_title}${item.is_joint ? ", joint course" : ""}, ${formatClock(item.start)} to ${formatClock(item.end)}${item.hall_name ? ` in ${item.hall_name}` : ""}${item.teacher_name ? `, ${personRole ? `${personRole.toLowerCase()} ` : "with "}${item.teacher_name}` : ""}`}
-        accessibilityHint={onPress ? "Shows the lecture details" : undefined}
+        accessibilityHint={onPress ? tr("Shows the lecture details") : undefined}
         style={({ pressed }) => [
           styles.card,
           { borderColor: v.border, borderWidth: status === "next" ? 1.5 : 1 },
@@ -129,7 +130,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
                 />
               );
             })}
-            {item.isLab ? <Pill label="Lab" {...tagTone(TAG_COLORS.slate, p)} /> : null}
+            {item.isLab ? <Pill label={tr("Lab")} {...tagTone(TAG_COLORS.slate, p)} /> : null}
             {item.is_joint ? <JointPill /> : null}
           </View>
           {isToday && v.pill ? (
@@ -158,7 +159,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
             <View style={styles.inline}>
               <Star width={16} height={16} color={sub} style={styles.icon} />
               <Text style={[styles.metaText, { color: sub }]} numberOfLines={1}>
-                {`${item.course_credit} ${Number(item.course_credit) === 1 ? "credit" : "credits"}`}
+                {tn(item.course_credit, "{0} credit", "{0} credits")}
               </Text>
             </View>
           ) : null}
@@ -216,7 +217,7 @@ export function LectureRow({ item, index = 0, isToday, onPress, showCredit = fal
 // (no class, the time is the student's own).
 const gapTones = (p) => ({
   break: {
-    title: "Break",
+    title: tr("Break"),
     Icon: CupLine,
     card: { backgroundColor: p.breakCard, borderColor: p.breakBorder, borderStyle: "solid" },
     tile: p.breakTile,
@@ -225,13 +226,13 @@ const gapTones = (p) => ({
     hint: null,
   },
   free: {
-    title: "Free period",
+    title: tr("Free period"),
     Icon: BookLine,
     card: { backgroundColor: p.freeCard, borderColor: p.freeBorder, borderStyle: "dashed" },
     tile: p.freeTile,
     icon: p.freeIcon,
     rail: p.freeRail,
-    hint: "No class scheduled",
+    hint: tr("No class scheduled"),
   },
 });
 
@@ -256,8 +257,8 @@ function GapRow({ kind, item, index = 0, now, isToday }) {
   const live = status === "ongoing";
   const done = status === "done";
   // Non-breaking spaces keep "until 1:00 PM" together when the line wraps.
-  const until = `until ${formatClock(item.end).replace(" ", " ")}`;
-  const detail = live ? `Ends ${formatCountdown(item.end - now)}` : `${formatDuration(item.minutes)} · ${until}`;
+  const until = tr("until {0}", [formatClock(item.end).replace(" ", " ")]);
+  const detail = live ? tr("Ends {0}", [formatCountdown(item.end - now)]) : `${formatDuration(item.minutes)} · ${until}`;
 
   return (
     <Animated.View entering={entering(index)} style={styles.row}>
@@ -287,7 +288,7 @@ function GapRow({ kind, item, index = 0, now, isToday }) {
             </Text>
           ) : null}
         </View>
-        {live ? <Pill label="Now" color={tone.icon} backgroundColor={p.card} style={styles.status} /> : null}
+        {live ? <Pill label={tr("Now")} color={tone.icon} backgroundColor={p.card} style={styles.status} /> : null}
       </View>
     </Animated.View>
   );

@@ -15,14 +15,15 @@ import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { formatDay } from "../../../utils/additionalFeeData";
 import { registrationTotals, toRegistrationFees } from "../../../utils/registrationFeeData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
+import { t, tn } from "../../../i18n/t";
 
 /** Label and colours per state: fern once paid, red while unpaid, neutral when written off. */
 const stateTone = (state, c) =>
   ({
-    paid: { label: "Paid", fg: c.successText, bg: c.successSoft },
-    unpaid: { label: "Unpaid", fg: c.dangerStrong, bg: c.dangerSoft },
-    writtenOff: { label: "Written off", fg: c.textSecondary, bg: c.chip },
-  })[state] ?? { label: "Unpaid", fg: c.dangerStrong, bg: c.dangerSoft };
+    paid: { label: t("Paid"), fg: c.successText, bg: c.successSoft },
+    unpaid: { label: t("Unpaid"), fg: c.dangerStrong, bg: c.dangerSoft },
+    writtenOff: { label: t("Written off"), fg: c.textSecondary, bg: c.chip },
+  })[state] ?? { label: t("Unpaid"), fg: c.dangerStrong, bg: c.dangerSoft };
 
 /** What is left to pay, or that everything is paid. */
 function Summary({ totals, currency, count }) {
@@ -31,22 +32,22 @@ function Summary({ totals, currency, count }) {
   const clear = totals.outstanding <= 0;
   return (
     <View style={styles.summary}>
-      <Text style={styles.summaryLabel}>{clear ? "Registration fees" : "Left to pay"}</Text>
+      <Text style={styles.summaryLabel}>{clear ? t("Registration fees") : t("Left to pay")}</Text>
       {clear ? (
         <View style={styles.clearRow}>
           <CheckFilled width={24} height={24} color={c.success} />
-          <Text style={styles.clearText}>All paid</Text>
+          <Text style={styles.clearText}>{t("All paid")}</Text>
         </View>
       ) : (
-        <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.outstanding)} ${currency} left to pay`}>
+        <Text style={styles.summaryAmount} accessibilityLabel={t("{0} {1} left to pay", [formatAmount(totals.outstanding), currency])}>
           {formatAmount(totals.outstanding)}
           <Text style={styles.summaryCurrency}> {currency}</Text>
         </Text>
       )}
       <Text style={styles.summaryMeta}>
         {clear
-          ? `${formatAmount(totals.paid)} ${currency} paid across ${count} ${count === 1 ? "level" : "levels"}`
-          : `${totals.toPay} ${totals.toPay === 1 ? "fee" : "fees"} to pay · ${totals.settled} of ${count} paid`}
+          ? tn(count, "{1} {2} paid across {0} level", "{1} {2} paid across {0} levels", [formatAmount(totals.paid), currency])
+          : tn(totals.toPay, "{0} fee to pay · {1} of {2} paid", "{0} fees to pay · {1} of {2} paid", [totals.settled, count])}
       </Text>
     </View>
   );
@@ -56,19 +57,19 @@ function FeeRow({ fee, currency, last }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const tone = stateTone(fee.state, c);
-  const meta = [fee.specialty, fee.billedAt ? `Billed ${formatDay(fee.billedAt, true)}` : null].filter(Boolean).join(" · ");
+  const meta = [fee.specialty, fee.billedAt ? t("Billed {0}", [formatDay(fee.billedAt, true)]) : null].filter(Boolean).join(" · ");
   const partPaid = fee.state === "unpaid" && fee.amountPaid > 0;
   const status =
     fee.state === "paid" && fee.paidAt
-      ? `Paid ${formatDay(fee.paidAt, true)}`
+      ? t("Paid {0}", [formatDay(fee.paidAt, true)])
       : partPaid
-        ? `${formatAmount(fee.amount - fee.amountPaid)} left`
+        ? t("{0} left", [formatAmount(fee.amount - fee.amountPaid)])
         : tone.label;
   return (
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={`${fee.title} registration fee, ${formatAmount(fee.amount)} ${currency}, ${status}`}
+      accessibilityLabel={t("{0} registration fee, {1} {2}, {3}", [fee.title, formatAmount(fee.amount), currency, status])}
     >
       <View style={[styles.icon, { backgroundColor: fee.state === "paid" ? c.successSoft : c.primarySoft }]}>
         <UserPlusFilled width={20} height={20} color={fee.state === "paid" ? c.successText : c.primaryText} />
@@ -130,12 +131,10 @@ function RegistrationFeeContent() {
         }
       >
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Registration fees
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Registration fees")}</Text>
         </View>
 
         {isLoading || !user?.id ? (
@@ -147,7 +146,7 @@ function RegistrationFeeContent() {
             <Summary totals={totals} currency={currency} count={fees.length} />
 
             <View style={{ gap: 8 }}>
-              <Text style={styles.sectionTitle}>By level</Text>
+              <Text style={styles.sectionTitle}>{t("By level")}</Text>
               <View style={styles.card}>
                 {fees.map((fee, i) => (
                   <FeeRow key={fee.id} fee={fee} currency={currency} last={i === fees.length - 1} />
@@ -159,13 +158,13 @@ function RegistrationFeeContent() {
               <InfoLine width={18} height={18} color={c.accentIcon} />
               <Text style={styles.noteText}>
                 {totals.outstanding > 0
-                  ? "Pay at your school's finance office. A fee shows as paid here once the payment is recorded."
-                  : "Your school bills a registration fee each time you move up a level. Receipts are under Transactions."}
+                  ? t("Pay at your school's finance office. A fee shows as paid here once the payment is recorded.")
+                  : t("Your school bills a registration fee each time you move up a level. Receipts are under Transactions.")}
               </Text>
             </View>
           </>
         ) : (
-          <EmptyState mascot="sad" title="No registration fees" message="Registration fees your school bills will show here." />
+          <EmptyState mascot="sad" title={t("No registration fees")} message={t("Registration fees your school bills will show here.")} />
         )}
       </ScrollView>
     </SafeAreaView>

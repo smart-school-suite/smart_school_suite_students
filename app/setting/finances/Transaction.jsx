@@ -22,8 +22,11 @@ import {
   transactionTotals,
 } from "../../../utils/transactionData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
+import { t as tr, tn } from "../../../i18n/t";
 
-const FILTERS = [{ key: "all", label: "All" }, ...Object.entries(KINDS).map(([key, k]) => ({ key, label: k.label }))];
+const FILTERS = [{ key: "all", get label() {
+    return tr("All");
+  } }, ...Object.entries(KINDS).map(([key, k]) => ({ key, get label() { return k.label; } }))];
 
 /** Everything paid so far, and how it splits between tuition, registration and other fees. */
 function Summary({ totals, currency }) {
@@ -34,14 +37,14 @@ function Summary({ totals, currency }) {
   return (
     <View style={styles.summary}>
       <View style={{ gap: 2 }}>
-        <Text style={styles.summaryLabel}>Total paid</Text>
-        <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.total)} ${currency} paid in total`}>
+        <Text style={styles.summaryLabel}>{tr("Total paid")}</Text>
+        <Text style={styles.summaryAmount} accessibilityLabel={tr("{0} {1} paid in total", [formatAmount(totals.total), currency])}>
           {formatAmount(totals.total)}
           <Text style={styles.summaryCurrency}> {currency}</Text>
         </Text>
         <Text style={styles.summaryMeta}>
-          {totals.count} {totals.count === 1 ? "payment" : "payments"}
-          {last ? ` · last ${last}` : ""}
+          {tn(totals.count, "{0} payment", "{0} payments")}
+          {last ? tr(" · last {0}", [last]) : ""}
         </Text>
       </View>
 
@@ -77,7 +80,7 @@ function TransactionRow({ item, currency, last, onPress }) {
       onPress={onPress}
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       accessibilityLabel={`${item.title}, ${formatAmount(item.amount)} ${currency}${meta ? `, ${meta}` : ""}`}
-      accessibilityHint="Shows the receipt"
+      accessibilityHint={tr("Shows the receipt")}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <TransactionIcon kind={item.kind} />
@@ -144,12 +147,10 @@ function TransactionContent() {
         }
       >
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={tr("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Transactions
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{tr("Transactions")}</Text>
         </View>
 
         {isLoading || !user?.id ? (
@@ -203,7 +204,7 @@ function TransactionContent() {
             </View>
           </>
         ) : (
-          <EmptyState mascot="sad" title="No payments yet" message="Fees you pay will be listed here with a receipt." />
+          <EmptyState mascot="sad" title={tr("No payments yet")} message={tr("Fees you pay will be listed here with a receipt.")} />
         )}
       </ScrollView>
     </SafeAreaView>

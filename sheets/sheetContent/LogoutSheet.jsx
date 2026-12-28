@@ -8,6 +8,7 @@ import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avata
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useAuth } from "../../context/authContext";
 import { getDisplayName } from "../../utils/student";
+import { t } from "../../i18n/t";
 
 /**
  * Asks before signing out. Opened with SheetManager.show("logout-sheet").
@@ -54,12 +55,8 @@ function LogoutSheetBody(props) {
         </View>
 
         <View style={{ gap: 6, alignItems: "center" }}>
-          <Text style={styles.title} accessibilityRole="header">
-            Log out?
-          </Text>
-          <Text style={styles.message}>
-            You will need your email, password and a verification code to sign in again.
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Log out?")}</Text>
+          <Text style={styles.message}>{t("You will need your email, password and a verification code to sign in again.")}</Text>
         </View>
 
         {user ? (
@@ -68,12 +65,12 @@ function LogoutSheetBody(props) {
               sources={getAvatarSources(user)}
               initials={getInitials(user?.first_name, user?.last_name, user?.name)}
               size={40}
-              accessibilityLabel={name ? `${name}'s profile picture` : "Profile picture"}
+              accessibilityLabel={name ? t("{0}'s profile picture", [name]) : t("Profile picture")}
             />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.accountLabel}>Signed in as</Text>
+              <Text style={styles.accountLabel}>{t("Signed in as")}</Text>
               <Text style={styles.accountName} numberOfLines={1}>
-                {name || "Student"}
+                {name || t("Student")}
               </Text>
               {user?.email ? (
                 <Text style={styles.accountEmail} numberOfLines={1}>
@@ -92,7 +89,7 @@ function LogoutSheetBody(props) {
             accessibilityState={{ disabled: pending, busy: pending }}
             style={({ pressed }) => [styles.button, styles.danger, (pressed || pending) && { opacity: 0.85 }]}
           >
-            {pending ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.dangerText}>Log out</Text>}
+            {pending ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.dangerText}>{t("Log out")}</Text>}
           </Pressable>
           <Pressable
             onPress={close}
@@ -100,7 +97,7 @@ function LogoutSheetBody(props) {
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.pressed }]}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>{t("Cancel")}</Text>
           </Pressable>
         </View>
       </View>

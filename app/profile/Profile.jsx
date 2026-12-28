@@ -25,6 +25,7 @@ import { useGetProfileDetail } from "../../hooks/api/profile/useGetProfileDetail
 import { toProfileSections } from "../../utils/profileData";
 import { EDITABLE_FIELDS, usernameHandle } from "../../utils/profileEdit";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
+import { t as tr } from "../../i18n/t";
 
 const ICONS = {
   school: SchoolFilled,
@@ -57,12 +58,12 @@ function InfoRow({ row, last, onEdit }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.label}>{row.label}</Text>
           <Text style={[styles.value, !row.value && styles.missing]} numberOfLines={2}>
-            {row.value ?? (onEdit ? "Add yours" : "Not provided")}
+            {row.value ?? (onEdit ? tr("Add yours") : tr("Not provided"))}
           </Text>
         </View>
         {onEdit ? (
           <>
-            <Text style={styles.editHint}>Edit</Text>
+            <Text style={styles.editHint}>{tr("Edit")}</Text>
             <Forward width={16} height={16} color={c.textSecondary} />
           </>
         ) : null}
@@ -71,7 +72,7 @@ function InfoRow({ row, last, onEdit }) {
   );
   if (!onEdit) {
     return (
-      <View accessible accessibilityLabel={`${row.label}: ${row.value ?? "not provided"}`}>
+      <View accessible accessibilityLabel={`${row.label}: ${row.value ?? tr("not provided")}`}>
         {content(false)}
       </View>
     );
@@ -80,8 +81,8 @@ function InfoRow({ row, last, onEdit }) {
     <Pressable
       onPress={onEdit}
       accessibilityRole="button"
-      accessibilityLabel={`${row.label}: ${row.value ?? "not provided"}`}
-      accessibilityHint={`Change your ${row.label.toLowerCase()}`}
+      accessibilityLabel={`${row.label}: ${row.value ?? tr("not provided")}`}
+      accessibilityHint={tr("Change your {0}", [row.label.toLowerCase()])}
     >
       {({ pressed }) => content(pressed)}
     </Pressable>
@@ -130,7 +131,7 @@ function ProfileContent() {
 
   // The header falls back to the signed-in user while the profile loads.
   const person = profile ?? authUser;
-  const name = getDisplayName(person) || "Student";
+  const name = getDisplayName(person) || tr("Student");
   const academic = getAcademicLine(person);
   const handle = usernameHandle(person?.username);
 
@@ -166,27 +167,23 @@ function ProfileContent() {
         }
       >
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={tr("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            My account
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{tr("My account")}</Text>
           <Pressable
             onPress={() => edit()}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Edit profile"
+            accessibilityLabel={tr("Edit profile")}
             style={styles.editButton}
           >
-            <Text style={styles.editButtonText}>Edit</Text>
+            <Text style={styles.editButtonText}>{tr("Edit")}</Text>
           </Pressable>
         </View>
 
         {updated ? (
-          <Notice tone="success" title="Profile updated">
-            Your changes are saved.
-          </Notice>
+          <Notice tone="success" title={tr("Profile updated")}>{tr("Your changes are saved.")}</Notice>
         ) : null}
 
         <View style={styles.hero}>

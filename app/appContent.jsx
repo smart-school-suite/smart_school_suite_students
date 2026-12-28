@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import PushNotificationsBridge from "../components/PushNotificationsBridge";
+import { t } from "../i18n/t";
 
 const AppContent = () => {
   const router = useRouter();
@@ -36,7 +37,7 @@ const AppContent = () => {
           <Stack.Screen name="notification" />
           <Stack.Screen
             name="modal"
-            options={{ presentation: "modal", title: "Modal" }}
+            options={{ presentation: "modal", title: t("Modal") }}
           />
         </Stack.Protected>
         {/* Sign-in screens: left automatically once the student is signed in.

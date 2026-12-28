@@ -1,3 +1,4 @@
+import { dateLocale, t, tn } from "../i18n/t";
 // The student's account activation (what the school calls the student's
 // subscription). The API refuses a student without an active one with
 // 403 and the error code below, on sign-in and on every student route; the
@@ -21,12 +22,12 @@ export const inactiveInfo = (error) => {
   const expired = status === "expired" || /expired/i.test(data?.errors?.description ?? "");
   return {
     status: expired ? "expired" : "not_activated",
-    title: expired ? "Your account activation has expired" : "Your account is not activated",
+    title: expired ? t("Your account activation has expired") : t("Your account is not activated"),
     description:
       data?.errors?.description ||
       (expired
-        ? "Your student account activation has expired. Please contact your school administration to activate your account again."
-        : "Your student account has not been activated yet. Please contact your school administration to activate your account."),
+        ? t("Your student account activation has expired. Please contact your school administration to activate your account again.")
+        : t("Your student account has not been activated yet. Please contact your school administration to activate your account.")),
     expiresAt: data?.data?.subscription?.expires_at ?? null,
   };
 };
@@ -35,7 +36,7 @@ const day = (iso) => {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
 };
 
 /**
@@ -47,26 +48,26 @@ export const activationView = (summary) => {
   if (!summary) return null;
   const daysLeft = Number(summary.days_left ?? 0);
   const rows = [];
-  if (summary.academic_year) rows.push({ label: "Academic year", value: summary.academic_year });
-  if (day(summary.activated_at)) rows.push({ label: "Activated on", value: day(summary.activated_at) });
+  if (summary.academic_year) rows.push({ label: t("Academic year"), value: summary.academic_year });
+  if (day(summary.activated_at)) rows.push({ label: t("Activated on"), value: day(summary.activated_at) });
   if (day(summary.expires_at)) {
-    rows.push({ label: summary.active ? "Valid until" : "Expired on", value: day(summary.expires_at) });
+    rows.push({ label: summary.active ? t("Valid until") : t("Expired on"), value: day(summary.expires_at) });
   }
 
   if (summary.active) {
     const soon = daysLeft <= 30;
     return {
       tone: soon ? "warn" : "ok",
-      badge: soon ? "Ending soon" : "Active",
+      badge: soon ? t("Ending soon") : t("Active"),
       headline:
-        daysLeft === 0 ? "Ends today" : daysLeft === 1 ? "1 day left" : `${daysLeft} days left`,
+        daysLeft === 0 ? t("Ends today") : tn(daysLeft, "{0} day left", "{0} days left"),
       rows,
     };
   }
   return {
     tone: "danger",
-    badge: summary.status === "expired" ? "Expired" : "Not activated",
-    headline: "Contact your school administration to activate your account.",
+    badge: summary.status === "expired" ? t("Expired") : t("Not activated"),
+    headline: t("Contact your school administration to activate your account."),
     rows,
   };
 };

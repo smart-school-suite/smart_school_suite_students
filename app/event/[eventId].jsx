@@ -18,6 +18,7 @@ import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { toEventDetail } from "../../utils/eventData";
 import { describeApiError } from "../../utils/safe";
 import RichContent from "../../components/ui/RichContent";
+import { t, tn } from "../../i18n/t";
 
 // Shown for an event without a picture (the same as on Home).
 const EVENT_IMAGE = require("../../assets/images/event-img.jpg");
@@ -67,7 +68,7 @@ function EventDetailContent() {
     <Pressable
       onPress={goBack}
       accessibilityRole="button"
-      accessibilityLabel="Go back"
+      accessibilityLabel={t("Go back")}
       hitSlop={8}
       style={({ pressed }) => [styles.back, { top: insets.top + 8 }, pressed && styles.backPressed]}
     >
@@ -88,16 +89,16 @@ function EventDetailContent() {
           {failed ? (
             <View style={styles.problem}>
               <Text style={styles.problemTitle}>
-                {!eventId || problem?.kind === "notFound" ? "This event isn’t available" : problem.title}
+                {!eventId || problem?.kind === "notFound" ? t("This event isn’t available") : problem.title}
               </Text>
               <Text style={styles.problemText}>
                 {!eventId || problem?.kind === "notFound"
-                  ? "It may have been removed, or you weren’t invited to it."
+                  ? t("It may have been removed, or you weren’t invited to it.")
                   : problem.message}
               </Text>
               {eventId && problem?.kind !== "notFound" ? (
                 <Pressable onPress={refresh} accessibilityRole="button" style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
-                  <Text style={styles.retryText}>Try again</Text>
+                  <Text style={styles.retryText}>{t("Try again")}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -123,12 +124,12 @@ function EventDetailContent() {
         : { color: c.primaryText, backgroundColor: c.primarySoft };
   const likesText =
     event.likes === 0
-      ? "Be the first to like this event"
+      ? t("Be the first to like this event")
       : event.liked
         ? event.likes === 1
-          ? "You like this event"
-          : `You and ${event.likes - 1} ${event.likes - 1 === 1 ? "other" : "others"} like this`
-        : `${event.likes} ${event.likes === 1 ? "person likes" : "people like"} this`;
+          ? t("You like this event")
+          : tn(event.likes - 1, "You and {0} other like this", "You and {0} others like this")
+        : tn(event.likes, "{0} person likes this", "{0} people like this");
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
@@ -153,20 +154,20 @@ function EventDetailContent() {
 
           <View style={styles.facts}>
             <Fact Icon={CalendarLine} title={event.when.day} text={event.when.time} />
-            {event.location ? <Fact Icon={Location} title={event.location} text="Location" /> : null}
-            {event.organizer ? <Fact Icon={UserLine} title={event.organizer} text="Organiser" /> : null}
+            {event.location ? <Fact Icon={Location} title={event.location} text={t("Location")} /> : null}
+            {event.organizer ? <Fact Icon={UserLine} title={event.organizer} text={t("Organiser")} /> : null}
           </View>
 
           {event.description ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>About this event</Text>
+              <Text style={styles.sectionTitle}>{t("About this event")}</Text>
               <RichContent html={event.description} style={styles.description} selectable />
             </View>
           ) : null}
 
           {event.tags.length ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Tags</Text>
+              <Text style={styles.sectionTitle}>{t("Tags")}</Text>
               <View style={styles.tags}>
                 {event.tags.map((tag) => (
                   <View key={tag} style={styles.tag}>
@@ -187,11 +188,11 @@ function EventDetailContent() {
           onPress={() => toggleLike.mutate(event.id)}
           accessibilityRole="button"
           accessibilityState={{ selected: event.liked }}
-          accessibilityLabel={`${event.liked ? "Unlike" : "Like"} ${event.title}, ${event.likes} ${event.likes === 1 ? "like" : "likes"}`}
+          accessibilityLabel={`${event.liked ? t("Unlike") : t("Like")} ${event.title}, ${tn(event.likes, "{0} like", "{0} likes")}`}
           style={({ pressed }) => [styles.like, event.liked && styles.likeOn, pressed && { opacity: 0.8 }]}
         >
           <Heart width={20} height={20} color={event.liked ? LIKED : c.textPrimary} />
-          <Text style={[styles.likeText, event.liked && styles.likeTextOn]}>{event.liked ? "Liked" : "Like"}</Text>
+          <Text style={[styles.likeText, event.liked && styles.likeTextOn]}>{event.liked ? t("Liked") : t("Like")}</Text>
           <Text style={[styles.likeCount, event.liked && styles.likeTextOn]}>{event.likes}</Text>
         </Pressable>
       </View>
@@ -222,7 +223,7 @@ function Gallery({ images, title }) {
             key={uri}
             source={{ uri }}
             style={[styles.heroImage, { width }]}
-            accessibilityLabel={`${title}, picture ${i + 1} of ${images.length}`}
+            accessibilityLabel={t("{0}, picture {1} of {2}", [title, i + 1, images.length])}
           />
         ))}
       </ScrollView>

@@ -1,6 +1,7 @@
 import { Skeleton } from "moti/skeleton";
 import { View } from "react-native";
 import { useColors } from "../../theme/ThemeScope";
+import { t } from "../../i18n/t";
 
 /**
  * Placeholder for a finance page while its data loads: the summary card and
@@ -17,7 +18,7 @@ export default function FinanceSkeleton({ tabs = 0, tabsFirst = false, rows = 3,
     </View>
   ) : null;
   return (
-    <View style={{ gap: 20 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View style={{ gap: 20 }} accessibilityLabel={t("Loading")} accessibilityRole="progressbar">
       {tabsFirst ? tabRow : null}
       <Skeleton colorMode={mode} width={"100%"} height={summaryHeight} radius={20} />
       {tabsFirst ? null : tabRow}

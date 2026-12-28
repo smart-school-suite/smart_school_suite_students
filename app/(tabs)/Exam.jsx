@@ -13,6 +13,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { searchExamGroups, toExamGroups, toExamTabs } from "../../utils/examData";
 import { getAcademicLine } from "../../utils/student";
+import { t as tr, tn } from "../../i18n/t";
 
 function ExamScreen() {
   return (
@@ -46,7 +47,7 @@ function ExamContent() {
   const activeTab = tabs.some((t) => t.id === tab) ? tab : "all";
   const visible = activeTab === "all" ? matches : matches.filter((g) => g.semesterId === activeTab);
   const found = visible.reduce((sum, g) => sum + g.exams.length, 0);
-  const inSemester = activeTab === "all" ? "" : ` in ${tabs.find((t) => t.id === activeTab)?.label ?? "this semester"}`;
+  const inSemester = activeTab === "all" ? "" : tr(" in {0}", [tabs.find((tab) => tab.id === activeTab)?.label ?? tr("this semester")]);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -60,9 +61,7 @@ function ExamContent() {
         }
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">
-            Exams
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{tr("Exams")}</Text>
           {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
         </View>
 
@@ -90,20 +89,20 @@ function ExamContent() {
             <SearchField
               value={query}
               onChangeText={setQuery}
-              placeholder="Search exams, e.g. CA or resit"
-              accessibilityLabel="Search exams"
+              placeholder={tr("Search exams, e.g. CA or resit")}
+              accessibilityLabel={tr("Search exams")}
             />
 
             {searching && found ? (
               <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-                {`${found} ${found === 1 ? "exam matches" : "exams match"} “${query.trim()}”${inSemester}`}
+                {tn(found, "{0} exam matches “{1}”{2}", "{0} exams match “{1}”{2}", [query.trim(), inSemester])}
               </Text>
             ) : null}
 
             {searching && !found ? (
               <EmptyState
-                title="No exams found"
-                message={`Nothing matches “${query.trim()}”${inSemester}. Try an exam type like CA or resit, or a month like Dec.`}
+                title={tr("No exams found")}
+                message={tr("Nothing matches “{0}”{1}. Try an exam type like CA or resit, or a month like Dec.", [query.trim(), inSemester])}
               />
             ) : null}
 
@@ -111,7 +110,7 @@ function ExamContent() {
               <View key={group.semesterId} style={styles.group}>
                 <SectionHeader
                   title={group.semester}
-                  caption={`${group.exams.length} ${group.exams.length === 1 ? "exam" : "exams"}`}
+                  caption={tn(group.exams.length, "{0} exam", "{0} exams")}
                 />
                 {group.exams.map((exam) => (
                   <ExamOverviewCard key={exam.exam_id} exam={exam} />
@@ -121,8 +120,8 @@ function ExamContent() {
           </>
         ) : (
           <EmptyState
-            title="No exams yet"
-            message="Your exams will appear here once your school schedules them."
+            title={tr("No exams yet")}
+            message={tr("Your exams will appear here once your school schedules them.")}
           />
         )}
       </ScrollView>

@@ -7,6 +7,7 @@ import { CacheFilled } from "../../assets/icons/CacheFilled";
 import { Tick } from "../../assets/icons/Tick";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { cachedDataSize, clearCachedData, formatBytes } from "../../utils/appCache";
+import { t } from "../../i18n/t";
 
 /**
  * Asks before clearing the loaded data, then says how much was freed.
@@ -63,29 +64,29 @@ function ClearCacheSheetBody(props) {
 
         <View style={{ gap: 6, alignItems: "center" }}>
           <Text style={styles.title} accessibilityRole="header" accessibilityLiveRegion="polite">
-            {done ? "Cache cleared" : "Clear cache?"}
+            {done ? t("Cache cleared") : t("Clear cache?")}
           </Text>
           <Text style={styles.message}>
             {done
               ? freed > 0
-                ? `Cleared about ${formatBytes(freed)}. Fresh copies load from your school as you use the app.`
-                : "Fresh copies load from your school as you use the app."
-              : "Removes the timetables, courses, results, fees and notifications the app is holding, and loads fresh copies from your school. Use it if something looks out of date."}
+                ? t("Cleared about {0}. Fresh copies load from your school as you use the app.", [formatBytes(freed)])
+                : t("Fresh copies load from your school as you use the app.")
+              : t("Removes the timetables, courses, results, fees and notifications the app is holding, and loads fresh copies from your school. Use it if something looks out of date.")}
           </Text>
         </View>
 
         {done ? null : (
           <View style={styles.box}>
             <View style={styles.boxHead}>
-              <Text style={styles.boxLabel}>Data held by the app</Text>
-              <Text style={styles.boxValue}>{size > 0 ? `About ${formatBytes(size)}` : formatBytes(size)}</Text>
+              <Text style={styles.boxLabel}>{t("Data held by the app")}</Text>
+              <Text style={styles.boxValue}>{size > 0 ? t("About {0}", [formatBytes(size)]) : formatBytes(size)}</Text>
             </View>
             <View style={styles.boxDivider} />
-            <Text style={styles.boxLabel}>Kept</Text>
+            <Text style={styles.boxLabel}>{t("Kept")}</Text>
             {KEPT.map((line) => (
               <View key={line} style={styles.keptRow}>
                 <Tick width={14} height={14} color={c.successText} />
-                <Text style={styles.keptText}>{line}</Text>
+                <Text style={styles.keptText}>{t(line)}</Text>
               </View>
             ))}
           </View>
@@ -98,7 +99,7 @@ function ClearCacheSheetBody(props) {
               accessibilityRole="button"
               style={({ pressed }) => [styles.button, styles.primary, pressed && { opacity: 0.85 }]}
             >
-              <Text style={styles.primaryText}>Done</Text>
+              <Text style={styles.primaryText}>{t("Done")}</Text>
             </Pressable>
           ) : (
             <>
@@ -109,7 +110,7 @@ function ClearCacheSheetBody(props) {
                 accessibilityState={{ disabled: busy, busy }}
                 style={({ pressed }) => [styles.button, styles.primary, (pressed || busy) && { opacity: 0.85 }]}
               >
-                {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryText}>Clear cache</Text>}
+                {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryText}>{t("Clear cache")}</Text>}
               </Pressable>
               <Pressable
                 onPress={close}
@@ -117,7 +118,7 @@ function ClearCacheSheetBody(props) {
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.button, styles.cancel, pressed && { backgroundColor: c.pressed }]}
               >
-                <Text style={styles.cancelText}>Cancel</Text>
+                <Text style={styles.cancelText}>{t("Cancel")}</Text>
               </Pressable>
             </>
           )}

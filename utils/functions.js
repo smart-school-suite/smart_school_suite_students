@@ -1,3 +1,4 @@
+import { t, tn } from "../i18n/t";
 export const formatDateAndCalculateAge = (dateString) => {
     const birthday = new Date(dateString);
 
@@ -24,7 +25,7 @@ export const formatDateAndCalculateAge = (dateString) => {
         age--;
     }
 
-    return `${formattedDate}, ${age} years Old`;
+    return t("{0}, {1} years Old", [formattedDate, age]);
 };
 
 export function formatDate(dateString, showWeekday = false) {
@@ -65,20 +66,20 @@ export const getTimeLeftToStart = (startDate) => {
   const now = new Date().getTime();
   const start = new Date(startDate).getTime();
 
-  if (isNaN(start) || now >= start) return "Started";
+  if (isNaN(start) || now >= start) return t("Started");
 
   const diffMs = start - now;
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-  if (days > 0) return `${days} ${days === 1 ? "day" : "days"} left`;
+  if (days > 0) return tn(days, "{0} day left", "{0} days left");
 
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
-  if (hours > 0) return `${hours} ${hours === 1 ? "hour" : "hours"} left`;
+  if (hours > 0) return tn(hours, "{0} hour left", "{0} hours left");
 
   const minutes = Math.floor(diffMs / (1000 * 60));
-  if (minutes > 0) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} left`;
+  if (minutes > 0) return tn(minutes, "{0} minute left", "{0} minutes left");
 
-  return "Starting now";
+  return t("Starting now");
 };
 
 // Accepts "HH:MM" or "HH:MM:SS".

@@ -3,6 +3,7 @@
 // or partial data.
 import { assetUrl } from "./assets";
 import { richTextToPlain } from "./richText";
+import { dateLocale, t as tr, tn } from "../i18n/t";
 
 const toDate = (value) => {
   if (!value) return null;
@@ -12,7 +13,7 @@ const toDate = (value) => {
 
 /** "24 Jan 2026" */
 export const eventDay = (date) =>
-  date ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  date ? date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }) : "";
 
 /** One API event -> { id, title, image, start, end, startLabel, endLabel, likes, liked, ... } or null. */
 export function toEventCard(raw, now = new Date()) {
@@ -22,7 +23,7 @@ export function toEventCard(raw, now = new Date()) {
   const images = (Array.isArray(raw.images) ? raw.images : []).map((img) => assetUrl(img?.object_key)).filter(Boolean);
   return {
     id: raw.event_id,
-    title: raw.title || "School event",
+    title: raw.title || tr("School event"),
     description: raw.description ?? "",
     location: raw.location ?? null,
     organizer: raw.organizer ?? null,
@@ -50,29 +51,29 @@ export function toEventCards(rows, now = new Date()) {
 
 const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
 const weekdayDate = (d) =>
-  d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const shortDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const clock = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  d.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const shortDate = (d) => d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
+const clock = (d) => d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
 
 /** "in 3 days", "in 5 hours", "in 20 minutes" (ms > 0). */
 const inTime = (ms) => {
   const minutes = Math.max(1, Math.round(ms / 60000));
-  if (minutes < 60) return `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  if (minutes < 60) return tn(minutes, "in {0} minute", "in {0} minutes");
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  if (hours < 24) return tn(hours, "in {0} hour", "in {0} hours");
   const days = Math.round(hours / 24);
-  return `in ${days} ${days === 1 ? "day" : "days"}`;
+  return tn(days, "in {0} day", "in {0} days");
 };
 
 /** The two lines that say when an event is: the day(s), then the time(s). */
 export function eventWhen(start, end) {
-  if (!start) return { day: "Date to be announced", time: "" };
+  if (!start) return { day: tr("Date to be announced"), time: "" };
   if (!end || sameDay(start, end)) {
     return { day: weekdayDate(start), time: end && end > start ? `${clock(start)} – ${clock(end)}` : clock(start) };
   }
   return {
-    day: `${shortDate(start)} – ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
-    time: `From ${clock(start)} on ${shortDate(start)} to ${clock(end)} on ${shortDate(end)}`,
+    day: `${shortDate(start)} – ${end.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })}`,
+    time: tr("From {0} on {1} to {2} on {3}", [clock(start), shortDate(start), clock(end), shortDate(end)]),
   };
 }
 
@@ -91,12 +92,12 @@ export function toEventDetail(raw, now = new Date()) {
   const status = card.ongoing ? "ongoing" : card.end && card.end < now ? "ended" : "upcoming";
   const statusLabel =
     status === "ongoing"
-      ? "Happening now"
+      ? tr("Happening now")
       : status === "ended"
-        ? `Ended ${eventDay(card.end)}`
+        ? tr("Ended {0}", [eventDay(card.end)])
         : card.start
-          ? `Starts ${inTime(card.start - now)}`
-          : "Coming up";
+          ? tr("Starts {0}", [inTime(card.start - now)])
+          : tr("Coming up");
   return {
     ...card,
     // The API's placeholder, or an empty editor value ("<p></p>"), means none.

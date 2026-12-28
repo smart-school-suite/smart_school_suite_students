@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 // The details a student can change about themselves (PATCH
 // auth/student/profile). The API only accepts these fields; add to the
 // list here when the API's UpdateStudentProfileService::EDITABLE grows.
@@ -6,14 +7,20 @@
 export const EDITABLE_FIELDS = [
   {
     key: "username",
-    label: "Username",
+    get label() {
+    return t("Username");
+  },
     hint: "3 to 30 characters: letters, numbers, dots, underscores and emoji.",
     placeholder: "e.g. jane.doe 🌻",
   },
   {
     key: "phone",
-    label: "Phone number",
-    hint: "Include your country code, e.g. +237 6 77 12 34 56.",
+    get label() {
+    return t("Phone number");
+  },
+    get hint() {
+    return t("Include your country code, e.g. +237 6 77 12 34 56.");
+  },
     placeholder: "+237 6 77 12 34 56",
   },
 ];
@@ -59,13 +66,13 @@ export function usernameGraphemes(value) {
 
 /** The first rule a (normalized) username breaks, as a message, or null. */
 export function usernameProblem(u) {
-  if (!u) return "Enter a username.";
+  if (!u) return t("Enter a username.");
   const g = usernameGraphemes(u);
-  if (g.length < USERNAME_MIN) return "Your username needs at least 3 characters.";
+  if (g.length < USERNAME_MIN) return t("Your username needs at least 3 characters.");
   if (g.length > USERNAME_MAX || Array.from(u).length > USERNAME_MAX_CODE_POINTS)
-    return "Your username can be at most 30 characters.";
-  if (!g.every((c) => PLAIN.test(c) || EMOJI.test(c))) return "Use only letters, numbers, dots, underscores and emoji.";
-  if (g[0] === "." || g[0] === "_") return "Start your username with a letter, number or emoji.";
+    return t("Your username can be at most 30 characters.");
+  if (!g.every((c) => PLAIN.test(c) || EMOJI.test(c))) return t("Use only letters, numbers, dots, underscores and emoji.");
+  if (g[0] === "." || g[0] === "_") return t("Start your username with a letter, number or emoji.");
   return null;
 }
 
@@ -96,8 +103,8 @@ export function validateProfileChanges(changes) {
   }
   if ("phone" in changes) {
     const p = changes.phone;
-    if (!p) errors.phone = "Enter your phone number.";
-    else if (!/^\+?[0-9]{7,15}$/.test(p)) errors.phone = "Enter a valid phone number, with the country code if you have one.";
+    if (!p) errors.phone = t("Enter your phone number.");
+    else if (!/^\+?[0-9]{7,15}$/.test(p)) errors.phone = t("Enter a valid phone number, with the country code if you have one.");
   }
   return errors;
 }

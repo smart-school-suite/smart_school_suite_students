@@ -13,6 +13,7 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { examDays, examDisplayName, examKind, examPeriod } from "../../utils/examData";
 import Pill from "../home/Pill";
 import { examStatus } from "../card/Exam";
+import { t } from "../../i18n/t";
 
 /**
  * One exam on the Exams screen, built around what a student comes here to do.
@@ -56,7 +57,7 @@ export default function ExamOverviewCard({ exam }) {
         onPress={openDetails}
         // A nested <button> is invalid on web; the menu and results are buttons.
         accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-        accessibilityHint="Shows the exam details"
+        accessibilityHint={t("Shows the exam details")}
         style={({ pressed }) => [styles.body, pressed && { opacity: 0.85 }]}
       >
         <View style={styles.top}>
@@ -72,7 +73,7 @@ export default function ExamOverviewCard({ exam }) {
             ) : null}
             {resultsOut ? (
               <Pill
-                label="Results out"
+                label={t("Results out")}
                 color={c.successText}
                 backgroundColor={c.successSoft}
                 icon={<CheckFilled width={14} height={14} color={c.successText} />}
@@ -82,7 +83,7 @@ export default function ExamOverviewCard({ exam }) {
           <Pressable
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`Options for ${name}`}
+            accessibilityLabel={t("Options for {0}", [name])}
             style={({ pressed }) => [styles.menuBtn, pressed && { backgroundColor: c.pressed }]}
             onPress={openMenu}
           >
@@ -122,17 +123,17 @@ export default function ExamOverviewCard({ exam }) {
           <Pressable
             onPress={() => go("exam-result")}
             accessibilityRole="button"
-            accessibilityLabel={`View results for ${name}`}
+            accessibilityLabel={t("View results for {0}", [name])}
             style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
           >
             <ExamScoreLine width={20} height={20} color={c.onPrimary} />
-            <Text style={styles.ctaText}>View results</Text>
+            <Text style={styles.ctaText}>{t("View results")}</Text>
             <Forward width={16} height={16} color={c.onPrimary} />
           </Pressable>
         ) : (
-          <View style={styles.pending} accessibilityLabel="Results not released yet">
+          <View style={styles.pending} accessibilityLabel={t("Results not released yet")}>
             <ClockLine width={16} height={16} color={mutedText} />
-            <Text style={[styles.pendingText, { color: mutedText }]}>Results not released yet</Text>
+            <Text style={[styles.pendingText, { color: mutedText }]}>{t("Results not released yet")}</Text>
           </View>
         )}
       </View>

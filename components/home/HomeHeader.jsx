@@ -13,6 +13,7 @@ import {
   getTuitionSummary,
 } from "../../utils/student";
 import Avatar, { getAvatarSources, getInitials } from "../ui/Avatar";
+import { t } from "../../i18n/t";
 
 function IconButton({ onPress, label, children }) {
   const styles = useThemedStyles(makeStyles);
@@ -42,25 +43,25 @@ function TuitionBalance({ user }) {
     <Pressable
       onPress={() => router.push("/setting/finances/Transaction")}
       accessibilityRole="button"
-      accessibilityHint="Opens your tuition payments"
+      accessibilityHint={t("Opens your tuition payments")}
       style={({ pressed }) => [styles.balance, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.balanceTop}>
-        <Text style={styles.balanceLabel}>Tuition fee owed</Text>
+        <Text style={styles.balanceLabel}>{t("Tuition fee owed")}</Text>
         {settled ? (
           <View style={styles.paidPill}>
             <CheckFilled width={14} height={14} color={colors.okText} />
-            <Text style={styles.paidPillText}>All paid</Text>
+            <Text style={styles.paidPillText}>{t("All paid")}</Text>
           </View>
         ) : null}
       </View>
 
       {summary ? (
-        <Text style={styles.amount} accessibilityLabel={`${formatAmount(summary.owed)} ${currency} owed`}>
+        <Text style={styles.amount} accessibilityLabel={t("{0} {1} owed", [formatAmount(summary.owed), currency])}>
           {formatAmount(summary.owed)} <Text style={styles.currency}>{currency}</Text>
         </Text>
       ) : (
-        <Text style={styles.amountUnknown}>Balance unavailable</Text>
+        <Text style={styles.amountUnknown}>{t("Balance unavailable")}</Text>
       )}
     </Pressable>
   );
@@ -85,18 +86,18 @@ export default function HomeHeader({ user }) {
         <Pressable
           onPress={() => router.push("/profile/Profile")}
           accessibilityRole="button"
-          accessibilityLabel="Open your profile"
+          accessibilityLabel={t("Open your profile")}
           style={styles.identity}
         >
           <Avatar
             sources={getAvatarSources(user)}
             initials={getInitials(user?.first_name, user?.last_name, user?.name)}
             size={48}
-            accessibilityLabel={name ? `${name}'s profile picture` : "Profile picture"}
+            accessibilityLabel={name ? t("{0}'s profile picture", [name]) : t("Profile picture")}
           />
           <View style={{ flexShrink: 1 }}>
             <Text style={styles.name} numberOfLines={1}>
-              {name || "Student"}
+              {name || t("Student")}
             </Text>
             {handle ? (
               <Text style={styles.handle} numberOfLines={1}>
@@ -108,7 +109,7 @@ export default function HomeHeader({ user }) {
 
         <View style={styles.actions}>
           <IconButton
-            label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+            label={unread ? t("Notifications, {0} unread", [unread]) : t("Notifications")}
             onPress={() => router.push("/notification/Notification")}
           >
             <BellLine width={24} height={24} color={colors.textPrimary} />
@@ -118,7 +119,7 @@ export default function HomeHeader({ user }) {
               </View>
             ) : null}
           </IconButton>
-          <IconButton label="Settings" onPress={() => router.push("/setting")}>
+          <IconButton label={t("Settings")} onPress={() => router.push("/setting")}>
             <SettingLine width={24} height={24} color={colors.textPrimary} />
           </IconButton>
         </View>

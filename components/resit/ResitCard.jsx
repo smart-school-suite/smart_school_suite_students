@@ -6,6 +6,7 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatAmount } from "../../utils/student";
 import { CourseCode } from "../course/courseParts";
 import { PaymentPill, ResultPill, attemptLabel, paymentTone } from "./resitParts";
+import { t, tn } from "../../i18n/t";
 
 /**
  * One resit: the course, the exam it comes from, how much of the fee is paid
@@ -25,9 +26,9 @@ export default function ResitCard({ resit, currency, onPress }) {
       onPress={onPress}
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       accessibilityLabel={`${resit.title}, ${resit.code}, ${
-        owing ? `${formatAmount(resit.balance)} ${currency} left to pay` : "fee paid"
+        owing ? t("{0} {1} left to pay", [formatAmount(resit.balance), currency]) : t("fee paid")
       }, ${attemptLabel(resit.attempts)}`}
-      accessibilityHint="Shows the resit details"
+      accessibilityHint={t("Shows the resit details")}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.topRow}>
@@ -53,17 +54,17 @@ export default function ResitCard({ resit, currency, onPress }) {
               {formatAmount(owing ? resit.balance : resit.fee)}
               <Text style={styles.currency}> {currency}</Text>
             </Text>
-            <Text style={styles.amountLabel}>{owing ? "left to pay" : "resit fee paid"}</Text>
+            <Text style={styles.amountLabel}>{owing ? t("left to pay") : t("resit fee paid")}</Text>
           </View>
           <Text style={styles.paidOf}>
-            {owing ? `${formatAmount(resit.paid)} of ${formatAmount(resit.fee)} paid` : "Nothing left"}
+            {owing ? t("{0} of {1} paid", [formatAmount(resit.paid), formatAmount(resit.fee)]) : t("Nothing left")}
           </Text>
         </View>
         <View
           style={styles.track}
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel="Resit fee paid"
+          accessibilityLabel={t("Resit fee paid")}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
         >
           <View style={[styles.bar, { width: `${share * 100}%`, backgroundColor: tone.bar }]} />
@@ -79,7 +80,7 @@ export default function ResitCard({ resit, currency, onPress }) {
           <View style={styles.fact}>
             <Star width={14} height={14} color={muted} />
             <Text style={styles.factText}>
-              {resit.credit} {resit.credit === 1 ? "credit" : "credits"}
+              {tn(resit.credit, "{0} credit", "{0} credits")}
             </Text>
           </View>
           <ResultPill grade={resit.grade} gradeStatus={resit.gradeStatus} />

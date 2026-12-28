@@ -15,6 +15,7 @@ import { atTime, compareDay, formatClock, getDaySchedule } from "../../utils/sch
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { courseLectures, isLecture, toSchoolDays, toSemester, toWeekAgenda, withFreePeriods } from "../../utils/scheduleData";
+import { dateLocale, t, tn } from "../../i18n/t";
 
 const addDays = (date, n) => {
   const d = new Date(date);
@@ -26,16 +27,14 @@ const addDays = (date, n) => {
 function Title() {
   const styles = useThemedStyles(makeStyles);
   return (
-    <Text style={styles.title} accessibilityRole="header">
-      Schedule
-    </Text>
+    <Text style={styles.title} accessibilityRole="header">{t("Schedule")}</Text>
   );
 }
 
 function Loading() {
   const mode = useColors().scheme;
   return (
-    <View style={{ gap: 16 }} accessibilityLabel="Loading your timetable">
+    <View style={{ gap: 16 }} accessibilityLabel={t("Loading your timetable")}>
       <Skeleton colorMode={mode} width={180} height={14} />
       <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
         {[0, 1, 2, 3, 4].map((i) => (
@@ -106,8 +105,8 @@ function ScheduleContent() {
         ) : (
           <EmptyState
             mascot="sad"
-            title="No timetable yet"
-            message="Your lectures will show here once your school sets up your semester."
+            title={t("No timetable yet")}
+            message={t("Your lectures will show here once your school sets up your semester.")}
           />
         )}
       </View>
@@ -146,8 +145,8 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
   const lectures = agenda.filter(isLecture);
   const weekNumber = semester.weekOf(selected);
   const summary = [
-    weekNumber ? `Week ${weekNumber} of ${semester.weeks}` : null,
-    lectures.length ? `${lectures.length} ${lectures.length === 1 ? "lecture" : "lectures"}` : null,
+    weekNumber ? t("Week {0} of {1}", [weekNumber, semester.weeks]) : null,
+    lectures.length ? tn(lectures.length, "{0} lecture", "{0} lectures") : null,
     // Non-breaking spaces keep "12:00 PM" on one line when the summary wraps.
     lectures.length
       ? `${formatClock(lectures[0].start)} – ${formatClock(lectures[lectures.length - 1].end)}`.replace(/ (AM|PM)/g, "\u00a0$1")
@@ -156,21 +155,21 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
     .filter(Boolean)
     .join(" · ");
   const dayTitle = isToday
-    ? "Today"
+    ? t("Today")
     : compareDay(selected, addDays(now, 1)) === 0
-      ? "Tomorrow"
-      : selected.toLocaleDateString("en-GB", { weekday: "long" });
+      ? t("Tomorrow")
+      : selected.toLocaleDateString(dateLocale(), { weekday: "long" });
 
   const open = (lecture) =>
     SheetManager.show("lecture-sheet", {
       payload: { lecture, week: courseLectures(week, lecture.course_id), scheme: palette.scheme },
     });
 
-  const weekday = selected.toLocaleDateString("en-GB", { weekday: "long" });
-  const longDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const weekday = selected.toLocaleDateString(dateLocale(), { weekday: "long" });
+  const longDate = (d) => d.toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" });
   // The pill keeps the range short ("5 Dec – 5 Feb"); the month label under
   // the wheel already says the year.
-  const shortDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const shortDate = (d) => d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
   const range = semester.start ? `${shortDate(semester.start)} – ${shortDate(semester.end)}` : null;
 
   // Only the lecture list scrolls; a hairline appears under the pinned top
@@ -198,7 +197,7 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
             <View
               style={styles.semesterPill}
               accessible
-              accessibilityLabel={`${semester.name} runs from ${longDate(semester.start)} to ${longDate(semester.end)}`}
+              accessibilityLabel={t("{0} runs from {1} to {2}", [semester.name, longDate(semester.start), longDate(semester.end)])}
             >
               <CalendarLine width={16} height={16} color={palette.textPrimary} />
               <Text style={styles.semesterText} numberOfLines={1}>
@@ -208,7 +207,7 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
           ) : null}
         </View>
         {/* Which semester's timetable this is. */}
-        <Text style={styles.subtitle}>{semester.name} Timetable</Text>
+        <Text style={styles.subtitle}>{t("{0} Timetable", [semester.name])}</Text>
 
         <DateWheel
           selected={selected}
@@ -225,7 +224,7 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
               {dayTitle}
               <Text style={styles.dayDate}>
                 {"  "}
-                {selected.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}
+                {selected.toLocaleDateString(dateLocale(), { day: "numeric", month: "long" })}
               </Text>
             </Text>
             {summary ? <Text style={styles.daySummary}>{summary}</Text> : null}
@@ -237,7 +236,7 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
               hitSlop={8}
               style={({ pressed }) => [styles.todayButton, pressed && styles.pressed]}
             >
-              <Text style={styles.todayText}>Today</Text>
+              <Text style={styles.todayText}>{t("Today")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -268,14 +267,14 @@ function ScheduleView({ week, schoolDays = {}, semester, published, refreshing, 
         ) : !published ? (
           <EmptyState
             mascot="sad"
-            title="Timetable not published yet"
-            message={`Your school hasn't published the ${semester.name} timetable. Check back soon.`}
+            title={t("Timetable not published yet")}
+            message={t("Your school hasn't published the {0} timetable. Check back soon.", [semester.name])}
           />
         ) : (
           <EmptyState
             mascot="happy"
-            title={`No lectures ${isToday ? "today" : `on ${weekday}`}`}
-            message="Nothing on the timetable. Enjoy the free time!"
+            title={t("No lectures {0}", [isToday ? "today" : `on ${weekday}`])}
+            message={t("Nothing on the timetable. Enjoy the free time!")}
           />
         )}
       </Animated.ScrollView>

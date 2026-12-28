@@ -12,6 +12,7 @@ import {
   passwordRules,
   validatePasswords,
 } from "../../../utils/passwordChange";
+import { t as tr } from "../../../i18n/t";
 
 /**
  * Changing the password while signed in (POST auth/student/password/change).
@@ -27,9 +28,15 @@ export default function ChangePasswordScreen() {
 }
 
 const FIELDS = [
-  { key: "current", label: "Current password", autoComplete: "current-password", textContentType: "password" },
-  { key: "next", label: "New password", autoComplete: "new-password", textContentType: "newPassword" },
-  { key: "confirm", label: "Confirm new password", autoComplete: "new-password", textContentType: "newPassword" },
+  { key: "current", get label() {
+    return tr("Current password");
+  }, autoComplete: "current-password", textContentType: "password" },
+  { key: "next", get label() {
+    return tr("New password");
+  }, autoComplete: "new-password", textContentType: "newPassword" },
+  { key: "confirm", get label() {
+    return tr("Confirm new password");
+  }, autoComplete: "new-password", textContentType: "newPassword" },
 ];
 
 function ChangePasswordContent() {
@@ -84,17 +91,13 @@ function ChangePasswordContent() {
 
   if (done) {
     return (
-      <Screen title="Change password" onBack={goBack} footer={<Button label="Back to settings" onPress={goBack} />}>
+      <Screen title={tr("Change password")} onBack={goBack} footer={<Button label={tr("Back to settings")} onPress={goBack} />}>
         <View style={styles.doneWrap}>
           <View style={styles.doneIcon}>
             <Tick width={30} height={30} color={c.successText} />
           </View>
-          <Text style={styles.doneTitle} accessibilityRole="header">
-            Password changed
-          </Text>
-          <Text style={styles.doneText}>
-            Use your new password the next time you sign in. Any other phone or computer signed in to your account has been signed out.
-          </Text>
+          <Text style={styles.doneTitle} accessibilityRole="header">{tr("Password changed")}</Text>
+          <Text style={styles.doneText}>{tr("Use your new password the next time you sign in. Any other phone or computer signed in to your account has been signed out.")}</Text>
         </View>
       </Screen>
     );
@@ -103,16 +106,14 @@ function ChangePasswordContent() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen
-        title="Change password"
+        title={tr("Change password")}
         onBack={goBack}
-        footer={<Button label="Change password" onPress={submit} busy={busy} />}
+        footer={<Button label={tr("Change password")} onPress={submit} busy={busy} />}
       >
-        <Text style={styles.intro}>
-          Choose a password you don’t use anywhere else. You’ll stay signed in here, and other devices will be signed out.
-        </Text>
+        <Text style={styles.intro}>{tr("Choose a password you don’t use anywhere else. You’ll stay signed in here, and other devices will be signed out.")}</Text>
 
         {failure ? (
-          <Notice tone="danger" title="Couldn’t change your password">
+          <Notice tone="danger" title={tr("Couldn’t change your password")}>
             {failure}
           </Notice>
         ) : null}
@@ -191,10 +192,10 @@ function PasswordField({ ref, field, value, error, disabled, onChange, onSubmit,
           onPress={() => setVisible((v) => !v)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={visible ? `Hide ${field.label.toLowerCase()}` : `Show ${field.label.toLowerCase()}`}
+          accessibilityLabel={visible ? tr("Hide {0}", [field.label.toLowerCase()]) : tr("Show {0}", [field.label.toLowerCase()])}
           style={styles.toggle}
         >
-          <Text style={styles.toggleText}>{visible ? "Hide" : "Show"}</Text>
+          <Text style={styles.toggleText}>{visible ? tr("Hide") : tr("Show")}</Text>
         </Pressable>
       </View>
       {error ? (
@@ -210,13 +211,13 @@ function Checklist({ rules }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={styles.rules} accessibilityLabel="Password requirements">
+    <View style={styles.rules} accessibilityLabel={tr("Password requirements")}>
       {rules.map((rule) => (
         <View
           key={rule.id}
           style={styles.rule}
           accessible
-          accessibilityLabel={`${rule.label}, ${rule.met ? "done" : "not yet"}`}
+          accessibilityLabel={`${rule.label}, ${rule.met ? tr("done") : tr("not yet")}`}
         >
           <View style={[styles.ruleDot, rule.met && styles.ruleDotMet]}>
             {rule.met ? <Tick width={11} height={11} color={c.onPrimary} /> : null}

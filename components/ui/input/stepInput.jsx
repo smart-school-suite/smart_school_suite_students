@@ -12,6 +12,7 @@ import { useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { backspaceOtp, enterOtpText } from "../../../utils/authInputs";
 import { utilityStyles } from "../../../styles/utility";
 import { useRevealOnFocus } from "./keyboardReveal";
+import { t } from "../../../i18n/t";
 
 const BOX_HEIGHT = 56;
 const BOX_MAX_WIDTH = 52;
@@ -143,7 +144,7 @@ const StepInput = forwardRef((props, ref) => {
             caretHidden
             selectionColor={c.primary}
             cursorColor={c.primary}
-            accessibilityLabel={`Digit ${index + 1} of ${length}`}
+            accessibilityLabel={t("Digit {0} of {1}", [index + 1, length])}
           />
         );
       })}

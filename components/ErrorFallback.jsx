@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { t } from "../i18n/t";
 
 // Shown by expo-router's ErrorBoundary when a screen throws while rendering.
 // It must not depend on Redux, React Query or the theme, because it can be
@@ -8,11 +9,8 @@ export default function ErrorFallback({ error, retry }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.message}>
-          This screen ran into a problem. You can try again, and if it keeps
-          happening please restart the app.
-        </Text>
+        <Text style={styles.title}>{t("Something went wrong")}</Text>
+        <Text style={styles.message}>{t("This screen ran into a problem. You can try again, and if it keeps happening please restart the app.")}</Text>
         {__DEV__ && error?.message ? (
           <ScrollView style={styles.details}>
             <Text style={styles.detailsText}>{String(error.message)}</Text>
@@ -24,7 +22,7 @@ export default function ErrorFallback({ error, retry }) {
             onPress={() => retry()}
             style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           >
-            <Text style={styles.buttonText}>Try Again</Text>
+            <Text style={styles.buttonText}>{t("Try Again")}</Text>
           </Pressable>
         ) : null}
       </View>

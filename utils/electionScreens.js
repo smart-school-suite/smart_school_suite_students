@@ -4,15 +4,16 @@
 // Pure functions: every one tolerates missing or partial data.
 import { toElectionCard } from "./electionData";
 import { richTextOrEmpty } from "./richText";
+import { dateLocale, t as tr, tn } from "../i18n/t";
 
 const str = (v) => (v === null || v === undefined ? "" : String(v));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "Choose 1" / "Choose up to 2". */
-export const chooseLabel = (seats) => (Number(seats) > 1 ? `Choose up to ${seats}` : "Choose 1");
+export const chooseLabel = (seats) => (Number(seats) > 1 ? tr("Choose up to {0}", [seats]) : tr("Choose 1"));
 
 /** "1 seat" / "2 seats". */
-export const seatsLabel = (seats) => plural(Math.max(1, Number(seats) || 1), "seat");
+export const seatsLabel = (seats) => tn(Math.max(1, Number(seats) || 1), "{0} seat", "{0} seats");
 
 /**
  * An office term in words: "1-year term · can be re-elected (2 terms at most)",
@@ -21,10 +22,10 @@ export const seatsLabel = (seats) => plural(Math.max(1, Number(seats) || 1), "se
 export function termLabel(term) {
   if (!term) return null;
   const years = Number(term.duration_academic_years) || 1;
-  const length = `${years}-year term`;
-  if (!term.allow_reelection) return `${length} · one term only`;
+  const length = tr("{0}-year term", [years]);
+  if (!term.allow_reelection) return tr("{0} · one term only", [length]);
   const max = Number(term.maximum_terms);
-  return max > 1 ? `${length} · can be re-elected (${max} terms at most)` : `${length} · can be re-elected`;
+  return max > 1 ? tr("{0} · can be re-elected ({1} terms at most)", [length, max]) : tr("{0} · can be re-elected", [length]);
 }
 
 /** Initials for a candidate or applicant from the participant model or their name: "AB". */
@@ -57,7 +58,7 @@ export function toPositions(rows) {
     .filter((r) => r?.id && r.status !== "inactive")
     .map((r) => ({
       id: r.id,
-      name: str(r.name) || "Position",
+      name: str(r.name) || tr("Position"),
       description: richTextOrEmpty(str(r.description)),
       seats: Math.max(1, Number(r.seats) || 1),
       seatsLabel: seatsLabel(r.seats),
@@ -77,7 +78,7 @@ export function toBallot(rows) {
       const seats = Math.max(1, Number(row.position.seats) || 1);
       return {
         id: row.position.id,
-        name: str(row.position.name) || "Position",
+        name: str(row.position.name) || tr("Position"),
         description: richTextOrEmpty(str(row.position.description)),
         seats,
         chooseLabel: chooseLabel(seats),
@@ -85,7 +86,7 @@ export function toBallot(rows) {
           .filter((c) => c?.id && (c.status ?? "active") === "active")
           .map((c) => ({
             id: c.id,
-            name: str(c.name) || str(c.candidate?.name) || "Candidate",
+            name: str(c.name) || str(c.candidate?.name) || tr("Candidate"),
             initials: personInitials(c.candidate, c.name),
             manifesto: str(c.manifesto),
             vision: str(c.personal_vision),
@@ -162,7 +163,7 @@ export function toResults(response) {
       const candidates = (Array.isArray(p.candidates) ? p.candidates : [])
         .map((c) => ({
           id: c.candidate_id,
-          name: str(c.name) || "Candidate",
+          name: str(c.name) || tr("Candidate"),
           initials: personInitials(c.participant, c.name),
           votes: Number(c.vote_count) || 0,
           // Share of the votes cast for this position, for the bar.
@@ -174,7 +175,7 @@ export function toResults(response) {
         .sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
       return {
         id: p.position_id,
-        name: str(p.position_name) || "Position",
+        name: str(p.position_name) || tr("Position"),
         seats: Math.max(1, Number(p.seats) || 1),
         totalVotes: total,
         tieToResolve: Boolean(p.requires_tie_resolution),
@@ -191,22 +192,34 @@ export function toResults(response) {
 export const APPLICATION_FIELDS = [
   {
     key: "manifesto",
-    label: "Manifesto",
-    hint: "What you will do in this position, and how.",
+    get label() {
+    return tr("Manifesto");
+  },
+    get hint() {
+    return tr("What you will do in this position, and how.");
+  },
     placeholder: "e.g. I will publish the union's spending every month and set up a help desk in every faculty…",
     max: 10000,
   },
   {
     key: "personal_vision",
-    label: "Personal vision",
-    hint: "The change you want to see by the end of your term.",
+    get label() {
+    return tr("Personal vision");
+  },
+    get hint() {
+    return tr("The change you want to see by the end of your term.");
+  },
     placeholder: "e.g. A union that every student knows and can reach.",
     max: 5000,
   },
   {
     key: "commitment_statement",
-    label: "Commitment",
-    hint: "What you promise the students who vote for you.",
+    get label() {
+    return tr("Commitment");
+  },
+    get hint() {
+    return tr("What you promise the students who vote for you.");
+  },
     placeholder: "e.g. I will report on my work at every general assembly.",
     max: 5000,
   },
@@ -217,18 +230,26 @@ export function validateApplication(form) {
   const errors = {};
   APPLICATION_FIELDS.forEach((f) => {
     const value = str(form?.[f.key]).trim();
-    if (!value) errors[f.key] = `Write your ${f.label.toLowerCase()}.`;
-    else if (value.length > f.max) errors[f.key] = `Keep it under ${f.max.toLocaleString("en-US")} characters.`;
+    if (!value) errors[f.key] = tr("Write your {0}.", [f.label.toLowerCase()]);
+    else if (value.length > f.max) errors[f.key] = tr("Keep it under {0} characters.", [f.max.toLocaleString(dateLocale())]);
   });
   return errors;
 }
 
 /** Status pill text and tone for an application. */
 export const APPLICATION_STATUS = {
-  pending: { label: "Under review", tone: "warn" },
-  approved: { label: "Approved", tone: "success" },
-  rejected: { label: "Not approved", tone: "danger" },
-  withdrawn: { label: "Withdrawn", tone: "muted" },
+  pending: { get label() {
+    return tr("Under review");
+  }, tone: "warn" },
+  approved: { get label() {
+    return tr("Approved");
+  }, tone: "success" },
+  rejected: { get label() {
+    return tr("Not approved");
+  }, tone: "danger" },
+  withdrawn: { get label() {
+    return tr("Withdrawn");
+  }, tone: "muted" },
 };
 
 /** GET election-application/mine rows -> cards, newest first. */
@@ -238,8 +259,8 @@ export function toApplications(rows) {
     .map((a) => ({
       id: a.id,
       electionId: a.election_id,
-      election: str(a.election_title) || "Election",
-      position: str(a.position?.name) || "Position",
+      election: str(a.election_title) || tr("Election"),
+      position: str(a.position?.name) || tr("Position"),
       status: APPLICATION_STATUS[a.application_status] ? a.application_status : "pending",
       submittedAt: a.created_at ?? null,
       reviewedAt: a.reviewed_at ?? null,
@@ -256,7 +277,7 @@ export function toApplications(rows) {
 export const shortDate = (value) => {
   const d = value ? new Date(value) : null;
   return d && !Number.isNaN(d.getTime())
-    ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    ? d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
     : "";
 };
 
@@ -264,6 +285,6 @@ export const shortDate = (value) => {
 export const dateTime = (value) => {
   const d = value ? new Date(value) : null;
   return d && !Number.isNaN(d.getTime())
-    ? `${shortDate(d)}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+    ? `${shortDate(d)}, ${d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" })}`
     : "";
 };

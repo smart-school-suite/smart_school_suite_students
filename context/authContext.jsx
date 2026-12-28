@@ -20,6 +20,7 @@ import {
 import { getApiErrorMessage, isValidEmail } from "../utils/safe";
 import { STORAGE_KEYS, secureStorage } from "../utils/securesStore";
 import { forgetDeviceOnServer } from "../services/push";
+import { t } from "../i18n/t";
 
 const AuthContext = createContext(null);
 
@@ -187,11 +188,11 @@ export const AuthProvider = ({ children }) => {
         const cleanEmail = (email ?? "").trim().toLowerCase();
         setError("login", null);
         if (!cleanEmail || !password) {
-          setError("login", "Please enter your email and password.");
+          setError("login", t("Please enter your email and password."));
           return false;
         }
         if (!isValidEmail(cleanEmail)) {
-          setError("login", "Please enter a valid email address.");
+          setError("login", t("Please enter a valid email address."));
           return false;
         }
         try {
@@ -201,7 +202,7 @@ export const AuthProvider = ({ children }) => {
           });
           const otpTokenHeader = response?.data?.data?.otp_token_header;
           if (!otpTokenHeader) {
-            setError("login", "Unexpected response from the server. Please try again.");
+            setError("login", t("Unexpected response from the server. Please try again."));
             return false;
           }
           await secureStorage.setItem(
@@ -218,7 +219,7 @@ export const AuthProvider = ({ children }) => {
           }
           setError(
             "login",
-            getApiErrorMessage(error, "Login failed. Please check your credentials.")
+            getApiErrorMessage(error, t("Login failed. Please check your credentials."))
           );
           return false;
         }
@@ -232,14 +233,14 @@ export const AuthProvider = ({ children }) => {
         setError("otp", null);
         const code = String(otp ?? "").trim();
         if (code.length !== OTP_LENGTH) {
-          setError("otp", `Please enter the ${OTP_LENGTH}-digit code.`);
+          setError("otp", t("Please enter the {0}-digit code.", [OTP_LENGTH]));
           return false;
         }
         const otpTokenHeader =
           otpTokenHeaderArg ??
           (await secureStorage.getItem(STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER));
         if (!otpTokenHeader) {
-          setError("otp", "Your verification session has expired. Please log in again.");
+          setError("otp", t("Your verification session has expired. Please log in again."));
           return false;
         }
         try {
@@ -250,7 +251,7 @@ export const AuthProvider = ({ children }) => {
           );
           const { authToken, apiKey } = response?.data?.data ?? {};
           if (!authToken) {
-            setError("otp", "Unexpected response from the server. Please try again.");
+            setError("otp", t("Unexpected response from the server. Please try again."));
             return false;
           }
 
@@ -262,13 +263,13 @@ export const AuthProvider = ({ children }) => {
           });
           const user = userResponse?.data?.data;
           if (!user?.id) {
-            setError("otp", "We could not load your account. Please try again.");
+            setError("otp", t("We could not load your account. Please try again."));
             return false;
           }
 
           const saved = await secureStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, authToken);
           if (!saved) {
-            setError("otp", "Could not save your session on this device. Please try again.");
+            setError("otp", t("Could not save your session on this device. Please try again."));
             return false;
           }
           await secureStorage.setItem(STORAGE_KEYS.API_KEY, apiKey);
@@ -289,7 +290,7 @@ export const AuthProvider = ({ children }) => {
           }
           setError(
             "otp",
-            getApiErrorMessage(error, "Verification failed. Please check the code and try again.")
+            getApiErrorMessage(error, t("Verification failed. Please check the code and try again."))
           );
           return false;
         }
@@ -305,7 +306,7 @@ export const AuthProvider = ({ children }) => {
           STORAGE_KEYS.LOGIN_OTP_TOKEN_HEADER
         );
         if (!otpTokenHeader) {
-          setError("otp", "Your verification session has expired. Please log in again.");
+          setError("otp", t("Your verification session has expired. Please log in again."));
           return false;
         }
         try {
@@ -314,7 +315,7 @@ export const AuthProvider = ({ children }) => {
           });
           return true;
         } catch (error) {
-          setError("otp", getApiErrorMessage(error, "Could not resend the code. Please try again."));
+          setError("otp", getApiErrorMessage(error, t("Could not resend the code. Please try again.")));
           return false;
         }
       }),
@@ -337,7 +338,7 @@ export const AuthProvider = ({ children }) => {
         setError("passwordReset", null);
         const cleanEmail = (email ?? "").trim().toLowerCase();
         if (!isValidEmail(cleanEmail)) {
-          setError("passwordReset", "Please enter a valid email address.");
+          setError("passwordReset", t("Please enter a valid email address."));
           return false;
         }
         try {
@@ -348,7 +349,7 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
           setError(
             "passwordReset",
-            getApiErrorMessage(error, "Oops, something went wrong. Please try again.")
+            getApiErrorMessage(error, t("Oops, something went wrong. Please try again."))
           );
           return false;
         }
@@ -363,7 +364,7 @@ export const AuthProvider = ({ children }) => {
       run("resendOtp", async () => {
         setError("passwordResetOtp", null);
         if (!resetEmail) {
-          setError("passwordResetOtp", "Please enter your email again to get a new code.");
+          setError("passwordResetOtp", t("Please enter your email again to get a new code."));
           return false;
         }
         try {
@@ -372,7 +373,7 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
           setError(
             "passwordResetOtp",
-            getApiErrorMessage(error, "Could not resend the code. Please try again.")
+            getApiErrorMessage(error, t("Could not resend the code. Please try again."))
           );
           return false;
         }
@@ -386,14 +387,14 @@ export const AuthProvider = ({ children }) => {
         setError("passwordResetOtp", null);
         const code = String(otp ?? "").trim();
         if (code.length !== OTP_LENGTH) {
-          setError("passwordResetOtp", `Please enter the ${OTP_LENGTH}-digit code.`);
+          setError("passwordResetOtp", t("Please enter the {0}-digit code.", [OTP_LENGTH]));
           return false;
         }
         const otpToken =
           resetPasswordOtpTokenArg ??
           (await secureStorage.getItem(STORAGE_KEYS.PASSWORD_OTP_TOKEN_HEADER));
         if (!otpToken) {
-          setError("passwordResetOtp", "Your reset session has expired. Please request a new code.");
+          setError("passwordResetOtp", t("Your reset session has expired. Please request a new code."));
           return false;
         }
         try {
@@ -405,7 +406,7 @@ export const AuthProvider = ({ children }) => {
           const data = response?.data?.data ?? {};
           const resetToken = data.reset_token ?? data.password_reset_token;
           if (!resetToken) {
-            setError("passwordResetOtp", "Unexpected response from the server. Please try again.");
+            setError("passwordResetOtp", t("Unexpected response from the server. Please try again."));
             return false;
           }
           await secureStorage.setItem(STORAGE_KEYS.PASSWORD_RESET_TOKEN, resetToken);
@@ -414,7 +415,7 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
           setError(
             "passwordResetOtp",
-            getApiErrorMessage(error, "We could not verify the code. Please try again.")
+            getApiErrorMessage(error, t("We could not verify the code. Please try again."))
           );
           return false;
         }
@@ -431,19 +432,19 @@ export const AuthProvider = ({ children }) => {
         if (newPassword.length < PASSWORD_MIN_LENGTH) {
           setError(
             "changePassword",
-            `Your password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+            t("Your password must be at least {0} characters.", [PASSWORD_MIN_LENGTH])
           );
           return false;
         }
         if (newPassword !== confirmation) {
-          setError("changePassword", "The passwords do not match.");
+          setError("changePassword", t("The passwords do not match."));
           return false;
         }
         const resetToken =
           passwordResetTokenArg ??
           (await secureStorage.getItem(STORAGE_KEYS.PASSWORD_RESET_TOKEN));
         if (!resetToken) {
-          setError("changePassword", "Your reset session has expired. Please start again.");
+          setError("changePassword", t("Your reset session has expired. Please start again."));
           return false;
         }
         try {
@@ -460,7 +461,7 @@ export const AuthProvider = ({ children }) => {
           // Straight back to Login, which says the password changed and has
           // the email filled in; the reset screens are dropped from history.
           setLoginNotice({
-            message: "Your password has been changed. Log in with your new password.",
+            message: t("Your password has been changed. Log in with your new password."),
             email: resetEmail,
           });
           setResetEmail("");
@@ -469,7 +470,7 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
           setError(
             "changePassword",
-            getApiErrorMessage(error, "Something went wrong. Please try again.")
+            getApiErrorMessage(error, t("Something went wrong. Please try again."))
           );
           return false;
         }

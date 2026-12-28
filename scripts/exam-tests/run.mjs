@@ -9,12 +9,13 @@ import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { copyUtil } from "../i18n-copy.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const work = mkdtempSync(join(tmpdir(), "exam-tests-"));
 try {
   for (const name of ["examTimetable", "examDocuments"]) {
-    copyFileSync(join(here, "..", "..", "utils", `${name}.js`), join(work, `${name}.mjs`));
+    copyUtil(name, work);
   }
   copyFileSync(join(here, "exam.test.mjs"), join(work, "exam.test.mjs"));
   // Local times in the tests are Douala's (UTC+1), whatever the machine's zone.

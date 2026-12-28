@@ -17,6 +17,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScop
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { dueLabel, feeSections, feeTotals, formatDay, toFeeLists } from "../../../utils/additionalFeeData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
+import { t, tn } from "../../../i18n/t";
 
 /** What is left to pay, how much of everything billed is paid, and what is urgent. */
 function Summary({ totals, currency, count }) {
@@ -27,22 +28,22 @@ function Summary({ totals, currency, count }) {
   return (
     <View style={styles.summary}>
       <View style={{ gap: 2 }}>
-        <Text style={styles.summaryLabel}>{clear ? "Additional fees" : "Left to pay"}</Text>
+        <Text style={styles.summaryLabel}>{clear ? t("Additional fees") : t("Left to pay")}</Text>
         {clear ? (
           <View style={styles.clearRow}>
             <CheckFilled width={24} height={24} color={c.success} />
-            <Text style={styles.clearText}>All paid</Text>
+            <Text style={styles.clearText}>{t("All paid")}</Text>
           </View>
         ) : (
-          <Text style={styles.summaryAmount} accessibilityLabel={`${formatAmount(totals.outstanding)} ${currency} left to pay`}>
+          <Text style={styles.summaryAmount} accessibilityLabel={t("{0} {1} left to pay", [formatAmount(totals.outstanding), currency])}>
             {formatAmount(totals.outstanding)}
             <Text style={styles.summaryCurrency}> {currency}</Text>
           </Text>
         )}
         <Text style={styles.summaryMeta}>
           {clear
-            ? "You have nothing left to pay."
-            : `${count} ${count === 1 ? "fee" : "fees"} to pay${totals.next ? ` · next ${dueLabel(totals.next).toLowerCase()}` : ""}`}
+            ? t("You have nothing left to pay.")
+            : tn(count, "{0} fee to pay{1}", "{0} fees to pay{1}", [totals.next ? t(" · next {0}", [dueLabel(totals.next).toLowerCase()]) : ""])}
         </Text>
       </View>
 
@@ -52,7 +53,7 @@ function Summary({ totals, currency, count }) {
             style={styles.track}
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel="Share of additional fees paid"
+            accessibilityLabel={t("Share of additional fees paid")}
             accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
           >
             <View style={[styles.fill, { width: `${Math.round(share * 100)}%` }]} />
@@ -61,14 +62,14 @@ function Summary({ totals, currency, count }) {
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: c.success }]} />
               <View>
-                <Text style={styles.legendLabel}>Paid</Text>
+                <Text style={styles.legendLabel}>{t("Paid")}</Text>
                 <Text style={styles.legendValue}>{formatAmount(totals.settled)}</Text>
               </View>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: c.successTrack }]} />
               <View>
-                <Text style={styles.legendLabel}>Billed in total</Text>
+                <Text style={styles.legendLabel}>{t("Billed in total")}</Text>
                 <Text style={styles.legendValue}>{formatAmount(totals.billed)}</Text>
               </View>
             </View>
@@ -80,8 +81,7 @@ function Summary({ totals, currency, count }) {
         <View style={styles.alert}>
           <WarningFilled width={16} height={16} color={c.dangerStrong} />
           <Text style={styles.alertText}>
-            {totals.overdue === 1 ? "1 fee is" : `${totals.overdue} fees are`} overdue · {formatAmount(totals.overdueAmount)}{" "}
-            {currency}
+            {tn(totals.overdue, "{0} fee is overdue · {1} {2}", "{0} fees are overdue · {1} {2}", [formatAmount(totals.overdueAmount), currency])}
           </Text>
         </View>
       ) : null}
@@ -93,14 +93,14 @@ function FeeRow({ fee, currency, last, onPress }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const tone = feeTone(fee.state, c);
-  const status = fee.paid ? (fee.updatedAt ? `Paid ${formatDay(fee.updatedAt)}` : "Paid") : dueLabel(fee);
+  const status = fee.paid ? (fee.updatedAt ? t("Paid {0}", [formatDay(fee.updatedAt)]) : t("Paid")) : dueLabel(fee);
   const urgent = fee.state === "overdue" || fee.state === "soon";
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       accessibilityLabel={`${fee.title}, ${formatAmount(fee.amount)} ${currency}, ${status}`}
-      accessibilityHint="Shows the fee details"
+      accessibilityHint={t("Shows the fee details")}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <FeeIcon fee={fee} size={40} />
@@ -163,12 +163,10 @@ function AdditionalFeeContent() {
         }
       >
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Additional fees
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Additional fees")}</Text>
         </View>
 
         {isLoading || !user?.id ? (
@@ -180,8 +178,8 @@ function AdditionalFeeContent() {
             <Summary totals={totals} currency={currency} count={fees.toPay.length} />
 
             <View style={styles.tabs} accessibilityRole="tablist">
-              <FilterTab label="To pay" count={fees.toPay.length} selected={tab === "toPay"} onPress={() => setTab("toPay")} />
-              <FilterTab label="Paid" count={fees.paid.length} selected={tab === "paid"} onPress={() => setTab("paid")} />
+              <FilterTab label={t("To pay")} count={fees.toPay.length} selected={tab === "toPay"} onPress={() => setTab("toPay")} />
+              <FilterTab label={t("Paid")} count={fees.paid.length} selected={tab === "paid"} onPress={() => setTab("paid")} />
             </View>
 
             {sections.length ? (
@@ -209,9 +207,9 @@ function AdditionalFeeContent() {
                 ))}
               </View>
             ) : tab === "toPay" ? (
-              <EmptyState mascot="happy" title="Nothing to pay" message="You have no unpaid additional fees." />
+              <EmptyState mascot="happy" title={t("Nothing to pay")} message={t("You have no unpaid additional fees.")} />
             ) : (
-              <EmptyState mascot="sad" title="No paid fees yet" message="Fees you pay will be listed here." />
+              <EmptyState mascot="sad" title={t("No paid fees yet")} message={t("Fees you pay will be listed here.")} />
             )}
           </>
         )}

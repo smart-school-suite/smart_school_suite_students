@@ -23,6 +23,7 @@ import { softTone } from "../../theme/palette";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { timeAgo } from "../../utils/schedule";
+import { t } from "../../i18n/t";
 
 // Icon and soft tint per kind of notification, so the list can be scanned
 // by colour before reading. On a dark page the tints are lifted to stay
@@ -85,8 +86,8 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
         disabled={!item.eventId && !long}
         accessibilityRole={item.eventId || long ? "button" : undefined}
         accessibilityState={!item.eventId && long ? { expanded } : undefined}
-        accessibilityHint={item.eventId ? "Opens the event" : undefined}
-        accessibilityLabel={`${item.read ? "" : "Unread. "}${CATEGORY_LABELS[item.category]}. ${
+        accessibilityHint={item.eventId ? t("Opens the event") : undefined}
+        accessibilityLabel={`${item.read ? "" : t("Unread. ")}${CATEGORY_LABELS[item.category]}. ${
           item.title
         }. ${item.body.replace(/\*\*/g, "")}. ${when}`}
         style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -114,9 +115,9 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
             <Text style={[styles.category, { color: look.fg }]}>{CATEGORY_LABELS[item.category]}</Text>
             {when ? <Text style={styles.time}>· {when}</Text> : null}
             {item.eventId ? (
-              <Text style={styles.more}>View event</Text>
+              <Text style={styles.more}>{t("View event")}</Text>
             ) : long ? (
-              <Text style={styles.more}>{expanded ? "Show less" : "Show more"}</Text>
+              <Text style={styles.more}>{expanded ? t("Show less") : t("Show more")}</Text>
             ) : null}
           </View>
         </View>
@@ -176,14 +177,14 @@ function NotificationContent() {
       filter === "unread" && all.length ? (
         <EmptyState
           mascot="happy"
-          title="You're all caught up"
-          message="No unread notifications. Older ones are under All."
+          title={t("You're all caught up")}
+          message={t("No unread notifications. Older ones are under All.")}
         />
       ) : (
         <EmptyState
           mascot="happy"
-          title="No notifications yet"
-          message="Results, exam timetables, fee updates and school news will show up here."
+          title={t("No notifications yet")}
+          message={t("Results, exam timetables, fee updates and school news will show up here.")}
         />
       );
   else
@@ -210,37 +211,35 @@ function NotificationContent() {
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/Home"))}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t("Go back")}
             hitSlop={12}
             style={styles.back}
           >
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.heading} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
-            Notifications
-          </Text>
+          <Text style={styles.heading} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{t("Notifications")}</Text>
           {unreadCount ? (
             <Pressable
               onPress={() => markAll.mutate()}
               disabled={markAll.isPending}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Mark all ${unreadCount} as read`}
+              accessibilityLabel={t("Mark all {0} as read", [unreadCount])}
               style={({ pressed }) => [styles.markAll, pressed && { opacity: 0.6 }]}
             >
-              <Text style={styles.markAllText}>Mark all read</Text>
+              <Text style={styles.markAllText}>{t("Mark all read")}</Text>
             </Pressable>
           ) : null}
         </View>
 
         {all.length ? (
           <SegmentedControl
-            accessibilityLabel="Show notifications"
+            accessibilityLabel={t("Show notifications")}
             value={filter}
             onChange={setFilter}
             segments={[
-              { id: "all", label: "All", count: all.length },
-              { id: "unread", label: "Unread", count: unreadCount },
+              { id: "all", label: t("All"), count: all.length },
+              { id: "unread", label: t("Unread"), count: unreadCount },
             ]}
           />
         ) : null}

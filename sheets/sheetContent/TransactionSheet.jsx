@@ -7,6 +7,7 @@ import { TransactionIcon } from "../../components/finance/transactionParts";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { formatAmount } from "../../utils/student";
 import { KINDS, longWhen } from "../../utils/transactionData";
+import { t as tr } from "../../i18n/t";
 
 /**
  * Receipt for one payment. Opened with
@@ -32,12 +33,12 @@ function TransactionSheetBody(props) {
 
   const details = t
     ? [
-        { label: "Paid for", value: t.title },
-        { label: "Type", value: KINDS[t.kind]?.label },
-        { label: "Method", value: t.method },
-        { label: "Date", value: longWhen(t.date) },
-        { label: "Reference", value: t.reference, mono: true },
-        { label: "Paid by", value: t.payer },
+        { label: tr("Paid for"), value: t.title },
+        { label: tr("Type"), value: KINDS[t.kind]?.label },
+        { label: tr("Method"), value: t.method },
+        { label: tr("Date"), value: longWhen(t.date) },
+        { label: tr("Reference"), value: t.reference, mono: true },
+        { label: tr("Paid by"), value: t.payer },
       ].filter((d) => d.value)
     : [];
 
@@ -52,7 +53,7 @@ function TransactionSheetBody(props) {
                 <CheckFilled width={24} height={24} color={c.success} />
               </View>
             </View>
-            <Text style={styles.status}>Payment received</Text>
+            <Text style={styles.status}>{tr("Payment received")}</Text>
             <Text style={styles.amount} accessibilityLabel={`${formatAmount(t.amount)} ${currency}`}>
               {formatAmount(t.amount)}
               <Text style={styles.currency}> {currency}</Text>
@@ -75,7 +76,7 @@ function TransactionSheetBody(props) {
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, pressed && { backgroundColor: c.pressed }]}
           >
-            <Text style={styles.buttonText}>Done</Text>
+            <Text style={styles.buttonText}>{tr("Done")}</Text>
           </Pressable>
         </ScrollView>
       ) : null}

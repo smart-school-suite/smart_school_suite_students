@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 // Turns GET registration-fees/student/registration-fees (see
 // mocks/registrationFees.js for its shape) into what the Registration fees
 // screen shows. Tolerates missing data.
@@ -32,7 +33,7 @@ export function toRegistrationFees(response) {
       const state = stateOf(r.status);
       return {
         id: String(r.id),
-        title: r.level_name ?? "Registration fee",
+        title: r.level_name ?? t("Registration fee"),
         amount: num(r.amount) ?? 0,
         amountPaid: num(r.amount_paid) ?? (state === "paid" ? num(r.amount) ?? 0 : 0),
         state,

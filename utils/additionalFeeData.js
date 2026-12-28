@@ -4,6 +4,7 @@
 import { asArray } from "./safe";
 import { toNumber } from "./student";
 import { richTextOrEmpty } from "./richText";
+import { dateLocale, t, tn } from "../i18n/t";
 
 const DAY = 24 * 60 * 60 * 1000;
 const SOON_DAYS = 7;
@@ -37,7 +38,7 @@ export const toFee = (raw, now = new Date()) => {
 
   return {
     id: String(raw?.id ?? ""),
-    title: raw?.fee_category?.title?.trim() || "Additional fee",
+    title: raw?.fee_category?.title?.trim() || t("Additional fee"),
     reason: String(raw?.reason ?? "").trim(),
     description: richTextOrEmpty(String(raw?.fee_category?.description ?? "").trim()),
     amount: toNumber(raw?.amount) ?? 0,
@@ -79,21 +80,29 @@ export const feeTotals = ({ toPay, paid }) => {
 };
 
 export const formatDay = (d, withYear = false) =>
-  d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) }) : "";
+  d ? d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) }) : "";
 
 /** "Overdue by 5 days", "Due today", "Due tomorrow", "Due in 3 days", "Due 20 Dec", "No due date", "Paid". */
 export const dueLabel = (fee) => {
-  if (fee.paid) return "Paid";
-  if (fee.daysLeft === null) return "No due date";
-  if (fee.daysLeft < 0) return `Overdue by ${-fee.daysLeft} ${fee.daysLeft === -1 ? "day" : "days"}`;
-  if (fee.state === "overdue") return "Overdue";
-  if (fee.daysLeft === 0) return "Due today";
-  if (fee.daysLeft === 1) return "Due tomorrow";
-  if (fee.daysLeft <= SOON_DAYS) return `Due in ${fee.daysLeft} days`;
+  if (fee.paid) return t("Paid");
+  if (fee.daysLeft === null) return t("No due date");
+  if (fee.daysLeft < 0) return tn(-fee.daysLeft, "Overdue by {0} day", "Overdue by {0} days");
+  if (fee.state === "overdue") return t("Overdue");
+  if (fee.daysLeft === 0) return t("Due today");
+  if (fee.daysLeft === 1) return t("Due tomorrow");
+  if (fee.daysLeft <= SOON_DAYS) return t("Due in {0} days", [fee.daysLeft]);
   return `Due ${formatDay(fee.dueDate)}`;
 };
 
-const SECTION_TITLES = { overdue: "Overdue", soon: "Due this week", open: "Due later", noDate: "No due date" };
+const SECTION_TITLES = { get overdue() {
+    return t("Overdue");
+  }, get soon() {
+    return t("Due this week");
+  }, get open() {
+    return t("Due later");
+  }, get noDate() {
+    return t("No due date");
+  } };
 
 /**
  * The list under a tab, in titled groups with their totals. Fees to pay are
@@ -110,13 +119,13 @@ export const feeSections = (fees, tab, now = new Date()) => {
       key = d ? `${d.getFullYear()}-${d.getMonth()}` : "undated";
       title = d
         ? d.toLocaleDateString(
-            "en-GB",
+            dateLocale(),
             d.getFullYear() === now.getFullYear() ? { month: "long" } : { month: "long", year: "numeric" },
           )
-        : "Date not recorded";
+        : t("Date not recorded");
     } else {
       key = fee.state;
-      title = SECTION_TITLES[fee.state] ?? "To pay";
+      title = SECTION_TITLES[fee.state] ?? t("To pay");
     }
     let group = groups[groups.length - 1];
     if (!group || group.key !== key) {

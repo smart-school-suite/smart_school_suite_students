@@ -1,17 +1,50 @@
+import { t } from "../i18n/t";
 // What the Notifications settings screen shows for GET/PUT
 // student/notification-preferences. Only push can be switched off: the
 // in-app list and live updates always get every notification.
 
 /** Categories students get, in the order shown; anything else is shown after them. */
 export const CATEGORY_INFO = {
-  announcements: { label: "Announcements", hint: "News and notices from your school" },
-  exams: { label: "Exams and results", hint: "Exam timetables, results and resits" },
-  timetable: { label: "Class timetable", hint: "When your timetable is published or changes" },
-  fees: { label: "Fees and payments", hint: "Charges, payments received and reminders" },
-  events: { label: "School events", hint: "Events you're invited to" },
-  academic: { label: "Academic updates", hint: "New semesters, promotion and graduation" },
-  elections: { label: "Elections", hint: "Applications, voting and results" },
-  account: { label: "Account", hint: "Changes to your account" },
+  announcements: { get label() {
+    return t("Announcements");
+  }, get hint() {
+    return t("News and notices from your school");
+  } },
+  exams: { get label() {
+    return t("Exams and results");
+  }, get hint() {
+    return t("Exam timetables, results and resits");
+  } },
+  timetable: { get label() {
+    return t("Class timetable");
+  }, get hint() {
+    return t("When your timetable is published or changes");
+  } },
+  fees: { get label() {
+    return t("Fees and payments");
+  }, get hint() {
+    return t("Charges, payments received and reminders");
+  } },
+  events: { get label() {
+    return t("School events");
+  }, get hint() {
+    return t("Events you're invited to");
+  } },
+  academic: { get label() {
+    return t("Academic updates");
+  }, get hint() {
+    return t("New semesters, promotion and graduation");
+  } },
+  elections: { get label() {
+    return t("Elections");
+  }, get hint() {
+    return t("Applications, voting and results");
+  } },
+  account: { get label() {
+    return t("Account");
+  }, get hint() {
+    return t("Changes to your account");
+  } },
 };
 
 /** Categories that never reach a student (teacher-only). */
@@ -19,7 +52,7 @@ const HIDDEN = new Set(["teaching"]);
 
 const titleCase = (key) => {
   const s = String(key).replace(/[_-]+/g, " ").trim();
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Other";
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : t("Other");
 };
 
 /** API body -> { pushEnabled, categories: [{ key, label, hint, enabled }] } (null while there is no data). */
@@ -64,18 +97,18 @@ export function devicePermissionInfo(permission) {
   switch (permission) {
     case "granted":
     case "provisional":
-      return { state: "on", title: "Allowed on this phone", text: "Alerts you turn on below will show on this phone." };
+      return { state: "on", title: t("Allowed on this phone"), text: t("Alerts you turn on below will show on this phone.") };
     case "denied":
       return {
         state: "blocked",
-        title: "Blocked on this phone",
-        text: "Your phone is blocking alerts from Smart School Suite. Allow notifications in your phone's settings to get them.",
+        title: t("Blocked on this phone"),
+        text: t("Your phone is blocking alerts from Smart School Suite. Allow notifications in your phone's settings to get them."),
       };
     case "undetermined":
-      return { state: "ask", title: "Not allowed yet", text: "Allow notifications so alerts can show on this phone." };
+      return { state: "ask", title: t("Not allowed yet"), text: t("Allow notifications so alerts can show on this phone.") };
     case "unavailable":
-      return { state: "unavailable", title: "Not available here", text: "Phone alerts work in the mobile app. You'll still see every notification in the app." };
+      return { state: "unavailable", title: t("Not available here"), text: t("Phone alerts work in the mobile app. You'll still see every notification in the app.") };
     default:
-      return { state: "unknown", title: "Checking this phone…", text: null };
+      return { state: "unknown", title: t("Checking this phone…"), text: null };
   }
 }

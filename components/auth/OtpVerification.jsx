@@ -5,6 +5,7 @@ import { useThemedStyles } from "../../theme/ThemeScope";
 import { utilityStyles } from "../../styles/utility";
 import StepInput from "../ui/input/stepInput";
 import { AuthHeader, AuthScreen, FormError, FormNotice, PrimaryButton } from "./AuthUi";
+import { t } from "../../i18n/t";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -58,7 +59,7 @@ export default function OtpVerification({
       setCode("");
       autoSent.current = null;
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      setNotice("A new code has been sent to your email.");
+      setNotice(t("A new code has been sent to your email."));
       stepInputRef.current?.clear();
     }
   };
@@ -72,10 +73,10 @@ export default function OtpVerification({
         <View style={styles.body}>
           <View style={styles.intro}>
             <Text style={styles.text}>
-              {email ? `We sent a ${OTP_LENGTH}-digit code to` : `We sent a ${OTP_LENGTH}-digit code to your email.`}
+              {email ? t("We sent a {0}-digit code to", [OTP_LENGTH]) : t("We sent a {0}-digit code to your email.", [OTP_LENGTH])}
             </Text>
             {email ? <Text style={styles.email}>{email}</Text> : null}
-            <Text style={styles.text}>Enter it below to continue.</Text>
+            <Text style={styles.text}>{t("Enter it below to continue.")}</Text>
           </View>
           <StepInput
             ref={stepInputRef}
@@ -88,7 +89,7 @@ export default function OtpVerification({
             keyboardType="number-pad"
           />
           <View style={styles.resendRow}>
-            <Text style={styles.text}>Didn&apos;t get the code?</Text>
+            <Text style={styles.text}>{t("Didn't get the code?")}</Text>
             <Pressable
               onPress={handleResend}
               disabled={!canResend}
@@ -97,7 +98,7 @@ export default function OtpVerification({
               accessibilityState={{ disabled: !canResend }}
             >
               <Text style={[styles.link, { opacity: canResend ? 1 : 0.5 }]}>
-                {resending ? "Sending..." : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+                {resending ? t("Sending...") : cooldown > 0 ? t("Resend in {0}s", [cooldown]) : t("Resend code")}
               </Text>
             </Pressable>
           </View>
@@ -106,7 +107,7 @@ export default function OtpVerification({
             <FormNotice message={!error ? notice : null} />
           </View>
           <PrimaryButton
-            title="Verify"
+            title={t("Verify")}
             onPress={() => submit(code)}
             loading={submitting}
             disabled={code.length !== OTP_LENGTH}

@@ -11,6 +11,7 @@ import { CourseCodeRow, CourseTypePills, JointCourseCard, lecturerInitials } fro
 import Avatar from "../../components/ui/Avatar";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import RichContent from "../../components/ui/RichContent";
+import { t, tn } from "../../i18n/t";
 
 function SectionTitle({ children }) {
   const styles = useThemedStyles(makeStyles);
@@ -54,7 +55,7 @@ function CourseSheetBody(props) {
   const course = props?.payload ?? {};
   const lecturers = Array.isArray(course.lecturers) ? course.lecturers : [];
   const credit = Number(course.credit) || 0;
-  const meta = [course.semester, `${credit} ${credit === 1 ? "credit" : "credits"}`].filter(Boolean).join(" · ");
+  const meta = [course.semester, tn(credit, "{0} credit", "{0} credits")].filter(Boolean).join(" · ");
   const iconColor = c.primaryText;
   const sharedWith = Array.isArray(course.sharedWith) ? course.sharedWith : [];
 
@@ -76,21 +77,21 @@ function CourseSheetBody(props) {
 
           {course.description ? (
             <View style={styles.section}>
-              <SectionTitle>About this course</SectionTitle>
+              <SectionTitle>{t("About this course")}</SectionTitle>
               <RichContent html={course.description} style={styles.body} selectable />
             </View>
           ) : null}
 
           {course.joint ? (
             <View style={styles.section}>
-              <SectionTitle>Joint course</SectionTitle>
+              <SectionTitle>{t("Joint course")}</SectionTitle>
               <JointCourseCard sharedWith={sharedWith} />
             </View>
           ) : null}
 
           {lecturers.length ? (
             <View style={styles.section}>
-              <SectionTitle>{lecturers.length > 1 ? "Lecturers" : "Lecturer"}</SectionTitle>
+              <SectionTitle>{lecturers.length > 1 ? t("Lecturers") : t("Lecturer")}</SectionTitle>
               {lecturers.map((l) => (
                 <View key={l.id} style={styles.person}>
                   <Avatar
@@ -101,7 +102,7 @@ function CourseSheetBody(props) {
                   />
                   <View style={{ flexShrink: 1 }}>
                     <Text style={styles.personName}>{l.name}</Text>
-                    <Text style={styles.personRole}>Course lecturer</Text>
+                    <Text style={styles.personRole}>{t("Course lecturer")}</Text>
                   </View>
                 </View>
               ))}
@@ -109,26 +110,26 @@ function CourseSheetBody(props) {
           ) : null}
 
           <View style={styles.section}>
-            <SectionTitle>Details</SectionTitle>
+            <SectionTitle>{t("Details")}</SectionTitle>
             <View style={styles.details}>
               {course.semester ? (
-                <DetailRow icon={<CalendarLine width={18} height={18} color={iconColor} />} label="Semester" value={course.semester} />
+                <DetailRow icon={<CalendarLine width={18} height={18} color={iconColor} />} label={t("Semester")} value={course.semester} />
               ) : null}
               <DetailRow
                 icon={<Star width={18} height={18} color={iconColor} />}
-                label="Credits"
-                value={`${credit} ${credit === 1 ? "credit" : "credits"}`}
+                label={t("Credits")}
+                value={tn(credit, "{0} credit", "{0} credits")}
               />
               {course.specialty ? (
-                <DetailRow icon={<SchoolLine width={18} height={18} color={iconColor} />} label="Specialty" value={course.specialty} />
+                <DetailRow icon={<SchoolLine width={18} height={18} color={iconColor} />} label={t("Specialty")} value={course.specialty} />
               ) : null}
               {course.level ? (
-                <DetailRow icon={<Level width={18} height={18} color={iconColor} />} label="Level" value={course.level} />
+                <DetailRow icon={<Level width={18} height={18} color={iconColor} />} label={t("Level")} value={course.level} />
               ) : null}
               {course.department ? (
                 <DetailRow
                   icon={<DepartmentLine width={18} height={18} color={iconColor} />}
-                  label="Department"
+                  label={t("Department")}
                   value={course.department}
                 />
               ) : null}
@@ -139,7 +140,7 @@ function CourseSheetBody(props) {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => SheetManager.hide(props.sheetId)}>
-          <Text style={styles.buttonText}>Done</Text>
+          <Text style={styles.buttonText}>{t("Done")}</Text>
         </TouchableOpacity>
       </View>
     </ActionSheet>

@@ -2,6 +2,7 @@
 // mocks/home.js) into what the Home election cards show. Tolerates missing
 // or partial data.
 import { richTextOrEmpty } from "./richText";
+import { dateLocale, t, tn } from "../i18n/t";
 
 const toDate = (value) => {
   if (!value) return null;
@@ -12,11 +13,11 @@ const toDate = (value) => {
 /** "in 25 min", "in 6h", "in 4 days" */
 export const timeLeft = (ms) => {
   const mins = Math.max(1, Math.ceil(ms / 60000));
-  if (mins < 60) return `in ${mins} min`;
+  if (mins < 60) return t("in {0} min", [mins]);
   const hours = Math.round(mins / 60);
-  if (hours < 48) return `in ${hours}h`;
+  if (hours < 48) return t("in {0}h", [hours]);
   const days = Math.round(hours / 24);
-  return `in ${days} days`;
+  return tn(days, "in {0} day", "in {0} days");
 };
 
 /** 24 Jan – 30 Jan 2026 (the year once, unless the window spans two). */
@@ -24,7 +25,7 @@ export const windowLabel = (start, end) => {
   if (!start || !end) return "";
   const sameYear = start.getFullYear() === end.getFullYear();
   const day = (d, withYear) =>
-    d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });
+    d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });
   return `${day(start, !sameYear)} – ${day(end, true)}`;
 };
 
@@ -54,27 +55,27 @@ export function toElectionCard(raw, now = new Date()) {
     phase = "results";
   else phase = "soon";
 
-  const base = { id: raw.election_id, title: raw.title || "Election", description: richTextOrEmpty(raw.description), phase };
+  const base = { id: raw.election_id, title: raw.title || t("Election"), description: richTextOrEmpty(raw.description), phase };
 
   switch (phase) {
     case "apply":
       return {
         ...base,
-        windowName: "Applications",
+        windowName: t("Applications"),
         start: appStart,
         end: appEnd,
         progress: progress(appStart, appEnd),
-        countdown: appEnd ? `Closes ${timeLeft(appEnd - now)}` : null,
+        countdown: appEnd ? t("Closes {0}", [timeLeft(appEnd - now)]) : null,
       };
     case "vote":
     case "voted":
       return {
         ...base,
-        windowName: "Voting",
+        windowName: t("Voting"),
         start: voteStart,
         end: voteEnd,
         progress: progress(voteStart, voteEnd),
-        countdown: voteEnd ? `Closes ${timeLeft(voteEnd - now)}` : null,
+        countdown: voteEnd ? t("Closes {0}", [timeLeft(voteEnd - now)]) : null,
       };
     case "soon": {
       // Before applications open, the next moment is that; otherwise voting.
@@ -83,21 +84,21 @@ export function toElectionCard(raw, now = new Date()) {
       const end = appsAhead ? appEnd : voteEnd;
       return {
         ...base,
-        windowName: appsAhead ? "Applications" : "Voting",
+        windowName: appsAhead ? t("Applications") : t("Voting"),
         start,
         end,
         progress: 0,
-        countdown: start && start > now ? `${appsAhead ? "Applications open" : "Voting opens"} ${timeLeft(start - now)}` : null,
+        countdown: start && start > now ? (appsAhead ? t("Applications open {0}", [timeLeft(start - now)]) : t("Voting opens {0}", [timeLeft(start - now)])) : null,
       };
     }
     default:
       return {
         ...base,
-        windowName: "Voting",
+        windowName: t("Voting"),
         start: voteStart,
         end: voteEnd,
         progress: 1,
-        countdown: raw.results_published ? null : "Results coming soon",
+        countdown: raw.results_published ? null : t("Results coming soon"),
         resultsOut: Boolean(raw.results_published),
       };
   }
