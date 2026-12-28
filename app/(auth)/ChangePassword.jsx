@@ -12,6 +12,7 @@ import { AppLogo } from "../../components/auth/AuthBrand";
 import Input from "../../components/ui/input/input";
 import { PASSWORD_MIN_LENGTH, useAuth } from "../../context/authContext";
 import { utilityStyles } from "../../styles/utility";
+import { t } from "../../i18n/t";
 
 function ChangePasswordScreen() {
   const router = useRouter();
@@ -43,19 +44,17 @@ function ChangePasswordScreen() {
     <AuthScreen>
       <View style={[utilityStyles.flexCol, utilityStyles.gXl, styles.page]}>
         <View style={[utilityStyles.w100]}>
-          <AuthHeader title="Change Password" onBack={goBack} />
+          <AuthHeader title={t("Change Password")} onBack={goBack} />
         </View>
         {/* The rest is centred in the space under the header. */}
         <View style={[utilityStyles.flexCol, utilityStyles.gLg, styles.form]}>
           <View style={styles.intro}>
             <AppLogo size={80} />
-            <Text style={[text.body, styles.center]}>
-              Choose a new password for your account. You will use it the next time you sign in.
-            </Text>
+            <Text style={[text.body, styles.center]}>{t("Choose a new password for your account. You will use it the next time you sign in.")}</Text>
           </View>
           <FormError message={authError.changePassword} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={text.label}>New Password</Text>
+            <Text style={text.label}>{t("New Password")}</Text>
             <Input
               ref={passwordRef}
               type="password"
@@ -64,12 +63,10 @@ function ChangePasswordScreen() {
               onChangeText={(text) => handleStateChange("new_password", text)}
               onSubmitEditing={() => passwordConfirmationRef.current?.focus()}
             />
-            <Text style={text.hint}>
-              At least {PASSWORD_MIN_LENGTH} characters.
-            </Text>
+            <Text style={text.hint}>{t("At least {0} characters.", [PASSWORD_MIN_LENGTH])}</Text>
           </View>
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={text.label}>Confirm Password</Text>
+            <Text style={text.label}>{t("Confirm Password")}</Text>
             <Input
               ref={passwordConfirmationRef}
               type="password"
@@ -81,7 +78,7 @@ function ChangePasswordScreen() {
             />
           </View>
           <PrimaryButton
-            title="Change Password"
+            title={t("Change Password")}
             onPress={handleSubmit}
             loading={loading.changePassword}
           />

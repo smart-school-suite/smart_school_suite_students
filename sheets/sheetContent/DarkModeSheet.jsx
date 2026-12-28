@@ -5,15 +5,28 @@ import { InfoLine } from "../../assets/icons/InfoLine";
 import { MoonFilled } from "../../assets/icons/MoonFilled";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { setThemePreference, useThemePreference } from "../../hooks/useThemePreference";
+import { t } from "../../i18n/t";
 
 export const DARK_MODE_CHOICES = [
-  { key: "light", label: "Off", hint: "Always use the light look" },
-  { key: "dark", label: "On", hint: "Always use the dark look" },
-  { key: "system", label: "Use device setting", hint: "Match your phone's light or dark mode" },
+  { key: "light", get label() {
+    return t("Off");
+  }, get hint() {
+    return t("Always use the light look");
+  } },
+  { key: "dark", get label() {
+    return t("On");
+  }, get hint() {
+    return t("Always use the dark look");
+  } },
+  { key: "system", get label() {
+    return t("Use device setting");
+  }, get hint() {
+    return t("Match your phone's light or dark mode");
+  } },
 ];
 
 /** "Off", "On" or "Device", for the Settings row. */
-export const darkModeLabel = (choice) => (choice === "dark" ? "On" : choice === "light" ? "Off" : "Device");
+export const darkModeLabel = (choice) => (choice === "dark" ? t("On") : choice === "light" ? t("Off") : t("Device"));
 
 /**
  * Choose dark mode: off, on, or follow the device. Opened with
@@ -46,9 +59,7 @@ function DarkModeSheetBody(props) {
           <View style={styles.headerIcon}>
             <MoonFilled width={22} height={22} color={c.accentIcon} />
           </View>
-          <Text style={styles.title} accessibilityRole="header">
-            Dark mode
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Dark mode")}</Text>
         </View>
 
         <View style={styles.options} accessibilityRole="radiogroup">
@@ -81,9 +92,7 @@ function DarkModeSheetBody(props) {
 
         <View style={styles.note}>
           <InfoLine width={18} height={18} color={c.primaryText} />
-          <Text style={styles.noteText}>
-            Dark mode is coming to the app one screen at a time. For now it applies to Home, Schedule, Exams, Resits, Courses, Notifications, Settings, My account and your fees and payments.
-          </Text>
+          <Text style={styles.noteText}>{t("Dark mode is coming to the app one screen at a time. For now it applies to Home, Schedule, Exams, Resits, Courses, Notifications, Settings, My account and your fees and payments.")}</Text>
         </View>
       </View>
     </ActionSheet>

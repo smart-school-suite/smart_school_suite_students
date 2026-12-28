@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import OtpVerification from "../../components/auth/OtpVerification";
 import { useAuth } from "../../context/authContext";
+import { t } from "../../i18n/t";
 
 function LoginOtpScreen() {
   const router = useRouter();
@@ -21,7 +22,7 @@ function LoginOtpScreen() {
 
   return (
     <OtpVerification
-      title="Verify Account"
+      title={t("Verify Account")}
       email={loginEmail}
       error={authError.otp}
       submitting={loading.otp}

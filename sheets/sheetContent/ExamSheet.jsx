@@ -15,6 +15,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { examDisplayName, examKind } from "../../utils/examData";
 import { formatDate } from "../../utils/functions";
 import { fromDateKey } from "../../utils/schedule";
+import { t, tn } from "../../i18n/t";
 
 /** Whole days from start to end, both included ("12 days"). */
 const examLength = (start, end) => {
@@ -22,7 +23,7 @@ const examLength = (start, end) => {
   const b = fromDateKey(end);
   if (!a || !b || b < a) return null;
   const days = Math.round((b - a) / 86400000) + 1;
-  return `${days} ${days === 1 ? "day" : "days"}`;
+  return tn(days, "{0} day", "{0} days");
 };
 
 function DetailRow({ icon, label, value, valueColor }) {
@@ -128,19 +129,19 @@ function ExamSheetBody(props) {
           <View style={styles.details}>
             <DetailRow
               icon={<CalendarLine width={18} height={18} color={iconColor} />}
-              label={length ? `Exam period · ${length}` : "Exam period"}
+              label={length ? t("Exam period · {0}", [length]) : t("Exam period")}
               value={`${formatDate(exam.start_date, true)} – ${formatDate(exam.end_date, true)}`}
             />
             <DetailRow
               icon={<CalendarLine width={18} height={18} color={iconColor} />}
-              label="Timetable"
-              value={timetableReady ? "Published" : "Not published yet"}
+              label={t("Timetable")}
+              value={timetableReady ? t("Published") : t("Not published yet")}
               valueColor={timetableReady ? c.okText : c.textMuted}
             />
             <DetailRow
               icon={<ExamScoreLine width={18} height={18} color={iconColor} />}
-              label="Results"
-              value={resultsOut ? "Released" : "Not released yet"}
+              label={t("Results")}
+              value={resultsOut ? t("Released") : t("Not released yet")}
               valueColor={resultsOut ? c.okText : c.textMuted}
             />
           </View>
@@ -155,17 +156,17 @@ function ExamSheetBody(props) {
           accessibilityState={{ disabled: !timetableReady }}
           onPress={() => openExamPage(baseKind.id === "resit" ? "resit-timetable" : "exam-timetable")}
         >
-          <Text style={styles.primaryText}>{timetableReady ? "View timetable" : "Timetable not published yet"}</Text>
+          <Text style={styles.primaryText}>{timetableReady ? t("View timetable") : t("Timetable not published yet")}</Text>
         </TouchableOpacity>
         <View style={styles.row}>
           <TouchableOpacity style={styles.secondaryBtn} accessibilityRole="button" onPress={() => openExamPage("exam-grading")}>
             <Scale width={18} height={18} color={c.primaryText} />
-            <Text style={styles.secondaryText}>Grade scale</Text>
+            <Text style={styles.secondaryText}>{t("Grade scale")}</Text>
           </TouchableOpacity>
           {resultsOut ? (
             <TouchableOpacity style={styles.secondaryBtn} accessibilityRole="button" onPress={() => openExamPage("exam-result")}>
               <ExamScoreLine width={18} height={18} color={c.primaryText} />
-              <Text style={styles.secondaryText}>View results</Text>
+              <Text style={styles.secondaryText}>{t("View results")}</Text>
             </TouchableOpacity>
           ) : null}
         </View>

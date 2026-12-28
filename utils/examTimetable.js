@@ -1,3 +1,4 @@
+import { dateLocale, t } from "../i18n/t";
 // Turns the API's exam timetable (GET exam-timetable/student/{id}/exam/{examId}/timetable
 // or .../current: { exam, slots }) into what the exam timetable screen and
 // Home show, and works out the exam period Home swaps the class timetable
@@ -38,7 +39,7 @@ export function toExamPapers(slots) {
       return {
         ...s,
         id: String(s.id ?? `${s.date}-${s.start_time}-${s.course_id ?? ""}`),
-        course_title: s.course_title || "Exam paper",
+        course_title: s.course_title || t("Exam paper"),
         minutes: Math.max(0, toMinutes(s.end_time) - toMinutes(s.start_time)),
         hall_name: hallLabel(s.halls),
         invigilators,
@@ -89,7 +90,7 @@ export function msToNextSwap(window, now) {
 /** "14 – 18 Dec" or "28 Nov – 3 Dec": the exam's days, short. */
 export function examRangeLabel(window) {
   if (!window) return "";
-  const day = (d, withMonth) => `${d.getDate()}${withMonth ? ` ${d.toLocaleDateString("en-GB", { month: "short" })}` : ""}`;
+  const day = (d, withMonth) => `${d.getDate()}${withMonth ? ` ${d.toLocaleDateString(dateLocale(), { month: "short" })}` : ""}`;
   const sameMonth =
     window.firstDay.getMonth() === window.lastDay.getMonth() && window.firstDay.getFullYear() === window.lastDay.getFullYear();
   if (window.firstDay.getTime() === window.lastDay.getTime()) return day(window.firstDay, true);

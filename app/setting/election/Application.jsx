@@ -19,6 +19,7 @@ import { useStudentElections } from "../../../hooks/api/election/useStudentElect
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { APPLICATION_STATUS, activeApplicationFor, shortDate, toApplications } from "../../../utils/electionScreens";
 import { getApiErrorMessage } from "../../../utils/safe";
+import { t } from "../../../i18n/t";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -79,31 +80,31 @@ function ApplicationContent() {
   );
 
   return (
-    <ElectionScreen title="My applications" onBack={goBack} refreshControl={refreshControl}>
+    <ElectionScreen title={t("My applications")} onBack={goBack} refreshControl={refreshControl}>
       {open ? (
         <Notice
           tone="info"
-          title="Applications are open"
+          title={t("Applications are open")}
           action={
             <TextLink
-              label="See the positions"
+              label={t("See the positions")}
               onPress={() => router.push({ pathname: "/election/ElectionRole", params: { electionId: open.election_id } })}
             />
           }
         >
-          {`${open.title || "An election"} is taking applications. You can stand for one position.`}
+          {t("{0} is taking applications. You can stand for one position.", [open.title || t("An election")])}
         </Notice>
       ) : null}
 
-      <SectionTitle title="Your applications" caption={applications.length ? `${applications.length}` : undefined} />
+      <SectionTitle title={t("Your applications")} caption={applications.length ? `${applications.length}` : undefined} />
       {applicationsQuery.isPending && authUser?.id ? (
         <>
           <Skeleton colorMode={c.scheme} width="100%" height={130} radius={20} />
           <Skeleton colorMode={c.scheme} width="100%" height={130} radius={20} />
         </>
       ) : applicationsQuery.isError && !applicationsQuery.data ? (
-        <Notice tone="danger" title="Couldn’t load your applications" action={<TextLink label="Try again" onPress={refresh} />}>
-          {getApiErrorMessage(applicationsQuery.error, "Check your connection and try again.")}
+        <Notice tone="danger" title={t("Couldn’t load your applications")} action={<TextLink label={t("Try again")} onPress={refresh} />}>
+          {getApiErrorMessage(applicationsQuery.error, t("Check your connection and try again."))}
         </Notice>
       ) : applications.length ? (
         applications.map((application) => (
@@ -111,8 +112,8 @@ function ApplicationContent() {
         ))
       ) : (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No applications yet</Text>
-          <Text style={styles.emptyText}>When you apply to stand in an election, you can follow your application here.</Text>
+          <Text style={styles.emptyTitle}>{t("No applications yet")}</Text>
+          <Text style={styles.emptyText}>{t("When you apply to stand in an election, you can follow your application here.")}</Text>
         </View>
       )}
     </ElectionScreen>
@@ -138,27 +139,27 @@ function ApplicationCard({ application, electionStatus }) {
   };
   const withdraw = () =>
     confirmAction(
-      "Withdraw your application?",
+      t("Withdraw your application?"),
       application.status === "approved"
-        ? `You’ll be taken off the ballot for ${application.position}. This can’t be undone.`
-        : `You won’t stand for ${application.position}. You can apply for another position while applications are open.`,
-      "Withdraw",
+        ? t("You’ll be taken off the ballot for {0}. This can’t be undone.", [application.position])
+        : t("You won’t stand for {0}. You can apply for another position while applications are open.", [application.position]),
+      t("Withdraw"),
       async () => {
         setFailure(null);
         try {
           await withdrawMutation.mutateAsync(application.id);
         } catch (error) {
-          setFailure(getApiErrorMessage(error, "Your application couldn’t be withdrawn. Try again."));
+          setFailure(getApiErrorMessage(error, t("Your application couldn’t be withdrawn. Try again.")));
         }
       },
-      { destructive: true, cancelLabel: "Keep it" },
+      { destructive: true, cancelLabel: t("Keep it") },
     );
 
   const note = {
-    pending: "Your school is reviewing it. You’ll get a notification when they decide.",
-    approved: application.standing ? "You are a candidate: your name is on the ballot." : "Approved.",
+    pending: t("Your school is reviewing it. You’ll get a notification when they decide."),
+    approved: application.standing ? t("You are a candidate: your name is on the ballot.") : t("Approved."),
     rejected: null,
-    withdrawn: "You withdrew this application.",
+    withdrawn: t("You withdrew this application."),
   }[application.status];
 
   return (
@@ -167,7 +168,7 @@ function ApplicationCard({ application, electionStatus }) {
         onPress={toggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityHint={open ? "Hides what you wrote" : "Shows what you wrote"}
+        accessibilityHint={open ? t("Hides what you wrote") : t("Shows what you wrote")}
         style={styles.cardHead}
       >
         <View style={styles.cardText}>
@@ -184,19 +185,19 @@ function ApplicationCard({ application, electionStatus }) {
 
       <View style={styles.statusRow}>
         <Pill label={status.label} {...toneColors(c, status.tone)} />
-        <Text style={styles.date}>{`Sent ${shortDate(application.submittedAt)}`}</Text>
+        <Text style={styles.date}>{t("Sent {0}", [shortDate(application.submittedAt)])}</Text>
       </View>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       {application.status === "rejected" && application.remarks ? (
-        <Notice tone="danger" title="Your school’s reason">{application.remarks}</Notice>
+        <Notice tone="danger" title={t("Your school’s reason")}>{application.remarks}</Notice>
       ) : null}
 
       {open ? (
         <View style={styles.details}>
           {[
-            ["Manifesto", application.manifesto],
-            ["Vision", application.vision],
-            ["Commitment", application.commitment],
+            [t("Manifesto"), application.manifesto],
+            [t("Vision"), application.vision],
+            [t("Commitment"), application.commitment],
           ]
             .filter(([, text]) => text)
             .map(([title, text]) => (
@@ -208,9 +209,9 @@ function ApplicationCard({ application, electionStatus }) {
         </View>
       ) : null}
 
-      {failure ? <Notice tone="danger" title="Not withdrawn">{failure}</Notice> : null}
+      {failure ? <Notice tone="danger" title={t("Not withdrawn")}>{failure}</Notice> : null}
       {canWithdraw ? (
-        <ElectionButton variant="danger" label="Withdraw application" onPress={withdraw} busy={busy} />
+        <ElectionButton variant="danger" label={t("Withdraw application")} onPress={withdraw} busy={busy} />
       ) : null}
     </View>
   );

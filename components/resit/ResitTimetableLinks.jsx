@@ -8,6 +8,7 @@ import { useNow } from "../../hooks/useNow";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { examDisplayName, examPeriod, toExamGroups } from "../../utils/examData";
 import { timetablePath, upcomingResits } from "../../utils/examTimetable";
+import { t } from "../../i18n/t";
 
 /**
  * On the Resit tab: one row per resit whose timetable is out and not over
@@ -37,16 +38,14 @@ export default function ResitTimetableLinks({ studentId }) {
             key={exam.exam_id}
             onPress={() => router.push(timetablePath(exam.exam_id, true))}
             accessibilityRole="button"
-            accessibilityLabel={`Resit timetable, ${name}${period ? `, ${period}` : ""}`}
+            accessibilityLabel={t("Resit timetable, {0}{1}", [name, period ? `, ${period}` : ""])}
             style={({ pressed }) => [styles.card, pressed && { backgroundColor: c.pressed }]}
           >
             <View style={styles.icon}>
               <CalendarLine width={22} height={22} color={c.scheme === "dark" ? c.primaryText : c.primary} />
             </View>
             <View style={styles.text}>
-              <Text style={styles.title} numberOfLines={1}>
-                Resit timetable
-              </Text>
+              <Text style={styles.title} numberOfLines={1}>{t("Resit timetable")}</Text>
               <Text style={styles.caption} numberOfLines={1}>
                 {[name, period].filter(Boolean).join(" · ")}
               </Text>

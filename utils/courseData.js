@@ -3,6 +3,7 @@
 import { assetUrl } from "./assets";
 import { TAG_COLORS } from "./tagColors";
 import { richTextOrEmpty, richTextToPlain } from "./richText";
+import { t as tr } from "../i18n/t";
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -20,11 +21,15 @@ const toMinutes = (hhmm) => {
 /** "first semester" -> "First semester" */
 export const semesterLabel = (name) => {
   const s = String(name ?? "").trim();
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Unassigned semester";
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : tr("Unassigned semester");
 };
 
 // The seeded type names include a typo ("Theoritical"); show it spelled correctly.
-const TYPE_LABELS = { "theoritical.course": "Theoretical", "practical.course": "Practical" };
+const TYPE_LABELS = { get "theoritical.course"() {
+    return tr("Theoretical");
+  }, get "practical.course"() {
+    return tr("Practical");
+  } };
 
 // Course types are plain information, so they use the soft tag colours.
 const TYPE_COLORS = { "theoritical.course": TAG_COLORS.indigo, "practical.course": TAG_COLORS.fuchsia };
@@ -38,7 +43,7 @@ export function toCourseType(type) {
   const colors = TYPE_COLORS[key] ?? OTHER_COLORS[hash % OTHER_COLORS.length];
   return {
     id: type.id ?? key,
-    label: TYPE_LABELS[key] ?? type.name ?? "Course",
+    label: TYPE_LABELS[key] ?? type.name ?? tr("Course"),
     description: type.description ?? null,
     ...colors,
   };
@@ -103,7 +108,7 @@ export function toCourseGroups(groups, detailsById = {}, timetable = null) {
           return {
             id: c.id,
             code: c.course_code ?? detail.course_code ?? "",
-            title: c.course_title ?? detail.course_title ?? "Untitled course",
+            title: c.course_title ?? detail.course_title ?? tr("Untitled course"),
             credit: Number(c.credit ?? detail.credit) || 0,
             description: richTextOrEmpty(c.description ?? detail.description ?? ""),
             status: c.status ?? detail.status ?? "active",
@@ -141,7 +146,7 @@ export function toSemesterTabs(semesters, groups) {
   const extra = (groups ?? [])
     .filter((g) => !known.some((t) => t.id === g.semesterId))
     .map((g) => ({ id: g.semesterId, label: g.semester, count: g.courses.length }));
-  return [{ id: "all", label: "All", count: total }, ...known, ...extra];
+  return [{ id: "all", label: tr("All"), count: total }, ...known, ...extra];
 }
 
 /**

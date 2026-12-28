@@ -9,6 +9,7 @@
 // missing or malformed reads as "nothing to show" rather than failing.
 import { assetUrl } from "./assets";
 import { fold, toExamInfo } from "./examResult";
+import { t } from "../i18n/t";
 
 const num = (value) => {
   const n = Number(value);
@@ -37,7 +38,7 @@ function toRow(row, i) {
   if (!row || typeof row !== "object") return null;
   const position = num(row.position);
   if (position == null) return null;
-  const name = str(row.name) ?? "Student";
+  const name = str(row.name) ?? t("Student");
   return {
     id: str(row.student_id) ?? `student-${i}`,
     position,

@@ -8,6 +8,7 @@ import { windowLabel } from "../../utils/electionData";
 import { phases } from "../home/ElectionCard";
 import Pill from "../home/Pill";
 import RichContent from "../ui/RichContent";
+import { t as tr } from "../../i18n/t";
 
 /**
  * The frame every election screen shares: a back button and centred title,
@@ -21,7 +22,7 @@ export function ElectionScreen({ title, onBack, footer, children, scrollRef, ref
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={12} style={styles.back}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tr("Go back")} hitSlop={12} style={styles.back}>
           <Back width={22} height={22} color={c.textPrimary} />
         </Pressable>
         <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>
@@ -50,7 +51,7 @@ export function ElectionSummary({ election }) {
   if (!election) return null;
   const PHASES = phases(c);
   const p = PHASES[election.phase] ?? PHASES.soon;
-  const pill = election.phase === "results" && election.resultsOut ? { ...p.pill, label: "Results out" } : p.pill;
+  const pill = election.phase === "results" && election.resultsOut ? { ...p.pill, label: tr("Results out") } : p.pill;
   const dates = windowLabel(election.start, election.end);
   return (
     <View style={styles.summary}>
@@ -226,7 +227,7 @@ export const makeStyles = (c) => {
 };
 
 /** "Are you sure?" with Cancel and a confirm button; Alert does nothing on web. */
-export function confirmAction(title, message, confirmLabel, onConfirm, { destructive = false, cancelLabel = "Not yet" } = {}) {
+export function confirmAction(title, message, confirmLabel, onConfirm, { destructive = false, cancelLabel = tr("Not yet") } = {}) {
   if (Platform.OS === "web") {
     if (globalThis.confirm?.(`${title}\n\n${message}`)) onConfirm();
     return;

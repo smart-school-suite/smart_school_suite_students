@@ -12,6 +12,7 @@ import DateWheel from "../schedule/DateWheel";
 import { describeApiError } from "../../utils/safe";
 import SectionHeader from "./SectionHeader";
 import TimetableCard from "./TimetableCard";
+import { dateLocale, t as tr, tn } from "../../i18n/t";
 
 const GAP = 12;
 
@@ -29,7 +30,7 @@ function Notice({ title, message, onRetry }) {
           accessibilityRole="button"
           style={({ pressed }) => [styles.retry, pressed && { backgroundColor: p.primaryPressed }]}
         >
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{tr("Try again")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -39,7 +40,7 @@ function Notice({ title, message, onRetry }) {
 function Loading({ width }) {
   const mode = useColors().scheme;
   return (
-    <View style={{ gap: 12 }} accessibilityLabel="Loading your lectures">
+    <View style={{ gap: 12 }} accessibilityLabel={tr("Loading your lectures")}>
       <Skeleton colorMode={mode} height={92} width="100%" radius={18} />
       <View style={{ flexDirection: "row", gap: GAP }}>
         <Skeleton colorMode={mode} height={150} width={width} radius={20} />
@@ -74,12 +75,12 @@ export default function LiveTimetable({ query }) {
     const { title, message } = describeApiError(error);
     body = <Notice title={title} message={message} onRetry={() => refetch()} />;
   }
-  else if (!semester) body = <Notice title="No timetable yet" message="Your lectures will show here once your semester is set up." />;
+  else if (!semester) body = <Notice title={tr("No timetable yet")} message={tr("Your lectures will show here once your semester is set up.")} />;
 
   if (body) {
     return (
       <View style={styles.section}>
-        <SectionHeader title="Today's lectures" />
+        <SectionHeader title={tr("Today's lectures")} />
         {body}
       </View>
     );
@@ -136,16 +137,16 @@ function Lectures({ week, semester, published }) {
   const open = (item) =>
     SheetManager.show("lecture-sheet", { payload: { lecture: item, week: courseLectures(week, item.course_id), scheme: p.scheme } });
 
-  const dayName = selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
-  const caption = `${dayName} · ${items.length ? `${items.length} ${items.length === 1 ? "lecture" : "lectures"}` : "No lectures"}`;
+  const dayName = selected.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "short" });
+  const caption = `${dayName} · ${items.length ? tn(items.length, "{0} lecture", "{0} lectures") : tr("No lectures")}`;
   const canGoToday = !isToday && semester.contains(new Date());
 
   return (
     <View style={styles.section}>
       <SectionHeader
-        title={isToday ? "Today's lectures" : dayCmp < 0 ? "Past lectures" : "Upcoming lectures"}
-        caption={published ? caption : `${semester.name} timetable`}
-        actionLabel={canGoToday ? "Today" : undefined}
+        title={isToday ? tr("Today's lectures") : dayCmp < 0 ? tr("Past lectures") : tr("Upcoming lectures")}
+        caption={published ? caption : tr("{0} timetable", [semester.name])}
+        actionLabel={canGoToday ? tr("Today") : undefined}
         onAction={goToday}
       />
 
@@ -160,8 +161,8 @@ function Lectures({ week, semester, published }) {
 
       {!published ? (
         <Notice
-          title="Timetable not published yet"
-          message={`Your school hasn't published the ${semester.name} timetable. Check back soon.`}
+          title={tr("Timetable not published yet")}
+          message={tr("Your school hasn't published the {0} timetable. Check back soon.", [semester.name])}
         />
       ) : items.length ? (
         <>
@@ -170,9 +171,7 @@ function Lectures({ week, semester, published }) {
           {isToday && !ongoing && !next ? (
             <View style={styles.banner}>
               <CheckFilled width={16} height={16} color={p.success} />
-              <Text style={styles.bannerText} numberOfLines={1}>
-                All lectures are over for today
-              </Text>
+              <Text style={styles.bannerText} numberOfLines={1}>{tr("All lectures are over for today")}</Text>
             </View>
           ) : null}
           <ScrollView
@@ -191,7 +190,7 @@ function Lectures({ week, semester, published }) {
           </ScrollView>
         </>
       ) : (
-        <Notice title="No lectures scheduled" message="Enjoy your free day — pick another day to see its lectures." />
+        <Notice title={tr("No lectures scheduled")} message={tr("Enjoy your free day — pick another day to see its lectures.")} />
       )}
     </View>
   );

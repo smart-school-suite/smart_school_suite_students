@@ -18,6 +18,7 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { revealDelta } from "../../utils/authInputs";
 import { KeyboardRevealContext } from "../ui/input/keyboardReveal";
+import { t } from "../../i18n/t";
 
 // Space kept between the focused field and the top of the keyboard.
 const KEYBOARD_GAP = 16;
@@ -106,7 +107,7 @@ export function AuthHeader({ title, onBack }) {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.header}>
-      <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back">
+      <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")}>
         <Chevron width={24} height={24} color={c.textPrimary} />
       </Pressable>
       <Text style={styles.headerTitle} accessibilityRole="header">

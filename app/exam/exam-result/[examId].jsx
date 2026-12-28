@@ -19,6 +19,7 @@ import { useGetExamResults } from "../../../hooks/api/results/useGetExamResults"
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { filterCourses, formatGpa, formatNumber, toExamResult } from "../../../utils/examResult";
+import { t, tn } from "../../../i18n/t";
 
 function ExamResultScreen() {
   return (
@@ -45,12 +46,10 @@ function ExamResultContent() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={12} style={styles.back}>
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={t("Go back")} hitSlop={12} style={styles.back}>
           <Back width={22} height={22} color={c.textPrimary} />
         </Pressable>
-        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>
-          Exam results
-        </Text>
+        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>{t("Exam results")}</Text>
       </View>
 
       <ScrollView
@@ -70,16 +69,16 @@ function ExamResultContent() {
           <>
             <ExamIntro exam={view?.exam} />
             {!view ? (
-              <EmptyState title="No results to show" message="We couldn’t read the results for this exam. Pull down to try again." />
+              <EmptyState title={t("No results to show")} message={t("We couldn’t read the results for this exam. Pull down to try again.")} />
             ) : !view.released ? (
               <EmptyState
-                title="Results not released yet"
-                message="Your school hasn’t published the results for this exam yet. Check back once they are out."
+                title={t("Results not released yet")}
+                message={t("Your school hasn’t published the results for this exam yet. Check back once they are out.")}
               />
             ) : !view.result || !view.courses.length ? (
               <EmptyState
-                title="No results for you"
-                message="There are no scores recorded for you in this exam. If you sat it, ask your school’s exam office."
+                title={t("No results for you")}
+                message={t("There are no scores recorded for you in this exam. If you sat it, ask your school’s exam office.")}
               />
             ) : (
               <>
@@ -92,8 +91,8 @@ function ExamResultContent() {
                 >
                   <Trophy width={20} height={20} color={c.textPrimary} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.linkTitle}>See the standings</Text>
-                    <Text style={styles.linkNote}>Who came first, and your position in the class</Text>
+                    <Text style={styles.linkTitle}>{t("See the standings")}</Text>
+                    <Text style={styles.linkNote}>{t("Who came first, and your position in the class")}</Text>
                   </View>
                   <Forward width={16} height={16} color={c.textSecondary} />
                 </Pressable>
@@ -104,8 +103,8 @@ function ExamResultContent() {
                 >
                   <Scale width={20} height={20} color={c.textPrimary} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.linkTitle}>See the grade scale</Text>
-                    <Text style={styles.linkNote}>How scores turn into grades for this exam</Text>
+                    <Text style={styles.linkTitle}>{t("See the grade scale")}</Text>
+                    <Text style={styles.linkNote}>{t("How scores turn into grades for this exam")}</Text>
                   </View>
                   <Forward width={16} height={16} color={c.textSecondary} />
                 </Pressable>
@@ -128,7 +127,7 @@ function Outcome({ result }) {
       ? { color: c.dangerStrong, backgroundColor: c.dangerSoft, border: c.dangerBorder }
       : { color: c.textPrimary, backgroundColor: c.cardMuted, border: c.border };
   const Icon = result.failed ? CancelFilled : CheckFilled;
-  const verdict = result.passed ? "You passed" : result.failed ? "You didn’t pass" : "Result recorded";
+  const verdict = result.passed ? t("You passed") : result.failed ? t("You didn’t pass") : t("Result recorded");
   return (
     <View style={[styles.outcome, { borderColor: tone.border }]}>
       <View style={[styles.verdict, { backgroundColor: tone.backgroundColor }]}>
@@ -138,14 +137,14 @@ function Outcome({ result }) {
 
       <View style={styles.gpaRow}>
         <View style={{ gap: 2 }}>
-          <Text style={styles.statLabel}>GPA</Text>
+          <Text style={styles.statLabel}>{t("GPA")}</Text>
           <Text style={styles.gpa} accessibilityLabel={`GPA ${formatGpa(result.gpa)}`}>
             {formatGpa(result.gpa)}
           </Text>
         </View>
         {result.passingGpa != null ? (
           <View style={styles.passMark}>
-            <Text style={styles.statLabel}>Pass mark</Text>
+            <Text style={styles.statLabel}>{t("Pass mark")}</Text>
             <Text style={styles.passMarkValue}>{`${formatGpa(result.passingGpa)} GPA`}</Text>
           </View>
         ) : null}
@@ -155,27 +154,27 @@ function Outcome({ result }) {
         <View style={styles.note}>
           <InfoLine width={16} height={16} color={c.textSecondary} />
           <Text style={styles.noteText}>
-            {`You were ${formatGpa(result.shortfall)} GPA short of the pass mark.`}
-            {result.coursesFailed ? ` Courses you failed go to resit.` : ""}
+            {t("You were {0} GPA short of the pass mark.", [formatGpa(result.shortfall)])}
+            {result.coursesFailed ? t(" Courses you failed go to resit.", []) : ""}
           </Text>
         </View>
       ) : result.coursesFailed ? (
         <View style={styles.note}>
           <InfoLine width={16} height={16} color={c.textSecondary} />
           <Text style={styles.noteText}>
-            {`You passed overall, but ${result.coursesFailed} ${result.coursesFailed === 1 ? "course goes" : "courses go"} to resit.`}
+            {tn(result.coursesFailed, "You passed overall, but {0} course goes to resit.", "You passed overall, but {0} courses go to resit.")}
           </Text>
         </View>
       ) : null}
 
       <View style={styles.stats}>
         <Stat
-          label="Total score"
+          label={t("Total score")}
           value={formatNumber(result.totalScore)}
           unit={result.maxTotalScore != null ? `/ ${formatNumber(result.maxTotalScore)}` : null}
         />
-        <Stat label="Courses passed" value={`${result.coursesPassed}`} unit={`of ${result.courses}`} />
-        {result.credits != null ? <Stat label="Credits" value={formatNumber(result.credits)} /> : null}
+        <Stat label={t("Courses passed")} value={`${result.coursesPassed}`} unit={`of ${result.courses}`} />
+        {result.credits != null ? <Stat label={t("Credits")} value={formatNumber(result.credits)} /> : null}
       </View>
     </View>
   );
@@ -205,19 +204,19 @@ function Courses({ courses }) {
   const resit = courses.filter((x) => x.resit).length;
   const shown = useMemo(() => filterCourses(courses, filter, query), [courses, filter, query]);
   const segments = [
-    { id: "all", label: "All", count: courses.length },
-    { id: "passed", label: "Passed", count: passed },
-    ...(resit ? [{ id: "resit", label: "Resit", count: resit }] : []),
+    { id: "all", label: t("All"), count: courses.length },
+    { id: "passed", label: t("Passed"), count: passed },
+    ...(resit ? [{ id: "resit", label: t("Resit"), count: resit }] : []),
   ];
 
   return (
     <View style={styles.coursesBlock}>
-      <Text style={styles.sectionTitle}>Courses</Text>
+      <Text style={styles.sectionTitle}>{t("Courses")}</Text>
       {segments.length > 2 || passed !== courses.length ? (
-        <SegmentedControl accessibilityLabel="Show courses" value={filter} onChange={setFilter} segments={segments} />
+        <SegmentedControl accessibilityLabel={t("Show courses")} value={filter} onChange={setFilter} segments={segments} />
       ) : null}
       {courses.length > 4 ? (
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search by course title or code" accessibilityLabel="Search courses" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t("Search by course title or code")} accessibilityLabel={t("Search courses")} />
       ) : null}
       {shown.length ? (
         <View>
@@ -227,7 +226,7 @@ function Courses({ courses }) {
         </View>
       ) : (
         <Text style={styles.noMatch}>
-          {query.trim() ? `No course matches “${query.trim()}”.` : "No courses here."}
+          {query.trim() ? t("No course matches “{0}”.", [query.trim()]) : t("No courses here.")}
         </Text>
       )}
     </View>
@@ -245,22 +244,22 @@ function CourseRow({ course, last }) {
   // A resat course shows the resit outcome; the exam's grade stays visible beside it.
   const status = course.resitApplied
     ? course.passed
-      ? "Passed at resit"
-      : "Failed resit"
+      ? t("Passed at resit")
+      : t("Failed resit")
     : course.resit
-      ? "Resit"
+      ? t("Resit")
       : course.passed
-        ? "Pass"
+        ? t("Pass")
         : null;
   const resitNote = course.resitApplied
     ? [
-        course.resitScore != null ? `Resit ${formatNumber(course.resitScore)}` : "Resit",
-        course.originalGrade ? `exam grade ${course.originalGrade}` : null,
+        course.resitScore != null ? t("Resit {0}", [formatNumber(course.resitScore)]) : t("Resit"),
+        course.originalGrade ? t("exam grade {0}", [course.originalGrade]) : null,
       ]
         .filter(Boolean)
         .join(", ")
     : null;
-  const meta = [course.code, course.credit != null ? `${formatNumber(course.credit)} ${course.credit === 1 ? "credit" : "credits"}` : null, resitNote]
+  const meta = [course.code, course.credit != null ? tn(course.credit, "{0} credit", "{0} credits", [], formatNumber(course.credit)) : null, resitNote]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -270,10 +269,10 @@ function CourseRow({ course, last }) {
       accessibilityLabel={[
         course.title,
         course.code,
-        course.score != null ? `score ${formatNumber(course.score)}${course.max ? ` out of ${formatNumber(course.max)}` : ""}` : null,
-        `grade ${course.grade}`,
+        course.score != null ? t("score {0}{1}", [formatNumber(course.score), course.max ? t(" out of {0}", [formatNumber(course.max)]) : ""]) : null,
+        t("grade {0}", [course.grade]),
         resitNote,
-        course.points != null ? `${formatNumber(course.points)} grade points` : null,
+        course.points != null ? t("{0} grade points", [formatNumber(course.points)]) : null,
         status,
       ]
         .filter(Boolean)

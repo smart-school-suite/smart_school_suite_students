@@ -6,6 +6,7 @@ import { CameraLine } from "../../assets/icons/CameraLine";
 import { useThemedStyles } from "../../theme/ThemeScope";
 import { useProfilePhoto } from "../../hooks/useProfilePhoto";
 import Avatar, { getInitials } from "../ui/Avatar";
+import { t } from "../../i18n/t";
 
 /** Upload progress drawn around the photo, as a white ring on a dimmed photo. */
 function ProgressRing({ size, progress }) {
@@ -59,7 +60,7 @@ export default function ProfilePhoto({ size = 150 }) {
         <Pressable
           onPress={open}
           accessibilityRole={Platform.OS === "web" ? undefined : "imagebutton"}
-          accessibilityLabel={hasPhoto ? "Profile photo. Opens it full screen" : "Add a profile photo"}
+          accessibilityLabel={hasPhoto ? t("Profile photo. Opens it full screen") : t("Add a profile photo")}
           accessibilityState={{ busy: uploading || removing }}
           style={({ pressed }) => pressed && { opacity: 0.9 }}
         >
@@ -67,7 +68,7 @@ export default function ProfilePhoto({ size = 150 }) {
             sources={sources}
             initials={getInitials(user?.first_name, user?.last_name, user?.name)}
             size={size}
-            accessibilityLabel="Profile photo"
+            accessibilityLabel={t("Profile photo")}
           />
           {uploading || removing ? (
             <View style={[styles.dim, { borderRadius: size / 2 }]}>
@@ -86,7 +87,7 @@ export default function ProfilePhoto({ size = 150 }) {
           disabled={uploading || removing}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={hasPhoto ? "Change profile photo" : "Add profile photo"}
+          accessibilityLabel={hasPhoto ? t("Change profile photo") : t("Add profile photo")}
           style={({ pressed }) => [
             styles.badge,
             { width: badge, height: badge, borderRadius: badge / 2 },
@@ -98,8 +99,8 @@ export default function ProfilePhoto({ size = 150 }) {
         </Pressable>
       </View>
 
-      {uploading ? <Text style={styles.status}>Updating your photo…</Text> : null}
-      {removing ? <Text style={styles.status}>Removing your photo…</Text> : null}
+      {uploading ? <Text style={styles.status}>{t("Updating your photo…")}</Text> : null}
+      {removing ? <Text style={styles.status}>{t("Removing your photo…")}</Text> : null}
 
       {error ? (
         <View style={styles.error} accessibilityRole="alert">
@@ -107,8 +108,8 @@ export default function ProfilePhoto({ size = 150 }) {
             <Text style={styles.errorTitle}>{error.title}</Text>
             {error.message ? <Text style={styles.errorText}>{error.message}</Text> : null}
           </View>
-          <Pressable onPress={dismissError} hitSlop={10} accessibilityRole="button" accessibilityLabel="Dismiss">
-            <Text style={styles.dismiss}>OK</Text>
+          <Pressable onPress={dismissError} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Dismiss")}>
+            <Text style={styles.dismiss}>{t("OK")}</Text>
           </Pressable>
         </View>
       ) : null}

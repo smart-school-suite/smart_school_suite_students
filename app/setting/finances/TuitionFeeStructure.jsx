@@ -21,6 +21,7 @@ import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
 import { shortWhen, toTransactions } from "../../../utils/transactionData";
 import { defaultLevelId, dueText, formatDay, stateLabel, toTuitionLevels } from "../../../utils/tuitionData";
+import { t as tr, tn } from "../../../i18n/t";
 
 const PAYMENTS_SHOWN = 4;
 
@@ -65,7 +66,7 @@ function ProgressRing({ percent, size = 104, stroke = 10, color }) {
         ) : null}
       </Svg>
       <Text style={styles.ringValue}>{`${Math.floor(percent)}%`}</Text>
-      <Text style={styles.ringLabel}>paid</Text>
+      <Text style={styles.ringLabel}>{tr("paid")}</Text>
     </View>
   );
 }
@@ -74,7 +75,7 @@ function ProgressRing({ percent, size = 104, stroke = 10, color }) {
 function nextDueText(next) {
   if (!next.dueDate || next.daysLeft === null) return dueText(next);
   if (next.daysLeft <= 14) return `${dueText(next)} · ${formatDay(next.dueDate, false)}`;
-  return `${dueText(next)} · in ${next.daysLeft} days`;
+  return `${dueText(next)} · ${tn(next.daysLeft, "in {0} day", "in {0} days")}`;
 }
 
 /** How much of the level's tuition is paid, what is left, and what needs attention. */
@@ -90,24 +91,20 @@ function Summary({ level, currency }) {
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel="Share of tuition paid"
+          accessibilityLabel={tr("Share of tuition paid")}
           accessibilityValue={{ min: 0, max: 100, now: Math.floor(level.percent) }}
         >
           <ProgressRing percent={level.percent} color={color} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.summaryLabel}>Paid</Text>
+          <Text style={styles.summaryLabel}>{tr("Paid")}</Text>
           <Text style={styles.summaryAmount} numberOfLines={1} adjustsFontSizeToFit>
             {formatAmount(level.paid)}
             <Text style={styles.summaryCurrency}> {currency}</Text>
           </Text>
-          <Text style={styles.summaryMeta}>
-            of {formatAmount(level.total)} {currency}
-          </Text>
+          <Text style={styles.summaryMeta}>{tr("of {0} {1}", [formatAmount(level.total), currency])}</Text>
           {!done ? (
-            <Text style={[styles.leftText, level.overdue && { color: c.dangerStrong }]}>
-              {formatAmount(level.left)} {currency} left
-            </Text>
+            <Text style={[styles.leftText, level.overdue && { color: c.dangerStrong }]}>{tr("{0} {1} left", [formatAmount(level.left), currency])}</Text>
           ) : null}
         </View>
       </View>
@@ -115,19 +112,18 @@ function Summary({ level, currency }) {
       {done ? (
         <View style={[styles.banner, { backgroundColor: c.successSoft }]}>
           <CheckFilled width={18} height={18} color={c.success} />
-          <Text style={[styles.bannerText, { color: c.successText }]}>Tuition fully paid for {level.short}</Text>
+          <Text style={[styles.bannerText, { color: c.successText }]}>{tr("Tuition fully paid for {0}", [level.short])}</Text>
         </View>
       ) : level.overdue ? (
         <View style={[styles.banner, { backgroundColor: c.dangerSoft }]}>
           <WarningFilled width={18} height={18} color={c.dangerStrong} />
           <Text style={[styles.bannerText, { color: c.dangerStrong }]}>
-            {level.overdue === 1 ? "1 installment is" : `${level.overdue} installments are`} overdue ·{" "}
-            {formatAmount(level.overdueAmount)} {currency}
+            {tn(level.overdue, "{0} installment is overdue · {1} {2}", "{0} installments are overdue · {1} {2}", [formatAmount(level.overdueAmount), currency])}
           </Text>
         </View>
       ) : level.next ? (
         <View style={styles.next}>
-          <Text style={styles.nextLabel}>Next payment</Text>
+          <Text style={styles.nextLabel}>{tr("Next payment")}</Text>
           <View style={styles.nextRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.nextName}>{level.next.name}</Text>
@@ -145,9 +141,9 @@ function Summary({ level, currency }) {
 
       {count ? (
         <View style={styles.stats}>
-          <Stat value={`${level.completed}/${count}`} label="Completed" />
-          <Stat value={String(level.onTime)} label="On time" color={level.onTime ? c.successText : null} />
-          <Stat value={String(level.late)} label="Late" color={level.late ? c.warnText : null} />
+          <Stat value={`${level.completed}/${count}`} label={tr("Completed")} />
+          <Stat value={String(level.onTime)} label={tr("On time")} color={level.onTime ? c.successText : null} />
+          <Stat value={String(level.late)} label={tr("Late")} color={level.late ? c.warnText : null} />
         </View>
       ) : null}
     </View>
@@ -190,7 +186,7 @@ function InstallmentItem({ installment, index, last, currency }) {
   const i = installment;
   const tone = toneFor(i.state, c);
   const showBar = !i.completed && i.paid > 0;
-  const meta = [i.share !== null ? `${Math.round(i.share)}% of tuition` : null, i.dueDate ? `Due ${formatDay(i.dueDate)}` : "No due date"]
+  const meta = [i.share !== null ? tr("{0}% of tuition", [Math.round(i.share)]) : null, i.dueDate ? `Due ${formatDay(i.dueDate)}` : tr("No due date")]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -223,7 +219,7 @@ function InstallmentItem({ installment, index, last, currency }) {
               <View style={[styles.fill, { width: `${i.percent}%`, backgroundColor: tone.node }]} />
             </View>
             <Text style={styles.itemFoot}>
-              {formatAmount(i.paid)} paid · <Text style={{ color: tone.fg }}>{formatAmount(i.left)} left</Text>
+              {formatAmount(i.paid)}{" "}{tr("paid ·")}{" "}<Text style={{ color: tone.fg }}>{tr("{0} left", [formatAmount(i.left)])}</Text>
             </Text>
           </View>
         ) : !i.completed && i.state !== "upcoming" ? (
@@ -242,7 +238,7 @@ function PaymentRow({ payment, currency, last }) {
       onPress={() => SheetManager.show("transaction-sheet", { payload: { transaction: payment, currency, scheme: c.scheme } })}
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       accessibilityLabel={`${payment.title}, ${formatAmount(payment.amount)} ${currency}`}
-      accessibilityHint="Shows the receipt"
+      accessibilityHint={tr("Shows the receipt")}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <TransactionIcon kind="tuition" size={36} />
@@ -252,7 +248,7 @@ function PaymentRow({ payment, currency, last }) {
             {payment.method ?? payment.title}
           </Text>
           <Text style={styles.rowMeta} numberOfLines={1}>
-            {shortWhen(payment.date) ?? "Date not recorded"}
+            {shortWhen(payment.date) ?? tr("Date not recorded")}
           </Text>
         </View>
         <Text style={styles.rowAmount}>
@@ -304,12 +300,10 @@ function TuitionFeeContent() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.textSecondary} colors={[c.primary]} />}
       >
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={tr("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Tuition fee
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{tr("Tuition fee")}</Text>
         </View>
 
         {schedule.isLoading || !user?.id ? (
@@ -317,7 +311,7 @@ function TuitionFeeContent() {
         ) : schedule.isError ? (
           <QueryError error={schedule.error} onRetry={schedule.refetch} />
         ) : !level ? (
-          <EmptyState mascot="sad" title="No tuition fee yet" message="Your tuition fee and its installments will show here once your school bills it." />
+          <EmptyState mascot="sad" title={tr("No tuition fee yet")} message={tr("Your tuition fee and its installments will show here once your school bills it.")} />
         ) : (
           <>
             {levels.length > 1 ? (
@@ -351,10 +345,8 @@ function TuitionFeeContent() {
               {level.installments.length ? (
                 <View style={{ gap: 12 }}>
                   <View style={styles.sectionRow}>
-                    <Text style={styles.sectionTitle}>Installments</Text>
-                    <Text style={styles.sectionMeta}>
-                      {level.completed} of {level.installments.length} paid
-                    </Text>
+                    <Text style={styles.sectionTitle}>{tr("Installments")}</Text>
+                    <Text style={styles.sectionMeta}>{tr("{0} of {1} paid", [level.completed, level.installments.length])}</Text>
                   </View>
                   <View>
                     {level.installments.map((inst, i) => (
@@ -375,19 +367,14 @@ function TuitionFeeContent() {
               ) : (
                 <View style={styles.note}>
                   <InfoLine width={18} height={18} color={c.primaryText} />
-                  <Text style={styles.noteText}>
-                    Your school has not set installments for this year yet, so the full amount is due as one payment.
-                  </Text>
+                  <Text style={styles.noteText}>{tr("Your school has not set installments for this year yet, so the full amount is due as one payment.")}</Text>
                 </View>
               )}
 
               {level.installments.length && level.left > 0 ? (
                 <View style={styles.note}>
                   <InfoLine width={18} height={18} color={c.primaryText} />
-                  <Text style={styles.noteText}>
-                    Each payment goes to the earliest unpaid installment first. Pay at your school&apos;s finance office; your
-                    progress updates once the payment is recorded.
-                  </Text>
+                  <Text style={styles.noteText}>{tr("Each payment goes to the earliest unpaid installment first. Pay at your school's finance office; your progress updates once the payment is recorded.")}</Text>
                 </View>
               ) : null}
             </Animated.View>
@@ -395,14 +382,14 @@ function TuitionFeeContent() {
             {payments.length ? (
               <View style={{ gap: 8 }}>
                 <View style={styles.sectionRow}>
-                  <Text style={styles.sectionTitle}>Recent tuition payments</Text>
+                  <Text style={styles.sectionTitle}>{tr("Recent tuition payments")}</Text>
                   <Pressable
                     onPress={() => router.push("/setting/finances/Transaction")}
                     accessibilityRole="button"
                     hitSlop={8}
                     style={styles.seeAll}
                   >
-                    <Text style={styles.seeAllText}>See all</Text>
+                    <Text style={styles.seeAllText}>{tr("See all")}</Text>
                     <Forward width={14} height={14} color={c.primaryText} />
                   </Pressable>
                 </View>

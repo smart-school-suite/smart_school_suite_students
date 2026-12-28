@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabIcon } from "../../components/navigation/TabIcon";
 import { useResolvedScheme } from "../../hooks/useThemePreference";
 import { DARK } from "../../theme/palette";
+import { currentLanguage, t } from "../../i18n/t";
 // Home is the tab a student lands on (e.g. right after signing in).
 export const unstable_settings = {
   anchor: "Home",
@@ -81,7 +82,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name={"Home"}
         options={{
-          title: "Home",
+          title: t("Home"),
           ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => <TabIcon name="Home" color={color} focused={focused} />,
         }}
@@ -89,7 +90,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name={"Schedule"}
         options={{
-          title: "Schedule",
+          // "Emploi du temps" is too long under the icon: the tab gets a shorter word.
+          title: currentLanguage() === "fr" ? "Horaires" : t("Schedule"),
           ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => <TabIcon name="Schedule" color={color} focused={focused} />,
         }}
@@ -97,7 +99,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name={"Exam"}
         options={{
-          title: "Exam",
+          title: t("Exam"),
           ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => <TabIcon name="Exam" color={color} focused={focused} />,
         }}
@@ -105,7 +107,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name={"Resit"}
         options={{
-          title: "Resit",
+          title: t("Resit"),
           ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => <TabIcon name="Resit" color={color} focused={focused} />,
         }}
@@ -113,7 +115,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name={"Course"}
         options={{
-          title: "Course",
+          title: t("Course"),
           ...(dark ? darkTabBar : null),
           tabBarIcon: ({ color, focused }) => <TabIcon name="Course" color={color} focused={focused} />,
         }}

@@ -22,16 +22,17 @@ import {
   searchGradeRows,
   toGradeRows,
 } from "../../../utils/gradeScale";
+import { t, tn } from "../../../i18n/t";
 
 const NA = (v) => (typeof v === "string" && v.trim() && v.trim().toUpperCase() !== "N/A" ? v.trim() : null);
 
 /** What failing means for this kind of exam, in a student's words. */
 const failNote = (type) =>
   type === "ca"
-    ? "A failing CA grade raises your chance of a resit, as CA counts towards your final mark."
+    ? t("A failing CA grade raises your chance of a resit, as CA counts towards your final mark.")
     : type === "resit"
-      ? "A failing grade here means the course is still not passed."
-      : "A failing grade means you will resit the course.";
+      ? t("A failing grade here means the course is still not passed.")
+      : t("A failing grade means you will resit the course.");
 
 function ExamGradingScreen() {
   return (
@@ -61,12 +62,10 @@ function ExamGradingContent() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={12} style={styles.back}>
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={t("Go back")} hitSlop={12} style={styles.back}>
           <Back width={22} height={22} color={c.textPrimary} />
         </Pressable>
-        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>
-          Grade scale
-        </Text>
+        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>{t("Grade scale")}</Text>
       </View>
 
       <ScrollView
@@ -87,28 +86,28 @@ function ExamGradingContent() {
             {exam ? <ExamIntro exam={exam} /> : null}
             {rows.length === 0 ? (
               <EmptyState
-                title="No grade scale yet"
-                message="No grade scale has been set for this exam yet. Check back closer to the exam."
+                title={t("No grade scale yet")}
+                message={t("No grade scale has been set for this exam yet. Check back closer to the exam.")}
               />
             ) : (
               <>
                 <Overview rows={rows} summary={summary} examType={exam?.exam_type} />
 
                 <View style={styles.listHead}>
-                  <Text style={styles.sectionTitle}>All grades</Text>
+                  <Text style={styles.sectionTitle}>{t("All grades")}</Text>
                   <SearchField
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Find a grade or type a score"
-                    accessibilityLabel="Search grades or type a score"
+                    placeholder={t("Find a grade or type a score")}
+                    accessibilityLabel={t("Search grades or type a score")}
                   />
                   {found.score != null ? (
                     <ScoreAnswer score={found.score} row={found.rows[0]} summary={summary} />
                   ) : searching ? (
                     <Text style={styles.resultCount} accessibilityLiveRegion="polite">
                       {found.rows.length
-                        ? `${found.rows.length} ${found.rows.length === 1 ? "grade matches" : "grades match"} “${query.trim()}”`
-                        : `No grade matches “${query.trim()}”. Try a letter like B, a word like “good”, or a score.`}
+                        ? tn(found.rows.length, "{0} grade matches “{1}”", "{0} grades match “{1}”", [query.trim()])
+                        : t("No grade matches “{0}”. Try a letter like B, a word like “good”, or a score.", [query.trim()])}
                     </Text>
                   ) : null}
                 </View>
@@ -167,19 +166,19 @@ function Overview({ rows, summary, examType }) {
     <View style={styles.overview}>
       <View style={styles.overviewTop}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.overviewLabel}>Pass mark</Text>
+          <Text style={styles.overviewLabel}>{t("Pass mark")}</Text>
           {summary.passMark != null ? (
             <Text style={styles.passMark}>
               {formatScore(summary.passMark)}
               <Text style={styles.passMarkOf}>{` / ${formatScore(summary.highest)}`}</Text>
             </Text>
           ) : (
-            <Text style={styles.passMarkNone}>Not set</Text>
+            <Text style={styles.passMarkNone}>{t("Not set")}</Text>
           )}
         </View>
         {summary.top ? (
           <View style={styles.topGrade}>
-            <Text style={styles.overviewLabel}>Top grade</Text>
+            <Text style={styles.overviewLabel}>{t("Top grade")}</Text>
             <Text style={styles.topGradeValue}>
               {summary.top.grade}
               {summary.top.points != null ? <Text style={styles.topGradePoints}>{`  ${formatPoints(summary.top.points)} GP`}</Text> : null}
@@ -190,15 +189,15 @@ function Overview({ rows, summary, examType }) {
 
       {summary.passMark != null ? (
         <Text style={styles.overviewHint}>
-          {`Score ${formatScore(summary.passMark)} or more out of ${formatScore(summary.highest)} to pass.`}
+          {t("Score {0} or more out of {1} to pass.", [formatScore(summary.passMark), formatScore(summary.highest)])}
         </Text>
       ) : null}
 
       <View
         accessible
-        accessibilityLabel={`Grades from lowest to highest: ${ascending
+        accessibilityLabel={t("Grades from lowest to highest: {0}", [ascending
           .map((r) => `${r.grade} ${formatScore(r.min)} to ${formatScore(r.max)}`)
-          .join(", ")}`}
+          .join(", ")])}
       >
         <View style={styles.bar}>
           {ascending.map((r) => (
@@ -231,11 +230,11 @@ function Overview({ rows, summary, examType }) {
       <View style={styles.legend}>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: c.success }]} />
-          <Text style={styles.legendText}>{`${summary.passingCount} passing ${summary.passingCount === 1 ? "grade" : "grades"}`}</Text>
+          <Text style={styles.legendText}>{tn(summary.passingCount, "{0} passing grade", "{0} passing grades")}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: failColor }]} />
-          <Text style={styles.legendText}>{`${summary.failingCount} failing ${summary.failingCount === 1 ? "grade" : "grades"}`}</Text>
+          <Text style={styles.legendText}>{tn(summary.failingCount, "{0} failing grade", "{0} failing grades")}</Text>
         </View>
       </View>
 
@@ -254,16 +253,14 @@ function ScoreAnswer({ score, row, summary }) {
   if (!row) {
     return (
       <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-        {`${formatScore(score)} is outside this scale, which runs from ${formatScore(summary.lowest)} to ${formatScore(summary.highest)}.`}
+        {t("{0} is outside this scale, which runs from {1} to {2}.", [formatScore(score), formatScore(summary.lowest), formatScore(summary.highest)])}
       </Text>
     );
   }
   const tone = row.passed ? c.successText : row.failed ? c.dangerStrong : c.textPrimary;
   return (
     <Text style={[styles.resultCount, { color: tone }]} accessibilityLiveRegion="polite">
-      {`A score of ${formatScore(score)} earns ${row.grade}${row.determinant ? ` (${row.determinant})` : ""}${
-        row.passed ? ", a pass." : row.failed ? ", a fail." : "."
-      }`}
+      {t("A score of {0} earns {1}{2}{3}", [formatScore(score), row.grade, row.determinant ? ` (${row.determinant})` : "", row.passed ? ", a pass." : row.failed ? ", a fail." : "."])}
     </Text>
   );
 }
@@ -277,16 +274,16 @@ function GradeRow({ row, last, highlight }) {
     : row.failed
       ? { color: c.dangerStrong, backgroundColor: c.dangerSoft }
       : { color: c.textPrimary, backgroundColor: c.chip };
-  const status = row.passed ? "Pass" : row.failed ? "Fail" : null;
+  const status = row.passed ? t("Pass") : row.failed ? t("Fail") : null;
   return (
     <View
       style={[styles.row, highlight && { backgroundColor: tone.backgroundColor }]}
       accessible
       accessibilityLabel={[
-        `Grade ${row.grade}`,
+        t("Grade {0}", [row.grade]),
         row.determinant,
         `${formatScore(row.min)} to ${formatScore(row.max)}`,
-        row.points != null ? `${formatPoints(row.points)} grade points` : null,
+        row.points != null ? t("{0} grade points", [formatPoints(row.points)]) : null,
         status,
       ]
         .filter(Boolean)
@@ -300,15 +297,15 @@ function GradeRow({ row, last, highlight }) {
       <View style={[styles.rowBody, !last && styles.divider]}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={styles.rowTitle} numberOfLines={1}>
-            {row.determinant ?? `Grade ${row.grade}`}
+            {row.determinant ?? t("Grade {0}", [row.grade])}
           </Text>
-          <Text style={styles.rowRange}>{`${formatScore(row.min)} – ${formatScore(row.max)} marks`}</Text>
+          <Text style={styles.rowRange}>{t("{0} – {1} marks", [formatScore(row.min), formatScore(row.max)])}</Text>
         </View>
         <View style={styles.rowSide}>
           {row.points != null ? (
             <Text style={styles.rowPoints}>
               {formatPoints(row.points)}
-              <Text style={styles.rowPointsUnit}> GP</Text>
+              <Text style={styles.rowPointsUnit}>{" "}{t("GP")}</Text>
             </Text>
           ) : null}
           {status ? (

@@ -12,6 +12,7 @@ import {
 import Input from "../../components/ui/input/input";
 import { useAuth } from "../../context/authContext";
 import { utilityStyles } from "../../styles/utility";
+import { t } from "../../i18n/t";
 
 function LoginScreen() {
   const router = useRouter();
@@ -62,13 +63,13 @@ function LoginScreen() {
         <AppLogo size={64} />
         <View style={[utilityStyles.flexCol, utilityStyles.gLg, styles.form]}>
           <View style={styles.greeting}>
-            <Text style={text.title}>Welcome back</Text>
-            <Text style={text.subtitle}>Sign in to your Smart School Suite account</Text>
+            <Text style={text.title}>{t("Welcome back")}</Text>
+            <Text style={text.subtitle}>{t("Sign in to your Smart School Suite account")}</Text>
           </View>
           <FormNotice message={!authError.login ? loginNotice?.message : null} />
           <FormError message={authError.login} />
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={text.label}>Email</Text>
+            <Text style={text.label}>{t("Email")}</Text>
             <Input
               ref={emailRef}
               type="email"
@@ -80,7 +81,7 @@ function LoginScreen() {
             />
           </View>
           <View style={[utilityStyles.flexCol, utilityStyles.g2Xs]}>
-            <Text style={text.label}>Password</Text>
+            <Text style={text.label}>{t("Password")}</Text>
             <Input
               ref={passwordRef}
               type="password"
@@ -98,13 +99,13 @@ function LoginScreen() {
               disabled={loading.login}
               hitSlop={{ top: 4, bottom: 4, left: 12, right: 12 }}
               accessibilityRole="link"
-              accessibilityLabel="Forgot password? Reset it"
+              accessibilityLabel={t("Forgot password? Reset it")}
               style={({ pressed }) => [styles.forgot, pressed && { opacity: 0.6 }]}
             >
-              <Text style={text.link}>Forgot password?</Text>
+              <Text style={text.link}>{t("Forgot password?")}</Text>
             </Pressable>
           </View>
-          <PrimaryButton title="Login" onPress={handleSubmit} loading={loading.login} />
+          <PrimaryButton title={t("Login")} onPress={handleSubmit} loading={loading.login} />
         </View>
       </View>
     </AuthScreen>

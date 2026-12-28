@@ -1,6 +1,7 @@
 // Turns GET school-semester/student/semesters into what the Semesters page
 // shows: the student's semester now, and every semester grouped by school year.
 import { semesterLabel } from "./courseData";
+import { t, tn } from "../i18n/t";
 
 const DAY = 86400000;
 
@@ -76,7 +77,7 @@ export function toSemesterOverview(body, now = new Date()) {
     if (!year) {
       year = {
         id: key,
-        title: s.schoolYear ? `${s.schoolYear} school year` : "School year",
+        title: s.schoolYear ? t("{0} school year", [s.schoolYear]) : t("School year"),
         subtitle: [s.level, s.specialty].filter(Boolean).join(" · "),
         semesters: [],
       };
@@ -91,14 +92,14 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "Ongoing", "Starts in 3 days", "Ended" ... for the status pill. */
 export function semesterStatusLabel(s) {
-  if (s.status === "ongoing") return "Ongoing";
+  if (s.status === "ongoing") return t("Ongoing");
   if (s.status === "upcoming") {
-    if (s.daysToStart === 0) return "Starts today";
-    if (s.daysToStart === 1) return "Starts tomorrow";
-    return s.daysToStart !== null && s.daysToStart <= 30 ? `Starts in ${s.daysToStart} days` : "Upcoming";
+    if (s.daysToStart === 0) return t("Starts today");
+    if (s.daysToStart === 1) return t("Starts tomorrow");
+    return s.daysToStart !== null && s.daysToStart <= 30 ? t("Starts in {0} days", [s.daysToStart]) : t("Upcoming");
   }
-  if (s.status === "finished") return "Ended";
-  return "No dates yet";
+  if (s.status === "finished") return t("Ended");
+  return t("No dates yet");
 }
 
 /** The line under the progress bar of the current semester. */
@@ -106,12 +107,12 @@ export function semesterProgressLine(s) {
   if (s.status === "ongoing" && s.totalDays) {
     const week = Math.max(1, Math.ceil(s.daysDone / 7));
     const weeks = Math.max(week, Math.ceil(s.totalDays / 7));
-    const left = s.daysLeft === 0 ? "ends today" : `${plural(s.daysLeft, "day")} left`;
-    return `Week ${week} of ${weeks} · ${left}`;
+    const left = s.daysLeft === 0 ? t("ends today") : tn(s.daysLeft, "{0} day left", "{0} days left");
+    return t("Week {0} of {1} · {2}", [week, weeks, left]);
   }
-  if (s.status === "upcoming" && s.totalDays) return `${plural(Math.ceil(s.totalDays / 7), "week")} long`;
-  if (s.status === "finished") return "This semester has ended";
+  if (s.status === "upcoming" && s.totalDays) return tn(Math.ceil(s.totalDays / 7), "{0} week long", "{0} weeks long");
+  if (s.status === "finished") return t("This semester has ended");
   return null;
 }
 
-export const courseLine = (s) => (s.courses ? `${plural(s.courses, "course")} · ${plural(s.credits, "credit")}` : "No courses yet");
+export const courseLine = (s) => (s.courses ? `${tn(s.courses, "{0} course", "{0} courses")} · ${tn(s.credits, "{0} credit", "{0} credits")}` : t("No courses yet"));

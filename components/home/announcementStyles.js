@@ -6,19 +6,28 @@ import { InfoFilled } from "../../assets/icons/InfoFilled";
 import { InfoLine } from "../../assets/icons/InfoLine";
 import { MenuFilled } from "../../assets/icons/MenuFilled";
 import { MenuLine } from "../../assets/icons/MenuLine";
+import { t } from "../../i18n/t";
 
 /** Icon (line / filled) and tint per announcement category. */
 export const CATEGORY_STYLES = {
-  all: { Line: MenuLine, Filled: MenuFilled, label: "All", color: "#036aa1", backgroundColor: "#e0f2fe" },
-  urgent: { Line: AlertLine, Filled: AlertFilled, label: "Urgent", color: "#c62828", backgroundColor: "#fff0f0" },
+  all: { Line: MenuLine, Filled: MenuFilled, get label() {
+    return t("All");
+  }, color: "#036aa1", backgroundColor: "#e0f2fe" },
+  urgent: { Line: AlertLine, Filled: AlertFilled, get label() {
+    return t("Urgent");
+  }, color: "#c62828", backgroundColor: "#fff0f0" },
   important: {
     Line: ImportantLine,
     Filled: ImportantFilled,
-    label: "Important",
+    get label() {
+    return t("Important");
+  },
     color: "#9a6100",
     backgroundColor: "#fff6e0",
   },
-  info: { Line: InfoLine, Filled: InfoFilled, label: "General", color: "#0e7f91", backgroundColor: "#eefcfd" },
+  info: { Line: InfoLine, Filled: InfoFilled, get label() {
+    return t("General");
+  }, color: "#0e7f91", backgroundColor: "#eefcfd" },
 };
 
 /** A label the app has no style for keeps the General look, under its own name. */

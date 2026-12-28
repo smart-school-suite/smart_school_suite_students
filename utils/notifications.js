@@ -3,6 +3,7 @@
 // data: { type?, title, body | message, ... }, read_at, created_at }.
 
 import { asArray } from "./safe";
+import { t as tr } from "../i18n/t";
 
 // Category -> what a notification is about. Keys are matched against the
 // notification's data.type first, then its class name.
@@ -17,14 +18,30 @@ const CATEGORY_RULES = [
 ];
 
 export const CATEGORY_LABELS = {
-  result: "Results",
-  exam: "Exams",
-  fee: "Fees",
-  timetable: "Timetable",
-  event: "Event",
-  election: "Election",
-  announcement: "Announcement",
-  general: "General",
+  get result() {
+    return tr("Results");
+  },
+  get exam() {
+    return tr("Exams");
+  },
+  get fee() {
+    return tr("Fees");
+  },
+  get timetable() {
+    return tr("Timetable");
+  },
+  get event() {
+    return tr("Event");
+  },
+  get election() {
+    return tr("Election");
+  },
+  get announcement() {
+    return tr("Announcement");
+  },
+  get general() {
+    return tr("General");
+  },
 };
 
 const categoryOf = (raw) => {
@@ -44,7 +61,7 @@ const toDate = (value) => {
 /** One API notification -> what the screen shows. */
 export const toNotification = (raw) => {
   const data = raw?.data && typeof raw.data === "object" ? raw.data : {};
-  const title = stripLeadingEmoji(String(data.title ?? "").trim()) || "Notification";
+  const title = stripLeadingEmoji(String(data.title ?? "").trim()) || tr("Notification");
   const body = String(data.body ?? data.message ?? "").trim();
   return {
     id: String(raw?.id ?? `${title}-${raw?.created_at ?? ""}`),
@@ -74,12 +91,12 @@ export const groupByDay = (items, now = new Date()) => {
   const today = startOfDay(now).getTime();
   const DAY = 86400000;
   const bucket = (d) => {
-    if (!d) return "Earlier";
+    if (!d) return tr("Earlier");
     const t = startOfDay(d).getTime();
-    if (t >= today) return "Today";
-    if (t >= today - DAY) return "Yesterday";
-    if (t >= today - 6 * DAY) return "This week";
-    return "Earlier";
+    if (t >= today) return tr("Today");
+    if (t >= today - DAY) return tr("Yesterday");
+    if (t >= today - 6 * DAY) return tr("This week");
+    return tr("Earlier");
   };
   const groups = [];
   for (const item of items) {

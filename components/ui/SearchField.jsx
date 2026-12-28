@@ -2,9 +2,10 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { CancelFilled } from "../../assets/icons/CancelFilled";
 import { SearchLine } from "../../assets/icons/SearchLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { t } from "../../i18n/t";
 
 /** A rounded search box with a magnifier, and a clear button once something is typed. */
-export default function SearchField({ value, onChangeText, placeholder = "Search", accessibilityLabel }) {
+export default function SearchField({ value, onChangeText, placeholder = t("Search"), accessibilityLabel }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -30,7 +31,7 @@ export default function SearchField({ value, onChangeText, placeholder = "Search
           onPress={() => onChangeText("")}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t("Clear search")}
           style={styles.icon}
         >
           <CancelFilled width={20} height={20} color={c.textMuted} />

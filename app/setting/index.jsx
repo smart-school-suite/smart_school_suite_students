@@ -25,9 +25,16 @@ import Avatar, { getAvatarSources, getInitials } from "../../components/ui/Avata
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { useThemePreference } from "../../hooks/useThemePreference";
+import Languages from "lucide-react-native/icons/languages";
 import { darkModeLabel } from "../../sheets/sheetContent/DarkModeSheet";
+import { languageLabel } from "../../sheets/sheetContent/LanguageSheet";
+import { useLanguage } from "../../i18n";
 import { usernameHandle } from "../../utils/profileEdit";
 import { getAcademicLine, getDisplayName } from "../../utils/student";
+import { t } from "../../i18n/t";
+
+// Lucide draws with size; the settings rows pass width and height.
+const LanguageIcon = ({ width, color }) => <Languages size={width} color={color} strokeWidth={2.2} />;
 
 const APP_VERSION = Constants.expoConfig?.version ?? null;
 
@@ -36,63 +43,70 @@ const APP_VERSION = Constants.expoConfig?.version ?? null;
  * `onPress` gets a chevron; `value` shows a read-only value instead; `soon`
  * marks a setting that is not available yet, so nothing pretends to work.
  */
-function buildSections(router, themeChoice) {
+function buildSections(router, themeChoice, language) {
   const go = (path) => () => router.push(path);
   return [
     {
-      title: "Academics",
+      title: t("Academics"),
       rows: [
-        { icon: CalendarFilled, label: "Semesters", hint: "Dates, progress and courses", onPress: go("/setting/academics/Semesters") },
+        { icon: CalendarFilled, label: t("Semesters"), hint: t("Dates, progress and courses"), onPress: go("/setting/academics/Semesters") },
       ],
     },
     {
-      title: "Finances",
+      title: t("Finances"),
       rows: [
-        { icon: StructureFilled, label: "Tuition fee structure", hint: "How your tuition is broken down", onPress: go("/setting/finances/TuitionFeeStructure") },
-        { icon: AdditionalFeeFilled, label: "Additional fees", hint: "Other charges on your account", onPress: go("/setting/finances/AdditionalFee") },
-        { icon: UserPlusFilled, label: "Registration fees", hint: "Enrollment charges", onPress: go("/setting/finances/RegistrationFee") },
-        { icon: TransactionFilled, label: "Transactions", hint: "Payments and refunds", onPress: go("/setting/finances/Transaction") },
+        { icon: StructureFilled, label: t("Tuition fee structure"), hint: t("How your tuition is broken down"), onPress: go("/setting/finances/TuitionFeeStructure") },
+        { icon: AdditionalFeeFilled, label: t("Additional fees"), hint: t("Other charges on your account"), onPress: go("/setting/finances/AdditionalFee") },
+        { icon: UserPlusFilled, label: t("Registration fees"), hint: t("Enrollment charges"), onPress: go("/setting/finances/RegistrationFee") },
+        { icon: TransactionFilled, label: t("Transactions"), hint: t("Payments and refunds"), onPress: go("/setting/finances/Transaction") },
       ],
     },
     {
-      title: "Elections",
+      title: t("Elections"),
       rows: [
-        { icon: ElectionFilled, label: "Election results", hint: "The latest outcomes", onPress: go("/setting/election/ElectionResult") },
-        { icon: FormFilled, label: "My applications", hint: "Status of the posts you applied for", onPress: go("/setting/election/Application") },
+        { icon: ElectionFilled, label: t("Election results"), hint: t("The latest outcomes"), onPress: go("/setting/election/ElectionResult") },
+        { icon: FormFilled, label: t("My applications"), hint: t("Status of the posts you applied for"), onPress: go("/setting/election/Application") },
       ],
     },
     {
-      title: "Account",
+      title: t("Account"),
       rows: [
-        { icon: PasswordFilled, label: "Change password", hint: "Update the password you sign in with", onPress: go("/setting/account/ChangePassword") },
-        { icon: BellFilled, label: "Notifications", hint: "Choose which alerts reach your phone", onPress: go("/setting/account/Notifications") },
+        { icon: PasswordFilled, label: t("Change password"), hint: t("Update the password you sign in with"), onPress: go("/setting/account/ChangePassword") },
+        { icon: BellFilled, label: t("Notifications"), hint: t("Choose which alerts reach your phone"), onPress: go("/setting/account/Notifications") },
       ],
     },
     {
-      title: "App",
+      title: t("App"),
       rows: [
         {
+          icon: LanguageIcon,
+          label: t("Language"),
+          hint: t("English or French"),
+          value: languageLabel(language),
+          onPress: () => SheetManager.show("language-sheet"),
+        },
+        {
           icon: MoonFilled,
-          label: "Dark mode",
-          hint: "On some screens for now",
+          label: t("Dark mode"),
+          hint: t("On some screens for now"),
           value: darkModeLabel(themeChoice),
           onPress: () => SheetManager.show("dark-mode-sheet"),
         },
         {
           icon: CacheFilled,
-          label: "Clear cache",
-          hint: "Load everything fresh from school",
+          label: t("Clear cache"),
+          hint: t("Load everything fresh from school"),
           onPress: () => SheetManager.show("clear-cache-sheet"),
         },
-        { icon: VersionFilled, label: "Version", value: APP_VERSION ? `v${APP_VERSION}` : "—" },
+        { icon: VersionFilled, label: t("Version"), value: APP_VERSION ? `v${APP_VERSION}` : "—" },
       ],
     },
     {
       rows: [
         // A sheet rather than Alert.alert, which does nothing on web and cannot
         // show the account being signed out of.
-        { icon: LogoutFilled, label: "Log out", danger: true, onPress: () => SheetManager.show("logout-sheet") },
-        { icon: TrashFilled, label: "Delete account", danger: true, soon: true },
+        { icon: LogoutFilled, label: t("Log out"), danger: true, onPress: () => SheetManager.show("logout-sheet") },
+        { icon: TrashFilled, label: t("Delete account"), danger: true, soon: true },
       ],
     },
   ];
@@ -119,7 +133,7 @@ function SettingRow({ row, last }) {
           ) : null}
         </View>
         {row.value ? <Text style={styles.value}>{row.value}</Text> : null}
-        {row.soon ? <Text style={styles.soon}>Soon</Text> : null}
+        {row.soon ? <Text style={styles.soon}>{t("Soon")}</Text> : null}
         {row.onPress && !row.danger ? (
           <Forward width={16} height={16} color={c.textSecondary} />
         ) : null}
@@ -128,7 +142,7 @@ function SettingRow({ row, last }) {
   );
 
   if (!row.onPress) {
-    return <View accessibilityLabel={row.soon ? `${row.label}, coming soon` : undefined}>{content(false)}</View>;
+    return <View accessibilityLabel={row.soon ? t("{0}, coming soon", [row.label]) : undefined}>{content(false)}</View>;
   }
   return (
     <Pressable onPress={row.onPress} accessibilityRole="button" accessibilityLabel={row.label}>
@@ -170,7 +184,8 @@ function SettingContent() {
   const academic = getAcademicLine(user);
   const handle = usernameHandle(user?.username);
   const themeChoice = useThemePreference();
-  const sections = buildSections(router, themeChoice);
+  const language = useLanguage();
+  const sections = buildSections(router, themeChoice, language);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -181,18 +196,16 @@ function SettingContent() {
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.back}>
             <Back width={22} height={22} color={c.textPrimary} />
           </Pressable>
-          <Text style={styles.title} accessibilityRole="header">
-            Settings
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">{t("Settings")}</Text>
         </View>
 
         <Pressable
           onPress={() => router.push("/profile/Profile")}
           accessibilityRole="button"
-          accessibilityLabel="Open your profile"
+          accessibilityLabel={t("Open your profile")}
         >
           {({ pressed }) => (
             <View style={[styles.card, styles.profile, pressed && styles.rowPressed]}>
@@ -200,11 +213,11 @@ function SettingContent() {
                 sources={getAvatarSources(user)}
                 initials={getInitials(user?.first_name, user?.last_name, user?.name)}
                 size={52}
-                accessibilityLabel={name ? `${name}'s profile picture` : "Profile picture"}
+                accessibilityLabel={name ? t("{0}'s profile picture", [name]) : t("Profile picture")}
               />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name} numberOfLines={1}>
-                  {name || "Student"}
+                  {name || t("Student")}
                 </Text>
                 {handle ? (
                   <Text style={styles.handle} numberOfLines={1}>
@@ -212,7 +225,7 @@ function SettingContent() {
                   </Text>
                 ) : null}
                 <Text style={styles.hint} numberOfLines={1}>
-                  {academic || "View your profile"}
+                  {academic || t("View your profile")}
                 </Text>
               </View>
               <Forward width={16} height={16} color={c.textSecondary} />

@@ -11,6 +11,7 @@ import { useStudentElections } from "../../hooks/api/election/useStudentElection
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { findCandidate, toBallot } from "../../utils/electionScreens";
 import { getApiErrorMessage } from "../../utils/safe";
+import { t } from "../../i18n/t";
 
 /**
  * A candidate's profile: who they are, the position they stand for, and
@@ -43,7 +44,7 @@ function CandidateContent() {
   if (ballotQuery.isPending && electionId) {
     const mode = c.scheme;
     return (
-      <ElectionScreen title="Candidate" onBack={goBack}>
+      <ElectionScreen title={t("Candidate")} onBack={goBack}>
         <View style={styles.hero}>
           <Skeleton colorMode={mode} width={88} height={88} radius="round" />
           <Skeleton colorMode={mode} width={180} height={28} radius={8} />
@@ -55,9 +56,9 @@ function CandidateContent() {
 
   if (ballotQuery.isError && !ballotQuery.data) {
     return (
-      <ElectionScreen title="Candidate" onBack={goBack}>
-        <Notice tone="danger" title="Couldn’t load this candidate" action={<TextLink label="Try again" onPress={() => ballotQuery.refetch()} />}>
-          {getApiErrorMessage(ballotQuery.error, "Check your connection and try again.")}
+      <ElectionScreen title={t("Candidate")} onBack={goBack}>
+        <Notice tone="danger" title={t("Couldn’t load this candidate")} action={<TextLink label={t("Try again")} onPress={() => ballotQuery.refetch()} />}>
+          {getApiErrorMessage(ballotQuery.error, t("Check your connection and try again."))}
         </Notice>
       </ElectionScreen>
     );
@@ -65,22 +66,20 @@ function CandidateContent() {
 
   if (!candidate) {
     return (
-      <ElectionScreen title="Candidate" onBack={goBack}>
-        <Notice tone="info" title="Candidate not found">
-          This candidate isn’t on the ballot any more. They may have withdrawn.
-        </Notice>
+      <ElectionScreen title={t("Candidate")} onBack={goBack}>
+        <Notice tone="info" title={t("Candidate not found")}>{t("This candidate isn’t on the ballot any more. They may have withdrawn.")}</Notice>
       </ElectionScreen>
     );
   }
 
   const sections = [
-    { title: "Manifesto", text: candidate.manifesto },
-    { title: "Vision", text: candidate.vision },
-    { title: "Commitment", text: candidate.commitment },
+    { title: t("Manifesto"), text: candidate.manifesto },
+    { title: t("Vision"), text: candidate.vision },
+    { title: t("Commitment"), text: candidate.commitment },
   ].filter((s) => s.text);
 
   return (
-    <ElectionScreen title="Candidate" onBack={goBack} footer={<ElectionButton variant="outline" label="Back to the ballot" onPress={goBack} />}>
+    <ElectionScreen title={t("Candidate")} onBack={goBack} footer={<ElectionButton variant="outline" label={t("Back to the ballot")} onPress={goBack} />}>
       <View style={styles.hero}>
         <Avatar initials={candidate.initials} size={88} accessibilityLabel={candidate.name} />
         <Text style={styles.name} accessibilityRole="header">

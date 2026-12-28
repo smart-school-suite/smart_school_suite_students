@@ -17,6 +17,7 @@ import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScop
 import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { formatGpa, formatNumber } from "../../../utils/examResult";
 import { ordinal, searchStandings, toExamStandings } from "../../../utils/examStandings";
+import { t, tn } from "../../../i18n/t";
 
 // Gold, silver and bronze for the first three positions, in each scheme.
 const MEDALS = {
@@ -36,7 +37,7 @@ const medalFor = (position, c) => MEDALS[c.scheme === "dark" ? "dark" : "light"]
 // Search shows once the class is too long to scan by eye.
 const SEARCH_FROM = 9;
 
-const students = (n) => `${n} ${n === 1 ? "student" : "students"}`;
+const students = (n) => tn(n, "{0} student", "{0} students");
 
 function ExamStandingsScreen() {
   return (
@@ -61,12 +62,10 @@ function ExamStandingsContent() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={12} style={styles.back}>
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={t("Go back")} hitSlop={12} style={styles.back}>
           <Back width={22} height={22} color={c.textPrimary} />
         </Pressable>
-        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>
-          Standings
-        </Text>
+        <Text style={styles.heading} accessibilityRole="header" numberOfLines={1}>{t("Standings")}</Text>
       </View>
 
       <ScrollView
@@ -86,14 +85,14 @@ function ExamStandingsContent() {
           <>
             <ExamIntro exam={view?.exam} />
             {!view ? (
-              <EmptyState title="No standings to show" message="We couldn’t read the standings for this exam. Pull down to try again." />
+              <EmptyState title={t("No standings to show")} message={t("We couldn’t read the standings for this exam. Pull down to try again.")} />
             ) : !view.released ? (
               <EmptyState
-                title="Standings not out yet"
-                message="Standings appear once your school publishes the results for this exam."
+                title={t("Standings not out yet")}
+                message={t("Standings appear once your school publishes the results for this exam.")}
               />
             ) : !view.rows.length ? (
-              <EmptyState title="No standings yet" message="No one has scores recorded in this exam yet." />
+              <EmptyState title={t("No standings yet")} message={t("No one has scores recorded in this exam yet.")} />
             ) : (
               <>
                 <MyPosition me={view.me} total={view.total} />
@@ -114,34 +113,34 @@ function MyPosition({ me, total }) {
   if (!me) {
     return (
       <View style={styles.mine}>
-        <Text style={styles.mineLabel}>Your position</Text>
-        <Text style={styles.noteText}>You don’t have a position in this exam because no scores are recorded for you.</Text>
+        <Text style={styles.mineLabel}>{t("Your position")}</Text>
+        <Text style={styles.noteText}>{t("You don’t have a position in this exam because no scores are recorded for you.")}</Text>
       </View>
     );
   }
   const first = me.position === 1;
   const line = me.tiedWith
-    ? `Tied with ${students(me.tiedWith)}${me.ahead ? ` · ahead of ${students(me.ahead)}` : ""}`
+    ? t("Tied with {0}{1}", [students(me.tiedWith), me.ahead ? t(" · ahead of {0}", [students(me.ahead)]) : ""])
     : first
       ? total > 1
-        ? "You came first in the class"
-        : "You are the only one ranked so far"
+        ? t("You came first in the class")
+        : t("You are the only one ranked so far")
       : me.ahead
-        ? `Ahead of ${students(me.ahead)}`
-        : "Last in the class this time";
+        ? t("Ahead of {0}", [students(me.ahead)])
+        : t("Last in the class this time");
   const medal = medalFor(me.position, c);
   return (
     <View
       style={[styles.mine, first && { borderColor: medal?.backgroundColor }]}
       accessible
-      accessibilityLabel={`Your position: ${ordinal(me.position)} of ${total}. ${line}.`}
+      accessibilityLabel={t("Your position: {0} of {1}. {2}.", [ordinal(me.position), total, line])}
     >
       <View style={styles.mineTop}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.mineLabel}>Your position</Text>
+          <Text style={styles.mineLabel}>{t("Your position")}</Text>
           <Text style={styles.minePosition}>
             {ordinal(me.position)}
-            <Text style={styles.mineOf}> of {total}</Text>
+            <Text style={styles.mineOf}>{" "}{t("of {0}", [total])}</Text>
           </Text>
         </View>
         <View style={[styles.trophy, { backgroundColor: medal?.backgroundColor ?? c.primarySoft }]}>
@@ -151,10 +150,10 @@ function MyPosition({ me, total }) {
       <Text style={styles.mineLine}>{line}</Text>
       <View style={styles.stats}>
         <Stat label="GPA" value={formatGpa(me.gpa)} />
-        <Stat label="Total score" value={formatNumber(me.totalScore)} />
+        <Stat label={t("Total score")} value={formatNumber(me.totalScore)} />
         <Stat
-          label="Result"
-          value={me.passed ? "Passed" : me.failed ? "Failed" : "–"}
+          label={t("Result")}
+          value={me.passed ? t("Passed") : me.failed ? t("Failed") : "–"}
           color={me.passed ? c.successText : me.failed ? c.dangerStrong : undefined}
         />
       </View>
@@ -180,12 +179,12 @@ function ClassList({ rows, total }) {
   const searching = query.trim().length > 0;
   return (
     <View style={{ gap: 12 }}>
-      <SectionHeader title="Class standings" caption={`${students(total)} · ranked by GPA, then total score`} />
+      <SectionHeader title={t("Class standings")} caption={t("{0} · ranked by GPA, then total score", [students(total)])} />
       {rows.length >= SEARCH_FROM ? (
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search by name" accessibilityLabel="Search standings" />
+        <SearchField value={query} onChangeText={setQuery} placeholder={t("Search by name")} accessibilityLabel={t("Search standings")} />
       ) : null}
       {searching && !shown.length ? (
-        <EmptyState title="No one found" message={`Nobody in this exam matches “${query.trim()}”.`} />
+        <EmptyState title={t("No one found")} message={t("Nobody in this exam matches “{0}”.", [query.trim()])} />
       ) : (
         <View style={styles.list}>
           {shown.map((row, i) => (
@@ -220,7 +219,7 @@ function StandingRow({ row, last }) {
           <Text style={styles.rowName} numberOfLines={1}>
             {row.name}
           </Text>
-          {row.isMe ? <Pill label="You" color={c.onPrimary} backgroundColor={c.primary} style={styles.youPill} /> : null}
+          {row.isMe ? <Pill label={t("You")} color={c.onPrimary} backgroundColor={c.primary} style={styles.youPill} /> : null}
         </View>
         <Text style={styles.rowMeta}>
           {ordinal(row.position)}
@@ -230,7 +229,7 @@ function StandingRow({ row, last }) {
       {row.gpa != null ? (
         <View style={styles.rowGpa}>
           <Text style={styles.rowGpaValue}>{formatGpa(row.gpa)}</Text>
-          <Text style={styles.rowMeta}>GPA</Text>
+          <Text style={styles.rowMeta}>{t("GPA")}</Text>
         </View>
       ) : null}
     </View>

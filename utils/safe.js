@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 // Small helpers that keep screens from crashing on missing or malformed API data.
 
 export const asArray = (value) => (Array.isArray(value) ? value : []);
@@ -25,16 +26,16 @@ const structuredError = (data) => {
 // Turns an axios error into a message that can be shown to the user.
 export const getApiErrorMessage = (
   error,
-  fallback = "Something went wrong. Please try again."
+  fallback = t("Something went wrong. Please try again.")
 ) => {
   if (!error) return fallback;
 
   // No response at all: offline, server down, timeout or wrong API address.
   if (error.response === undefined) {
     if (error.code === "ECONNABORTED") {
-      return "The server took too long to respond. Please try again.";
+      return t("The server took too long to respond. Please try again.");
     }
-    return "Unable to reach the server. Check your internet connection and try again.";
+    return t("Unable to reach the server. Check your internet connection and try again.");
   }
 
   const data = error.response?.data;
@@ -64,7 +65,7 @@ export const describeApiError = (error) => {
   if (error && error.response === undefined) {
     return {
       kind: "offline",
-      title: error.code === "ECONNABORTED" ? "This is taking too long" : "You seem to be offline",
+      title: error.code === "ECONNABORTED" ? t("This is taking too long") : t("You seem to be offline"),
       message: getApiErrorMessage(error),
     };
   }
@@ -73,7 +74,7 @@ export const describeApiError = (error) => {
   const structured = structuredError(error?.response?.data);
   return {
     kind: status === 404 ? "notFound" : "server",
-    title: structured?.title ?? (status === 404 ? "Nothing here" : "Something went wrong"),
-    message: getApiErrorMessage(error, "We could not load this information."),
+    title: structured?.title ?? (status === 404 ? t("Nothing here") : t("Something went wrong")),
+    message: getApiErrorMessage(error, t("We could not load this information.")),
   };
 };

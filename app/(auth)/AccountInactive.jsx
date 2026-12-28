@@ -6,12 +6,16 @@ import { StyleSheet, Text, View } from "react-native";
 import { AuthScreen, PrimaryButton, useAuthTextStyles } from "../../components/auth/AuthUi";
 import { useAuth } from "../../context/authContext";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
+import { t } from "../../i18n/t";
 
 const NOT_ACTIVATED = {
   status: "not_activated",
-  title: "Your account is not activated",
-  description:
-    "Your student account has not been activated yet. Please contact your school administration to activate your account.",
+  get title() {
+    return t("Your account is not activated");
+  },
+  get description() {
+    return t("Your student account has not been activated yet. Please contact your school administration to activate your account.");
+  },
 };
 
 /**
@@ -37,15 +41,15 @@ function AccountInactiveScreen() {
   const steps = [
     {
       icon: School,
-      title: "Contact your school administration",
+      title: t("Contact your school administration"),
       body: expired
-        ? "Ask your school's office to renew the activation of your student account."
-        : "Ask your school's office to activate your student account.",
+        ? t("Ask your school's office to renew the activation of your student account.")
+        : t("Ask your school's office to activate your student account."),
     },
     {
       icon: LogIn,
-      title: "Sign in again",
-      body: "Once your account is activated, log in with your email and password.",
+      title: t("Sign in again"),
+      body: t("Once your account is activated, log in with your email and password."),
     },
   ];
 
@@ -64,7 +68,7 @@ function AccountInactiveScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>What to do</Text>
+            <Text style={styles.cardTitle}>{t("What to do")}</Text>
             {steps.map((step) => {
               const Icon = step.icon;
               return (
@@ -81,7 +85,7 @@ function AccountInactiveScreen() {
             })}
           </View>
         </View>
-        <PrimaryButton title="Back to login" onPress={backToLogin} />
+        <PrimaryButton title={t("Back to login")} onPress={backToLogin} />
       </View>
     </AuthScreen>
   );

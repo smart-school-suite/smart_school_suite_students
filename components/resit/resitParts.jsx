@@ -3,13 +3,14 @@ import { PendingLine } from "../../assets/icons/PendingLine";
 import { TuitionFee } from "../../assets/icons/TuitionFeeLine";
 import { useColors } from "../../theme/ThemeScope";
 import Pill from "../home/Pill";
+import { currentLanguage, t } from "../../i18n/t";
 
 /** Label, icon and colours of each payment state, for the palette in scope. */
 export const paymentTone = (status, c) =>
   ({
-    paid: { label: "Paid", color: c.okText, backgroundColor: c.okBg, bar: c.success, Icon: CheckFilled },
-    partial: { label: "Part paid", color: c.warnText, backgroundColor: c.warnSoft, bar: c.warnBar, Icon: PendingLine },
-    unpaid: { label: "Unpaid", color: c.dangerStrong, backgroundColor: c.dangerSoft, bar: c.danger, Icon: TuitionFee },
+    paid: { label: t("Paid"), color: c.okText, backgroundColor: c.okBg, bar: c.success, Icon: CheckFilled },
+    partial: { label: t("Part paid"), color: c.warnText, backgroundColor: c.warnSoft, bar: c.warnBar, Icon: PendingLine },
+    unpaid: { label: t("Unpaid"), color: c.dangerStrong, backgroundColor: c.dangerSoft, bar: c.danger, Icon: TuitionFee },
   })[status] ?? paymentTone("unpaid", c);
 
 /** Paid / Part paid / Unpaid. */
@@ -30,7 +31,7 @@ export function ResultPill({ grade, gradeStatus }) {
   const c = useColors();
   if (!grade && !gradeStatus) return null;
   const passed = /pass/i.test(String(gradeStatus ?? ""));
-  const label = [gradeStatus ? (passed ? "Passed" : "Failed") : null, grade].filter(Boolean).join(" · ");
+  const label = [gradeStatus ? (passed ? t("Passed") : t("Failed")) : null, grade].filter(Boolean).join(" · ");
   return (
     <Pill
       label={label}
@@ -43,6 +44,7 @@ export function ResultPill({ grade, gradeStatus }) {
 /** "1st attempt", "2nd attempt", … */
 export const attemptLabel = (n) => {
   const v = Math.max(1, Number(n) || 1);
+  if (currentLanguage() === "fr") return v === 1 ? "1re tentative" : `${v}e tentative`;
   const suffix = v % 100 >= 11 && v % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][v % 10] ?? "th";
   return `${v}${suffix} attempt`;
 };

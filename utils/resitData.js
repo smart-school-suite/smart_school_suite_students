@@ -1,6 +1,7 @@
 // Turns backend responses (see mocks/resits.js for their shapes) into what
 // the Resits screen shows. Every function tolerates missing or partial data.
 import { semesterLabel } from "./courseData";
+import { t as tr } from "../i18n/t";
 
 const num = (v) => {
   if (v === null || v === undefined || v === "") return null;
@@ -37,9 +38,9 @@ export function toResits(groups, detailsById = {}) {
       out.push({
         id: r.id,
         code: r.course_code ?? d.course_code ?? "",
-        title: r.course_title ?? d.course_title ?? "Unknown course",
+        title: r.course_title ?? d.course_title ?? tr("Unknown course"),
         credit: num(r.course_credit) ?? num(d.course_credit) ?? 0,
-        examName: r.exam_name ?? d.exam_name ?? "Resit exam",
+        examName: r.exam_name ?? d.exam_name ?? tr("Resit exam"),
         semester: semesterLabel(d.semester ?? (groupIsCarryOver ? null : semesterFromType(group.type))),
         academicYear: d.academic_year ?? null,
         specialty: r.specialty_name ?? d.specialty_name ?? null,
@@ -79,7 +80,7 @@ export function toResitSections(resits) {
 
 /** Tabs: "All", one per section, with counts. */
 export const toResitTabs = (sections) => [
-  { id: "all", label: "All", count: sections.reduce((sum, s) => sum + s.resits.length, 0) },
+  { id: "all", label: tr("All"), count: sections.reduce((sum, s) => sum + s.resits.length, 0) },
   ...sections.map((s) => ({ id: s.id, label: s.title, count: s.resits.length })),
 ];
 

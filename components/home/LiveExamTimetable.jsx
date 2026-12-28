@@ -10,6 +10,7 @@ import DateWheel from "../schedule/DateWheel";
 import Pill from "./Pill";
 import SectionHeader from "./SectionHeader";
 import TimetableCard from "./TimetableCard";
+import { dateLocale, t as tr, tn } from "../../i18n/t";
 
 const GAP = 12;
 
@@ -56,24 +57,23 @@ export default function LiveExamTimetable({ exam, papers, period }) {
   }, [dayKey, focusIndex, cardWidth]);
 
   const resit = isResit(exam);
-  const word = resit ? "resits" : "exams";
   const open = () => router.push(timetablePath(exam.exam_id, resit));
-  const dayName = selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
-  const caption = `${dayName} · ${items.length ? `${items.length} ${items.length === 1 ? "paper" : "papers"}` : "No papers"}`;
+  const dayName = selected.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "short" });
+  const caption = `${dayName} · ${items.length ? tn(items.length, "{0} paper", "{0} papers") : tr("No papers")}`;
   const canGoToday = !isToday && compareDay(now, period.firstDay) >= 0 && compareDay(now, period.lastDay) <= 0;
 
   return (
     <View style={styles.section}>
       <SectionHeader
-        title={isToday ? `Today's ${word}` : dayCmp < 0 ? `Past ${word}` : `Upcoming ${word}`}
+        title={resit ? (isToday ? tr("Today's resits") : dayCmp < 0 ? tr("Past resits") : tr("Upcoming resits")) : isToday ? tr("Today's exams") : dayCmp < 0 ? tr("Past exams") : tr("Upcoming exams")}
         caption={caption}
-        actionLabel={canGoToday ? "Today" : "Full timetable"}
+        actionLabel={canGoToday ? tr("Today") : tr("Full timetable")}
         onAction={canGoToday ? () => setSelected(clampDay(new Date(), period)) : open}
       />
 
       {/* Says why the lectures are gone, and until when. */}
       <View style={styles.banner}>
-        <Pill label={resit ? "Resit period" : "Exam period"} color={p.primaryText} backgroundColor={p.primarySoft} />
+        <Pill label={resit ? tr("Resit period") : tr("Exam period")} color={p.primaryText} backgroundColor={p.primarySoft} />
         <Text style={styles.bannerText} numberOfLines={1}>
           {exam.exam_name} · {examRangeLabel(period)}
         </Text>
@@ -115,8 +115,8 @@ export default function LiveExamTimetable({ exam, papers, period }) {
         </>
       ) : (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No papers on this day</Text>
-          <Text style={styles.emptyText}>A day to revise. Pick a marked day to see its papers.</Text>
+          <Text style={styles.emptyTitle}>{tr("No papers on this day")}</Text>
+          <Text style={styles.emptyText}>{tr("A day to revise. Pick a marked day to see its papers.")}</Text>
         </View>
       )}
     </View>

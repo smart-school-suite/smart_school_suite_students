@@ -20,6 +20,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { FlagLine } from "../../assets/icons/FlagLine";
 import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { compareDay } from "../../utils/schedule";
+import { dateLocale, t } from "../../i18n/t";
 
 // Every day sits on a slot this wide; the wheel snaps to slots.
 const ITEM = 58;
@@ -159,7 +160,7 @@ const Cap = memo(function Cap({ index, offset, half, label, date }) {
  * the month changes it slides in from the side the wheel is turning towards.
  */
 const MonthLabel = memo(function MonthLabel({ date, forward }) {
-  const label = date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const label = date.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.month} pointerEvents="none">
@@ -318,7 +319,7 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
   const ring = reach * 2 + 1;
   const days = [];
   if (width) {
-    const capDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const capDate = (d) => d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
     for (let i = Math.max(center - reach, minIndex - 1); i <= Math.min(center + reach, maxIndex + 1); i++) {
       const key = ((i % ring) + ring) % ring;
       if (i === minIndex - 1 || i === maxIndex + 1) {
@@ -329,7 +330,7 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
             index={i}
             offset={offset}
             half={half}
-            label={first ? "Starts" : "Ends"}
+            label={first ? t("Starts") : t("Ends")}
             date={capDate(first ? minDate : maxDate)}
           />,
         );
@@ -342,7 +343,7 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
           index={i}
           offset={offset}
           half={half}
-          weekday={date.toLocaleDateString("en-GB", { weekday: "short" })}
+          weekday={date.toLocaleDateString(dateLocale(), { weekday: "short" })}
           date={date.getDate()}
           isToday={compareDay(date, now) === 0}
           busy={hasLectures(date)}
@@ -358,9 +359,9 @@ export default function DateWheel({ selected, onSelect, now, hasLectures, minDat
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel="Date"
-        accessibilityHint="Swipe left or right to choose a day"
-        accessibilityValue={{ text: selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) }}
+        accessibilityLabel={t("Date")}
+        accessibilityHint={t("Swipe left or right to choose a day")}
+        accessibilityValue={{ text: selected.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" }) }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}
       >

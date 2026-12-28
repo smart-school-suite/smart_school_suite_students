@@ -5,6 +5,7 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { TAG_COLORS } from "../../utils/tagColors";
 import { getInitials } from "../ui/Avatar";
 import Pill from "../home/Pill";
+import { t as tr } from "../../i18n/t";
 
 /** "Dr. Ngono Marie" -> "NM" (titles are skipped). */
 export const lecturerInitials = (name) =>
@@ -24,7 +25,7 @@ export function CourseCode({ code, large = false }) {
 /** "Joint" tag for a course taken together with other specialties. */
 export function JointPill() {
   const tone = tagTone(TAG_COLORS.teal, useColors());
-  return <Pill label="Joint" color={tone.color} backgroundColor={tone.backgroundColor} />;
+  return <Pill label={tr("Joint")} color={tone.color} backgroundColor={tone.backgroundColor} />;
 }
 
 /** The course code, followed by a Joint tag when the course is shared. */
@@ -49,8 +50,8 @@ export function JointCourseCard({ sharedWith = [] }) {
     <View style={styles.joint}>
       <Text style={styles.jointText}>
         {sharedWith.length
-          ? "You take this course together with students from:"
-          : "You take this course together with students from other specialties."}
+          ? tr("You take this course together with students from:")
+          : tr("You take this course together with students from other specialties.")}
       </Text>
       {sharedWith.map((s) => (
         <View key={s.id} style={styles.sharedRow}>

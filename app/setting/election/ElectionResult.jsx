@@ -13,8 +13,9 @@ import { useNow } from "../../../hooks/useNow";
 import { ThemeScope, useColors, useThemedStyles } from "../../../theme/ThemeScope";
 import { toElectionSummary, toResults } from "../../../utils/electionScreens";
 import { getApiErrorMessage } from "../../../utils/safe";
+import { dateLocale, t, tn } from "../../../i18n/t";
 
-const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const fmt = (n) => Number(n || 0).toLocaleString(dateLocale());
 const pct = (share) => `${Math.round(share * 1000) / 10}%`;
 
 /**
@@ -83,29 +84,23 @@ function ElectionResultContent() {
     );
   } else if (electionsQuery.isError && !electionsQuery.data) {
     body = (
-      <Notice tone="danger" title="Couldn’t load your elections" action={<TextLink label="Try again" onPress={refresh} />}>
-        {getApiErrorMessage(electionsQuery.error, "Check your connection and try again.")}
+      <Notice tone="danger" title={t("Couldn’t load your elections")} action={<TextLink label={t("Try again")} onPress={refresh} />}>
+        {getApiErrorMessage(electionsQuery.error, t("Check your connection and try again."))}
       </Notice>
     );
   } else if (!electionId) {
     body = (
-      <Notice tone="info" title="No results yet">
-        When your school publishes the results of an election you took part in, they appear here. You’ll get a notification.
-      </Notice>
+      <Notice tone="info" title={t("No results yet")}>{t("When your school publishes the results of an election you took part in, they appear here. You’ll get a notification.")}</Notice>
     );
   } else if (!raw) {
     body = (
-      <Notice tone="warn" title="This election isn’t open to you">
-        It may have been cancelled, or your school hasn’t included your class in it.
-      </Notice>
+      <Notice tone="warn" title={t("This election isn’t open to you")}>{t("It may have been cancelled, or your school hasn’t included your class in it.")}</Notice>
     );
   } else if (!raw.results_published) {
     body = (
       <>
         <ElectionSummary election={election} />
-        <Notice tone="info" title="Results aren’t out yet">
-          Your school publishes the results once voting closes and the count is checked. You’ll get a notification.
-        </Notice>
+        <Notice tone="info" title={t("Results aren’t out yet")}>{t("Your school publishes the results once voting closes and the count is checked. You’ll get a notification.")}</Notice>
       </>
     );
   } else if (resultsQuery.isPending) {
@@ -120,8 +115,8 @@ function ElectionResultContent() {
     body = (
       <>
         <ElectionSummary election={election} />
-        <Notice tone="danger" title="Couldn’t load the results" action={<TextLink label="Try again" onPress={refresh} />}>
-          {getApiErrorMessage(resultsQuery.error, "Check your connection and try again.")}
+        <Notice tone="danger" title={t("Couldn’t load the results")} action={<TextLink label={t("Try again")} onPress={refresh} />}>
+          {getApiErrorMessage(resultsQuery.error, t("Check your connection and try again."))}
         </Notice>
       </>
     );
@@ -133,28 +128,28 @@ function ElectionResultContent() {
         {results?.positions.length ? (
           results.positions.map((position) => <PositionResult key={position.id} position={position} />)
         ) : (
-          <Notice tone="info" title="No positions">This election had no positions to count.</Notice>
+          <Notice tone="info" title={t("No positions")}>{t("This election had no positions to count.")}</Notice>
         )}
       </>
     );
   }
 
   return (
-    <ElectionScreen title="Results" onBack={goBack} refreshControl={refreshControl}>
+    <ElectionScreen title={t("Results")} onBack={goBack} refreshControl={refreshControl}>
       {body}
       {others.length ? (
         <View style={styles.others}>
-          <SectionTitle title="Other results" />
+          <SectionTitle title={t("Other results")} />
           {others.map((e) => (
             <Pressable
               key={e.election_id}
               onPress={() => setPicked(e.election_id)}
               accessibilityRole="button"
-              accessibilityHint="Shows this election’s results"
+              accessibilityHint={t("Shows this election’s results")}
               style={({ pressed }) => [styles.other, pressed && styles.otherPressed]}
             >
               <Text style={styles.otherTitle} numberOfLines={2}>
-                {e.title || "Election"}
+                {e.title || t("Election")}
               </Text>
             </Pressable>
           ))}
@@ -171,9 +166,9 @@ function Turnout({ turnout, final }) {
   return (
     <View style={styles.card}>
       <View style={styles.row}>
-        <Text style={styles.label}>Turnout</Text>
+        <Text style={styles.label}>{t("Turnout")}</Text>
         <Pill
-          label={final ? "Final results" : "Provisional"}
+          label={final ? t("Final results") : t("Provisional")}
           color={final ? c.successText : c.warnText}
           backgroundColor={final ? c.successSoft : c.warnSoft}
         />
@@ -183,12 +178,12 @@ function Turnout({ turnout, final }) {
         style={styles.track}
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel="Turnout"
+        accessibilityLabel={t("Turnout")}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(turnout.percent) }}
       >
         <View style={[styles.fill, { width: `${Math.min(100, turnout.percent)}%` }]} />
       </View>
-      <Text style={styles.note}>{`${fmt(turnout.voted)} of ${fmt(turnout.eligible)} eligible students voted`}</Text>
+      <Text style={styles.note}>{t("{0} of {1} eligible students voted", [fmt(turnout.voted), fmt(turnout.eligible)])}</Text>
     </View>
   );
 }
@@ -199,16 +194,16 @@ function PositionResult({ position }) {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.card}>
-      <SectionTitle title={position.name} caption={`${fmt(position.totalVotes)} votes`} />
+      <SectionTitle title={position.name} caption={tn(position.totalVotes, "{0} vote", "{0} votes", [], fmt(position.totalVotes))} />
       {position.tieToResolve ? (
-        <Notice tone="warn" title="Tie">Your school is resolving a tie for this position.</Notice>
+        <Notice tone="warn" title={t("Tie")}>{t("Your school is resolving a tie for this position.")}</Notice>
       ) : null}
       {position.candidates.map((candidate) => (
         <View
           key={candidate.id}
           style={styles.candidate}
           accessible
-          accessibilityLabel={`${candidate.name}, ${fmt(candidate.votes)} votes, ${pct(candidate.share)}${candidate.winner ? ", elected" : ""}${candidate.votedByMe ? ", your vote" : ""}`}
+          accessibilityLabel={`${candidate.name}, ${tn(candidate.votes, "{0} vote", "{0} votes", [], fmt(candidate.votes))}, ${pct(candidate.share)}${candidate.winner ? t(", elected") : ""}${candidate.votedByMe ? t(", your vote") : ""}`}
         >
           <View style={styles.row}>
             <View style={styles.who}>
@@ -220,9 +215,9 @@ function PositionResult({ position }) {
                 {candidate.winner || candidate.votedByMe ? (
                   <View style={styles.badges}>
                     {candidate.winner ? (
-                      <Pill label="Elected" color={c.successText} backgroundColor={c.successSoft} icon={<Trophy width={12} height={12} color={c.successText} />} />
+                      <Pill label={t("Elected")} color={c.successText} backgroundColor={c.successSoft} icon={<Trophy width={12} height={12} color={c.successText} />} />
                     ) : null}
-                    {candidate.votedByMe ? <Pill label="Your vote" color={c.primaryText} backgroundColor={c.primarySoft} /> : null}
+                    {candidate.votedByMe ? <Pill label={t("Your vote")} color={c.primaryText} backgroundColor={c.primarySoft} /> : null}
                   </View>
                 ) : null}
               </View>
@@ -232,7 +227,7 @@ function PositionResult({ position }) {
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${candidate.share * 100}%` }, !candidate.winner && styles.fillOther]} />
           </View>
-          <Text style={styles.note}>{`${fmt(candidate.votes)} ${candidate.votes === 1 ? "vote" : "votes"}`}</Text>
+          <Text style={styles.note}>{tn(candidate.votes, "{0} vote", "{0} votes", [], fmt(candidate.votes))}</Text>
         </View>
       ))}
     </View>

@@ -4,44 +4,45 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import { windowLabel } from "../../utils/electionData";
 import Pill from "./Pill";
 import { richTextToPlain } from "../../utils/richText";
+import { t } from "../../i18n/t";
 
 // What each phase looks like and offers. The action is the one thing the
 // student can do now: a solid button when it needs them, an outline one when
 // it is only a look.
 export const phases = (c) => ({
   vote: {
-    pill: { label: "Voting open", color: c.liveText, backgroundColor: c.liveSoft, live: true },
-    action: "Cast your vote",
+    pill: { label: t("Voting open"), color: c.liveText, backgroundColor: c.liveSoft, live: true },
+    action: t("Cast your vote"),
     solid: true,
     bar: c.primary,
     track: c.primaryTrack,
     countdownColor: c.liveText,
   },
   apply: {
-    pill: { label: "Applications open", color: c.primaryText, backgroundColor: c.primarySoft },
-    action: "Apply to stand",
+    pill: { label: t("Applications open"), color: c.primaryText, backgroundColor: c.primarySoft },
+    action: t("Apply to stand"),
     solid: true,
     bar: c.primary,
     track: c.primaryTrack,
     countdownColor: c.primaryText,
   },
   soon: {
-    pill: { label: "Coming up", color: c.textSecondary, backgroundColor: c.chip },
-    action: "See positions",
+    pill: { label: t("Coming up"), color: c.textSecondary, backgroundColor: c.chip },
+    action: t("See positions"),
     solid: false,
     countdownColor: c.textSecondary,
   },
   voted: {
-    pill: { label: "You voted", color: c.successText, backgroundColor: c.successSoft },
-    action: "View election",
+    pill: { label: t("You voted"), color: c.successText, backgroundColor: c.successSoft },
+    action: t("View election"),
     solid: false,
     bar: c.success,
     track: c.successTrack,
     countdownColor: c.textSecondary,
   },
   results: {
-    pill: { label: "Closed", color: c.textMuted, backgroundColor: c.chipMuted },
-    action: "See results",
+    pill: { label: t("Closed"), color: c.textMuted, backgroundColor: c.chipMuted },
+    action: t("See results"),
     solid: false,
     countdownColor: c.textMuted,
   },
@@ -59,7 +60,7 @@ export default function ElectionCard({ election, width, onAction }) {
   const p = PHASES[election.phase] ?? PHASES.soon;
   const dates = windowLabel(election.start, election.end);
   const pill =
-    election.phase === "results" && election.resultsOut ? { ...p.pill, label: "Results out" } : p.pill;
+    election.phase === "results" && election.resultsOut ? { ...p.pill, label: t("Results out") } : p.pill;
 
   return (
     <View
@@ -102,7 +103,7 @@ export default function ElectionCard({ election, width, onAction }) {
               style={[styles.track, { backgroundColor: p.track }]}
               accessible
               accessibilityRole="progressbar"
-              accessibilityLabel={`${election.windowName} window`}
+              accessibilityLabel={t("{0} window", [election.windowName])}
               accessibilityValue={{ min: 0, max: 100, now: Math.round(election.progress * 100) }}
             >
               <View style={[styles.fill, { width: `${Math.round(election.progress * 100)}%`, backgroundColor: p.bar }]} />

@@ -5,6 +5,7 @@ import { useColors, useThemedStyles } from "../../theme/ThemeScope";
 import Avatar from "../ui/Avatar";
 import { CourseCodeRow, CourseTypePills, lecturerInitials } from "./courseParts";
 import { richTextToPlain } from "../../utils/richText";
+import { t, tn } from "../../i18n/t";
 
 /** One course: code, type, title, a short description, lecturer and credits. */
 export default function CourseCard({ course, onPress }) {
@@ -19,8 +20,8 @@ export default function CourseCard({ course, onPress }) {
       onPress={onPress}
       // A nested <button> is invalid on web, and the card holds no other button.
       accessibilityRole={Platform.OS === "web" ? undefined : "button"}
-      accessibilityLabel={`${course.title}, ${course.code}${course.joint ? ", joint course" : ""}, ${course.credit} credits`}
-      accessibilityHint="Shows the course details"
+      accessibilityLabel={`${course.title}, ${course.code}${course.joint ? t(", joint course") : ""}, ${tn(course.credit, "{0} credit", "{0} credits")}`}
+      accessibilityHint={t("Shows the course details")}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.topRow}>
@@ -55,9 +56,7 @@ export default function CourseCard({ course, onPress }) {
                 {lecturer.name}
                 {others > 0 ? <Text style={styles.more}>{`  +${others}`}</Text> : null}
               </Text>
-              <Text style={styles.role} numberOfLines={1}>
-                Course lecturer
-              </Text>
+              <Text style={styles.role} numberOfLines={1}>{t("Course lecturer")}</Text>
             </View>
           </>
         ) : (
@@ -67,19 +66,15 @@ export default function CourseCard({ course, onPress }) {
               <UserLine width={18} height={18} color={muted} />
             </View>
             <View style={styles.people}>
-              <Text style={[styles.lecturer, { color: c.textSecondary }]} numberOfLines={1}>
-                Lecturer not assigned yet
-              </Text>
-              <Text style={styles.role} numberOfLines={1}>
-                Your school will assign one
-              </Text>
+              <Text style={[styles.lecturer, { color: c.textSecondary }]} numberOfLines={1}>{t("Lecturer not assigned yet")}</Text>
+              <Text style={styles.role} numberOfLines={1}>{t("Your school will assign one")}</Text>
             </View>
           </>
         )}
         <View style={styles.credits}>
           <Star width={14} height={14} color={c.primaryText} />
           <Text style={styles.creditsText}>
-            {course.credit} {course.credit === 1 ? "credit" : "credits"}
+            {tn(course.credit, "{0} credit", "{0} credits")}
           </Text>
         </View>
       </View>
