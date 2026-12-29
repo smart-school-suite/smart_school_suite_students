@@ -126,20 +126,69 @@ const ROUTE_RULES = [
   { match: /candidac|application/i, route: () => "/setting/election/Application" },
   { match: /election/i, route: () => "/election/ElectionRole" },
   { match: /course/i, route: () => "/Course" },
+  // Account activation: the card at the top of Settings.
+  { match: /subscription/i, route: () => "/setting" },
+];
+
+// The exact thing a notification is about, when it carries its id: the
+// screen opens it (a detail sheet where the item has one, see
+// hooks/useOpenFromLink.js). Checked before the sender's route, which only
+// names the screen, so notifications already stored open the item too.
+const q = (path, name, value) => `${path}?${name}=${encodeURIComponent(value)}`;
+const TARGET_RULES = [
+  {
+    match: /announcement/i,
+    id: "announcement_id",
+    route: (id) => q(DEFAULT_ROUTE, "announcementId", id),
+  },
+  { match: /resit.?timetable/i, id: "resit_exam_id", route: (id) => `/exam/resit-timetable/${id}` },
+  { match: /resit.?fee|resit.?payment/i, id: "student_resit_id", route: (id) => q("/Resit", "resitId", id) },
+  // A payment opens its receipt.
+  {
+    match: /payment.?received|fee.?paid|payment.?successful/i,
+    id: "transaction_reference",
+    route: (ref) => q("/setting/finances/Transaction", "reference", ref),
+  },
+  { match: /additional.?fee/i, id: "additional_fee_id", route: (id) => q("/setting/finances/AdditionalFee", "feeId", id) },
+  {
+    match: /winner|concluded|election.?result/i,
+    id: "election_id",
+    route: (id) => q("/setting/election/ElectionResult", "electionId", id),
+  },
+  { match: /vot/i, id: "election_id", route: (id) => q("/election/ElectionVoting", "electionId", id) },
+  { match: /election.?application|application.?open/i, id: "election_id", route: (id) => q("/election/ElectionRole", "electionId", id) },
 ];
 
 /**
- * The screen a notification opens: the sender's `route` when it is allowed,
- * else one picked from its type, else the notifications list.
+ * The screen a notification opens: the item it is about when it carries the
+ * id, else the sender's `route` when it is allowed, else one picked from its
+ * type, else the notifications list.
  */
 export function routeForNotification(data = {}) {
+  const hint = `${str(data.type)} ${str(data.notification_type)} ${str(data.category)} ${str(data.laravel_type)}`;
+  for (const rule of TARGET_RULES) {
+    if (!rule.match.test(hint)) continue;
+    const id = safeId(data[rule.id]);
+    if (id) return rule.route(id);
+  }
   const explicit = sanitizeRoute(data.route ?? data.deep_link ?? data.link);
   if (explicit) return explicit;
-  const hint = `${str(data.type)} ${str(data.notification_type)} ${str(data.category)} ${str(data.laravel_type)}`;
   const examId = safeId(data.exam_id ?? data.examId);
   const eventId = safeId(data.event_id ?? data.eventId);
   const rule = ROUTE_RULES.find((r) => r.match.test(hint));
   return rule ? rule.route({ examId, eventId }) : DEFAULT_ROUTE;
+}
+
+/** "/setting/finances/Transaction?reference=T-1" -> { pathname, params }. */
+export function splitRoute(route) {
+  const [pathname, query = ""] = String(route ?? "").split("?");
+  const params = {};
+  for (const pair of query.split("&")) {
+    if (!pair) continue;
+    const [k, v = ""] = pair.split("=");
+    params[decodeURIComponent(k)] = decodeURIComponent(v);
+  }
+  return { pathname, params };
 }
 
 // ---------------------------------------------------------------------------

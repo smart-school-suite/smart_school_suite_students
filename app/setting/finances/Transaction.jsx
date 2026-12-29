@@ -23,6 +23,7 @@ import {
 } from "../../../utils/transactionData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
 import { t as tr, tn } from "../../../i18n/t";
+import { useOpenFromLink } from "../../../hooks/useOpenFromLink";
 
 const FILTERS = [{ key: "all", get label() {
     return tr("All");
@@ -135,6 +136,8 @@ function TransactionContent() {
   );
 
   const open = (transaction) => SheetManager.show("transaction-sheet", { payload: { transaction, currency, scheme: c.scheme } });
+  // A payment notification opens its receipt (?reference=).
+  useOpenFromLink("reference", transactions, open, (item, ref) => item.reference === ref);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
 
   return (

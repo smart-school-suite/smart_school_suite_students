@@ -28,3 +28,19 @@ export const sendTestNotification = async () => {
    const response = await axiosInstance.post("student/notifications/test");
    return response.data;
 }
+
+/**
+ * POST student/notifications/mark-read { ids }: the notifications the student
+ * has seen. An API without that route marks them one by one instead.
+ */
+export const markNotificationsRead = async (ids) => {
+   try {
+      const response = await axiosInstance.post("student/notifications/mark-read", { ids });
+      return response.data;
+   } catch (error) {
+      const status = error?.response?.status;
+      if (status !== 404 && status !== 405) throw error;
+      await Promise.all(ids.map((id) => axiosInstance.post(`student/notification/${encodeURIComponent(id)}/read`).catch(() => null)));
+      return null;
+   }
+}
