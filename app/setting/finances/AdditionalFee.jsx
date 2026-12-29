@@ -18,6 +18,7 @@ import { useStatusBarFor } from "../../../theme/useStatusBarFor";
 import { dueLabel, feeSections, feeTotals, formatDay, toFeeLists } from "../../../utils/additionalFeeData";
 import { formatAmount, getCurrencyLabel } from "../../../utils/student";
 import { t, tn } from "../../../i18n/t";
+import { useOpenFromLink } from "../../../hooks/useOpenFromLink";
 
 /** What is left to pay, how much of everything billed is paid, and what is urgent. */
 function Summary({ totals, currency, count }) {
@@ -151,6 +152,12 @@ function AdditionalFeeContent() {
   const sections = useMemo(() => feeSections(tab === "paid" ? fees.paid : fees.toPay, tab), [fees, tab]);
 
   const open = (fee) => SheetManager.show("additional-fee-sheet", { payload: { fee, currency, scheme: c.scheme } });
+  // A notification about one fee opens it (?feeId=), on the tab it is in.
+  const allFees = useMemo(() => [...fees.toPay, ...fees.paid], [fees]);
+  useOpenFromLink("feeId", allFees, (fee) => {
+    setTab(fee.paid ? "paid" : "toPay");
+    open(fee);
+  });
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
 
   return (

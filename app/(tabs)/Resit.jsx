@@ -16,6 +16,7 @@ import { useStatusBarFor } from "../../theme/useStatusBarFor";
 import { searchResitSections, toResits, toResitSections, toResitTabs } from "../../utils/resitData";
 import { getCurrencyLabel } from "../../utils/student";
 import { t as tr, tn } from "../../i18n/t";
+import { useOpenFromLink } from "../../hooks/useOpenFromLink";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -75,6 +76,9 @@ function ResitContent() {
   const inTab = activeTab === "all" ? "" : tr(" in {0}", [tabs.find((tab) => tab.id === activeTab)?.label ?? tr("this tab")]);
 
   const open = (resit) => SheetManager.show("resit-sheet", { payload: { resit, currency, scheme: c.scheme } });
+  // A notification about one resit opens it (?resitId=).
+  const allResits = useMemo(() => sections.flatMap((s) => s.resits), [sections]);
+  useOpenFromLink("resitId", allResits, open);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fromRemoteMessage, fromRealtimePayload, fromTappedData, routeForNotification, sanitizeRoute, toLocalData, notificationKey, DEFAULT_ROUTE } from "./payload.mjs";
+import { fromRemoteMessage, fromRealtimePayload, fromTappedData, routeForNotification, sanitizeRoute, splitRoute, toLocalData, notificationKey, DEFAULT_ROUTE } from "./payload.mjs";
 import { createDeduper } from "./dedupe.mjs";
 
 const UUID = "9b2f0a4e-1111-4c3d-9e0f-123456789abc";
@@ -55,6 +55,35 @@ test("routes by type, Laravel's existing types", () => {
   assert.equal(r({ laravel_type: "App\\Notifications\\ScheduledSchoolEventReminderNotification" }), DEFAULT_ROUTE);
   assert.equal(r({ laravel_type: "App\\Notifications\\TimetableAvailable" }), "/Schedule");
   assert.equal(r({}), DEFAULT_ROUTE);
+});
+
+test("a notification with its item's id opens that item", () => {
+  const r = (data) => routeForNotification(data);
+  // Opens the announcement's sheet over the notifications list.
+  assert.equal(r({ type: "announcement", announcement_id: "an-1" }), "/notification/Notification?announcementId=an-1");
+  // The id wins over the sender's route, which only names the screen.
+  assert.equal(r({ type: "resit_timetable_published", resit_exam_id: "rx-1", route: "/Resit" }), "/exam/resit-timetable/rx-1");
+  assert.equal(r({ type: "resit_fee_payment_received", student_resit_id: "sr-1", transaction_reference: "T1", route: "/Resit" }), "/Resit?resitId=sr-1");
+  assert.equal(
+    r({ type: "tuition_fee_payment_received", tuition_id: "tu-1", transaction_reference: "TXN-42", route: "/setting/finances/Transaction" }),
+    "/setting/finances/Transaction?reference=TXN-42",
+  );
+  assert.equal(r({ type: "additional_fee_payment_received", additional_fee_id: "f-1", transaction_reference: "T-9" }), "/setting/finances/Transaction?reference=T-9");
+  assert.equal(r({ type: "additional_fee_charged", additional_fee_id: "f-1", route: "/setting/finances/AdditionalFee" }), "/setting/finances/AdditionalFee?feeId=f-1");
+  assert.equal(r({ type: "election_results_published", election_id: "el-1" }), "/setting/election/ElectionResult?electionId=el-1");
+  assert.equal(r({ type: "election_winner", election_id: "el-1" }), "/setting/election/ElectionResult?electionId=el-1");
+  assert.equal(r({ type: "election_voting_open", election_id: "el-1" }), "/election/ElectionVoting?electionId=el-1");
+  assert.equal(r({ type: "election_application_open", election_id: "el-1" }), "/election/ElectionRole?electionId=el-1");
+  assert.equal(r({ type: "subscription_renewal_reminder" }), "/setting");
+  // Without the id (or with a bad one) the screen itself.
+  assert.equal(r({ type: "tuition_fee_payment_received", route: "/setting/finances/Transaction" }), "/setting/finances/Transaction");
+  assert.equal(r({ type: "announcement", announcement_id: "../x" }), DEFAULT_ROUTE);
+  assert.equal(r({ type: "candidacy_approved", election_id: "el-1" }), "/setting/election/Application");
+});
+
+test("a route splits into the screen and its params", () => {
+  assert.deepEqual(splitRoute("/setting/finances/Transaction?reference=TXN-42"), { pathname: "/setting/finances/Transaction", params: { reference: "TXN-42" } });
+  assert.deepEqual(splitRoute("/Schedule"), { pathname: "/Schedule", params: {} });
 });
 
 test("explicit routes are allow-listed", () => {
