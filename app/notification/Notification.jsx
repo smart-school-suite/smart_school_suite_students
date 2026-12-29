@@ -1,7 +1,9 @@
 import { useRouter } from "expo-router";
 import { Skeleton } from "moti/skeleton";
-import { memo, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import { SheetManager } from "react-native-actions-sheet";
+import { useSelector } from "react-redux";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Announcement } from "../../assets/icons/Announcement";
@@ -17,7 +19,12 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import { EmptyState, QueryError } from "../../components/ui/QueryState";
 import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNotification";
 import { useMarkAllNotificationsRead } from "../../hooks/api/notification/useMarkAllNotificationsRead";
-import { CATEGORY_LABELS, groupByDay, parseBold, toNotificationList } from "../../utils/notifications";
+import { useMarkNotificationsRead } from "../../hooks/api/notification/useMarkNotificationsRead";
+import { useMarkAnnouncementSeen, useStudentAnnouncements } from "../../hooks/api/announcement/useStudentAnnouncements";
+import { useOpenFromLink } from "../../hooks/useOpenFromLink";
+import { DEFAULT_ROUTE, routeForNotification, splitRoute } from "../../services/push/payload";
+import { toAnnouncements } from "../../utils/homeData";
+import { CATEGORY_LABELS, actionLabel, groupByDay, parseBold, toNotificationList } from "../../utils/notifications";
 import { colorPrimitives as cp } from "../../constants/theme";
 import { softTone } from "../../theme/palette";
 import { ThemeScope, useColors, useThemedStyles } from "../../theme/ThemeScope";
@@ -63,8 +70,9 @@ function RichText({ text, style, boldStyle, numberOfLines }) {
 
 // A flat row: no card or fill. Unread ones say so with a dot and a bolder
 // title, and rows are split by hairlines that start where the text does.
-const NotificationRow = memo(function NotificationRow({ item, now, index, last }) {
-  const router = useRouter();
+// A tap opens what the notification is about (`onOpen`); one about nothing
+// in particular shows its whole text instead, when it is long.
+const NotificationRow = memo(function NotificationRow({ item, now, index, last, onOpen }) {
   const [expanded, setExpanded] = useState(false);
   const palette = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -72,21 +80,18 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
   const { Icon } = look;
   const when = item.createdAt ? timeAgo(item.createdAt, now) : "";
   const long = item.body.length > 120;
+  const opens = item.route !== DEFAULT_ROUTE;
 
   return (
     <Animated.View entering={FadeInDown.duration(260).delay(Math.min(index, 8) * 35)} layout={LinearTransition}>
       <Pressable
-        onPress={
-          item.eventId
-            ? () => router.push({ pathname: "/event/[eventId]", params: { eventId: item.eventId } })
-            : long
-              ? () => setExpanded((v) => !v)
-              : undefined
-        }
-        disabled={!item.eventId && !long}
-        accessibilityRole={item.eventId || long ? "button" : undefined}
-        accessibilityState={!item.eventId && long ? { expanded } : undefined}
-        accessibilityHint={item.eventId ? t("Opens the event") : undefined}
+        onPress={() => {
+          onOpen(item);
+          if (!opens && long) setExpanded((v) => !v);
+        }}
+        accessibilityRole={opens || long ? "button" : undefined}
+        accessibilityState={!opens && long ? { expanded } : undefined}
+        accessibilityHint={opens ? actionLabel(item.route) : undefined}
         accessibilityLabel={`${item.read ? "" : t("Unread. ")}${CATEGORY_LABELS[item.category]}. ${
           item.title
         }. ${item.body.replace(/\*\*/g, "")}. ${when}`}
@@ -114,8 +119,8 @@ const NotificationRow = memo(function NotificationRow({ item, now, index, last }
           <View style={styles.metaRow}>
             <Text style={[styles.category, { color: look.fg }]}>{CATEGORY_LABELS[item.category]}</Text>
             {when ? <Text style={styles.time}>· {when}</Text> : null}
-            {item.eventId ? (
-              <Text style={styles.more}>{t("View event")}</Text>
+            {opens ? (
+              <Text style={styles.more}>{actionLabel(item.route)}</Text>
             ) : long ? (
               <Text style={styles.more}>{expanded ? t("Show less") : t("Show more")}</Text>
             ) : null}
@@ -160,14 +165,70 @@ function NotificationContent() {
   useStatusBarFor(c);
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllNotifications();
   const markAll = useMarkAllNotificationsRead();
+  const markRead = useMarkNotificationsRead();
   const [filter, setFilter] = useState("all");
   const now = new Date();
 
-  const all = useMemo(() => toNotificationList(data?.data), [data]);
+  const all = useMemo(
+    () => toNotificationList(data?.data).map((n) => ({ ...n, route: routeForNotification(n.data) })),
+    [data],
+  );
   const unreadCount = all.filter((n) => !n.read).length;
-  const visible = filter === "unread" ? all.filter((n) => !n.read) : all;
+  // Notifications are marked read as they come on screen. Ones that were
+  // unread while the screen is open stay under "Unread" until it closes, so
+  // the list doesn't shrink under the student's finger.
+  const [keptUnread, setKeptUnread] = useState(() => new Set());
+  useEffect(() => {
+    const fresh = all.filter((n) => !n.read && !keptUnread.has(n.id));
+    if (fresh.length) setKeptUnread((prev) => new Set([...prev, ...fresh.map((n) => n.id)]));
+  }, [all, keptUnread]);
+  const visible = filter === "unread" ? all.filter((n) => !n.read || keptUnread.has(n.id)) : all;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const groups = useMemo(() => groupByDay(visible, now), [visible]);
+  const sections = useMemo(() => groups.map((g) => ({ title: g.title, data: g.items })), [groups]);
+
+  // A row counts as seen once half of it has been on screen for a moment
+  // (a fling straight past it doesn't count).
+  const markReadRef = useRef(markRead);
+  markReadRef.current = markRead;
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50, minimumViewTime: 250 }).current;
+  const onViewableItemsChanged = useRef(({ viewableItems }) => {
+    viewableItems.forEach(({ item, isViewable }) => {
+      if (isViewable && item && !item.read) markReadRef.current(item.id);
+    });
+  }).current;
+
+  // Announcements open in their sheet, over this list.
+  const studentId = useSelector((state) => state.auth?.user?.id);
+  const announcementsQuery = useStudentAnnouncements(studentId);
+  const markSeen = useMarkAnnouncementSeen(studentId);
+  const announcements = useMemo(() => toAnnouncements(announcementsQuery.data?.data), [announcementsQuery.data]);
+  const openAnnouncement = useCallback(
+    (announcement) => {
+      if (!announcement.seen) markSeen.mutate(announcement.id);
+      SheetManager.show("announcement-sheet", { payload: { ...announcement, seen: true, scheme: c.scheme } });
+    },
+    [markSeen, c.scheme],
+  );
+  // A tapped push about an announcement lands here with ?announcementId=.
+  useOpenFromLink("announcementId", announcements, openAnnouncement);
+
+  const openNotification = useCallback(
+    (item) => {
+      markRead(item.id);
+      if (item.route === DEFAULT_ROUTE) return;
+      const { pathname, params } = splitRoute(item.route);
+      if (pathname === DEFAULT_ROUTE && params.announcementId) {
+        const announcement = announcements.find((a) => a.id === params.announcementId);
+        if (announcement) openAnnouncement(announcement);
+        // Not (or no longer) among the student's announcements: the
+        // notification's own text is all there is.
+        return;
+      }
+      router.push(item.route);
+    },
+    [markRead, announcements, openAnnouncement, router],
+  );
 
   let body;
   if (isLoading) body = <LoadingList />;
@@ -187,19 +248,17 @@ function NotificationContent() {
           message={t("Results, exam timetables, fee updates and school news will show up here.")}
         />
       );
-  else
-    body = groups.map((group) => (
-      <View key={group.title} style={styles.group}>
-        <Text style={styles.groupTitle} accessibilityRole="header">
-          {group.title}
-        </Text>
-        <View>
-          {group.items.map((item, i) => (
-            <NotificationRow key={item.id} item={item} now={now} index={i} last={i === group.items.length - 1} />
-          ))}
-        </View>
-      </View>
-    ));
+  else body = null;
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={isRefetching && !isLoading}
+      onRefresh={refetch}
+      tintColor={c.primary}
+      colors={[c.primary]}
+      progressBackgroundColor={c.card}
+    />
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -246,21 +305,37 @@ function NotificationContent() {
 
       </View>
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching && !isLoading}
-            onRefresh={refetch}
-            tintColor={c.primary}
-            colors={[c.primary]}
-            progressBackgroundColor={c.card}
-          />
-        }
-      >
-        {body}
-      </ScrollView>
+      {body ? (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list} refreshControl={refreshControl}>
+          {body}
+        </ScrollView>
+      ) : (
+        <SectionList
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.sections}
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          stickySectionHeadersEnabled={false}
+          refreshControl={refreshControl}
+          viewabilityConfig={viewabilityConfig}
+          onViewableItemsChanged={onViewableItemsChanged}
+          renderSectionHeader={({ section }) => (
+            <Text style={styles.groupTitle} accessibilityRole="header">
+              {section.title}
+            </Text>
+          )}
+          renderSectionFooter={() => <View style={styles.groupGap} />}
+          renderItem={({ item, index, section }) => (
+            <NotificationRow
+              item={item}
+              now={now}
+              index={index}
+              last={index === section.data.length - 1}
+              onOpen={openNotification}
+            />
+          )}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -291,7 +366,8 @@ const makeStyles = (c) =>
     markAll: { position: "absolute", right: 0, zIndex: 1, paddingVertical: 6 },
     markAllText: { fontFamily: "Poppins_600SemiBold", fontSize: 13, color: c.scheme === "dark" ? c.primaryText : c.primary },
     list: { paddingTop: 16, paddingBottom: 40, gap: 20, flexGrow: 1 },
-    group: { gap: 0 },
+    sections: { paddingTop: 16, paddingBottom: 40 },
+    groupGap: { height: 20 },
     groupTitle: {
       paddingHorizontal: 20,
       paddingBottom: 2,

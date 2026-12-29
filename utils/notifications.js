@@ -72,8 +72,35 @@ export const toNotification = (raw) => {
     read: Boolean(raw?.read_at),
     // An event invitation opens the event.
     eventId: typeof data.event_id === "string" && data.event_id ? data.event_id : null,
+    // What the screen needs to work out where a tap leads (see
+    // routeForNotification in services/push/payload.js).
+    data: { ...data, laravel_type: String(raw?.type ?? "") },
   };
 };
+
+// The words on a notification's link, by the screen it opens.
+const ACTION_LABELS = [
+  [/^\/notification\/Notification\?announcementId=/, "Read more"],
+  [/^\/exam\/exam-result\//, "View results"],
+  [/^\/exam\/exam-standings\//, "See the standings"],
+  [/^\/exam\/(exam|resit)-timetable\//, "View timetable"],
+  [/^\/event\//, "View event"],
+  [/^\/setting\/finances\/Transaction\?reference=/, "View receipt"],
+  [/^\/setting\/finances\/Transaction/, "View payments"],
+  [/^\/setting\/finances\//, "View fees"],
+  [/^\/Resit/, "View resits"],
+  [/^\/Exam/, "View exams"],
+  [/^\/Schedule/, "View timetable"],
+  [/^\/Course/, "View courses"],
+  [/^\/setting\/election\/ElectionResult/, "View results"],
+  [/^\/election\/ElectionVoting/, "Vote now"],
+  [/^\/election\/ElectionRole/, "See the positions"],
+  [/^\/setting\/election\/Application/, "View my applications"],
+  [/^\/setting$/, "View activation"],
+];
+
+/** "View receipt", "View results"…: the link text for a notification opening `route`. */
+export const actionLabel = (route) => tr(ACTION_LABELS.find(([match]) => match.test(String(route ?? "")))?.[1] ?? "Open");
 
 /**
  * The `data` of GET student/notifications ({ unread: [], read: [] }) as one

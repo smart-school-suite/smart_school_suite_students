@@ -3,6 +3,7 @@ import { useRootNavigationState, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import authAxios from "../axios/authAxios";
+import { markNotificationsRead } from "../services/notification";
 import {
   createDeviceApiAdapter,
   registerForPushNotifications,
@@ -63,7 +64,10 @@ export default function PushNotificationsBridge() {
           queriesToRefresh(notification).forEach((queryKey) => queryClient.invalidateQueries({ queryKey })),
         onOpen: (notification) => {
           setPendingRoute(notification.route);
-          queryClient.invalidateQueries({ queryKey: ["notifications"] });
+          // Opening it is reading it.
+          const done = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
+          if (notification.id) markNotificationsRead([notification.id]).catch(() => {}).finally(done);
+          else done();
         },
       }),
     [queryClient],
