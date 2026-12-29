@@ -41,9 +41,22 @@ const log = (...args) => {
 };
 
 // ---------------------------------------------------------------------------
-// State: { available, permission, token }
+// State: { available, permission, token, registered, problem }
+//
+// `registered`: the school's server has this phone's token (true), the last
+// attempt failed (false), or not known yet (null). `problem`: why this phone
+// cannot get push, for Settings > Notifications ("no-firebase": a build
+// without Firebase, e.g. Expo Go; "no-token": FCM gave no token, usually no
+// Google Play services or no internet; "not-registered": the server did not
+// take the token), or null.
 
-let state = { available: isFirebaseAvailable(), permission: "unknown", token: null };
+let state = {
+  available: isFirebaseAvailable(),
+  permission: "unknown",
+  token: null,
+  registered: null,
+  problem: isFirebaseAvailable() ? null : "no-firebase",
+};
 const stateListeners = new Set();
 
 const setState = (patch) => {
@@ -61,13 +74,21 @@ export function subscribePushState(listener) {
 // ---------------------------------------------------------------------------
 // Permission and token
 
-async function adoptToken(token, why) {
-  if (!token) return;
+async function adoptToken(token, why, { force = false } = {}) {
+  if (!token) {
+    setState({ problem: "no-token" });
+    return;
+  }
   const previous = await getStoredToken();
   await storeToken(token);
   setState({ token });
   if (token !== previous) log(`FCM token ${why}:`, token);
-  await syncToken(token);
+  const result = await syncToken(token, { force });
+  // Without an adapter (signed out) the server is simply not asked yet.
+  if (result.ok || result.error) {
+    setState({ registered: result.ok, problem: result.ok ? null : "not-registered" });
+  }
+  if (result.sent) log("FCM token sent to the server");
 }
 
 /**
@@ -76,7 +97,7 @@ async function adoptToken(token, why) {
  * The token is fetched even without permission: it identifies the device,
  * and the server can start sending as soon as the student allows them.
  */
-export async function registerForPushNotifications({ prompt = true } = {}) {
+export async function registerForPushNotifications({ prompt = true, force = false } = {}) {
   let permission = "unavailable";
   try {
     permission = (prompt ? await requestPermission() : await getPermission()).status;
@@ -86,15 +107,24 @@ export async function registerForPushNotifications({ prompt = true } = {}) {
   setState({ permission });
   if (!state.available) return { permission, token: null };
   try {
-    await adoptToken(await getFcmToken(), "ready");
+    await adoptToken(await getFcmToken(), "ready", { force });
   } catch (error) {
     // Usually no network or Google Play services, or (iOS) no APNs token
-    // yet, e.g. on a simulator without push support. The refresh listener
-    // and the next start-up try again.
+    // yet, e.g. on a simulator without push support. The refresh listener,
+    // the next return to the app and the next start-up try again.
     log("could not get the FCM token", error);
+    setState({ problem: "no-token" });
   }
   return { permission, token: state.token };
 }
+
+/**
+ * When the app comes back to the foreground: re-reads the permission (the
+ * student may have changed it in the phone's settings) and makes sure the
+ * server still has the token, without asking anything. Cheap when nothing
+ * changed: the token is cached by Firebase and only re-sent once a day.
+ */
+export const refreshPushRegistration = () => registerForPushNotifications({ prompt: false });
 
 /**
  * Tells the server to stop pushing to this device. Call it on sign-out
@@ -119,7 +149,7 @@ export async function unregisterPushNotifications() {
   }
   await storeToken(null);
   await notificationDeduper.clear();
-  setState({ token: null });
+  setState({ token: null, registered: null, problem: state.available ? null : "no-firebase" });
 }
 
 // ---------------------------------------------------------------------------

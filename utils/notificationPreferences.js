@@ -93,10 +93,17 @@ export function applyPreferenceChanges(body, changes) {
 }
 
 /** The phone's permission -> what the screen says about it. */
-export function devicePermissionInfo(permission) {
+export function devicePermissionInfo(permission, problem = null) {
   switch (permission) {
     case "granted":
     case "provisional":
+      // Allowed, but the phone has no way to get them (yet).
+      if (problem === "no-token") {
+        return { state: "problem", title: t("Can't connect for alerts"), text: t("This phone couldn't get a push address. Check your internet connection and that Google Play services is up to date, then try again.") };
+      }
+      if (problem === "not-registered") {
+        return { state: "problem", title: t("Not connected for alerts"), text: t("The school's server hasn't received this phone yet, so alerts can't reach it. Check your internet connection and try again.") };
+      }
       return { state: "on", title: t("Allowed on this phone"), text: t("Alerts you turn on below will show on this phone.") };
     case "denied":
       return {

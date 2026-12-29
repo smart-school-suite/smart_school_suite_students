@@ -42,7 +42,7 @@ function NotificationSettingsContent() {
   const query = useNotificationPreferences(user?.id);
   const update = useUpdateNotificationPreferences(user?.id);
   const test = useSendTestNotification();
-  const { permission, allow } = usePushPermission();
+  const { permission, allow, reconnect, problem } = usePushPermission();
   const [testResult, setTestResult] = useState(null);
   const prefs = toPreferences(query.data);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/setting"));
@@ -83,7 +83,7 @@ function NotificationSettingsContent() {
         <>
           <Notice tone="info">{t("Every notification always appears in your notification list in the app. These settings choose which ones also alert you on your phone.")}</Notice>
 
-          <DeviceCard permission={permission} onAllow={allow} />
+          <DeviceCard permission={permission} problem={problem} onAllow={allow} onRetry={reconnect} />
 
           {update.isError ? (
             <Notice tone="danger" title={t("Your change wasn't saved")}>
@@ -142,13 +142,23 @@ const styleCard = (c) => ({
 });
 
 /** What the phone allows, with a way to allow it when it doesn't. */
-function DeviceCard({ permission, onAllow }) {
+function DeviceCard({ permission, problem, onAllow, onRetry }) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
-  const info = devicePermissionInfo(permission);
+  const info = devicePermissionInfo(permission, problem);
+  const [retrying, setRetrying] = useState(false);
+  const retry = async () => {
+    setRetrying(true);
+    try {
+      await onRetry();
+    } finally {
+      setRetrying(false);
+    }
+  };
   const tone = {
     on: { dot: c.success },
     blocked: { dot: c.danger },
+    problem: { dot: c.danger },
     ask: { dot: c.warnText ?? c.primary },
   }[info.state] ?? { dot: c.textSecondary };
   return (
@@ -161,6 +171,7 @@ function DeviceCard({ permission, onAllow }) {
       {info.state === "ask" || info.state === "blocked" ? (
         <Button label={info.state === "ask" ? t("Allow notifications") : t("Open phone settings")} onPress={onAllow} />
       ) : null}
+      {info.state === "problem" ? <Button variant="outline" label={t("Try again")} onPress={retry} busy={retrying} /> : null}
     </View>
   );
 }

@@ -12,6 +12,7 @@ import { getPermission } from "../services/push/localNotifications";
 export function usePushPermission() {
   const [permission, setPermission] = useState(() => getPushState().permission);
   const [canAskAgain, setCanAskAgain] = useState(true);
+  const [delivery, setDelivery] = useState(() => ({ registered: getPushState().registered, problem: getPushState().problem }));
 
   const refresh = useCallback(async () => {
     try {
@@ -30,7 +31,10 @@ export function usePushPermission() {
   );
 
   useEffect(() => {
-    const unsubscribe = subscribePushState((s) => setPermission(s.permission));
+    const unsubscribe = subscribePushState((s) => {
+      setPermission(s.permission);
+      setDelivery({ registered: s.registered, problem: s.problem });
+    });
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") refresh();
     });
@@ -50,5 +54,8 @@ export function usePushPermission() {
     }
   }, [permission, canAskAgain, refresh]);
 
-  return { permission, allow, refresh };
+  /** Sends the token to the server again now (Settings > Notifications). */
+  const reconnect = useCallback(() => registerForPushNotifications({ prompt: false, force: true }), []);
+
+  return { permission, allow, refresh, reconnect, registered: delivery.registered, problem: delivery.problem };
 }
