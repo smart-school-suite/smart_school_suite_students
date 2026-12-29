@@ -124,7 +124,8 @@ The JavaScript bundles for both platforms were exported (`npx expo export`). The
 - A random installation id (`push.deviceId`) lets the server tell the student's devices apart.
 - In development builds the token is logged as `[push] FCM token ready: …`, so you can send test messages to it.
 - The token is fetched even if permission is denied. It identifies the device, and the server can start sending as soon as the student allows notifications in Settings.
-- The token is sent to the API (`POST student/devices`) when it is new, refreshed, or the app version changes; a failed send is retried at the next start or refresh.
+- The token is sent to the API (`POST student/devices`) when it is new, refreshed, for another signed-in student, or the app version changes. It is also re-sent at least once a day, checked whenever the app returns to the foreground, because the server may drop a device without telling the app (FCM called the token invalid, repeated failures, a database restore).
+- A failed send is retried at the next return to the app, start-up or token refresh. Settings → Notifications shows "Not connected for alerts" with **Try again** while the server doesn't have the token, and "Can't connect for alerts" when FCM gave no token (no internet, or Google Play services missing or outdated).
 - On sign-out, logout first calls `forgetDeviceOnServer()` (`POST student/devices/unregister`) while the session is still valid, then the token is deleted (`deleteToken`), so a different student on the same phone gets a new one.
 
 ## Notification lifecycle
@@ -208,9 +209,22 @@ To check it on a device: sign in, keep the app open, and trigger something that 
 5. **Notification icon.** `assets/images/notification-icon.png` is generated from `android-icon-monochrome.png`, which is still Expo's template glyph. Replace both with the SSS logo as a 96×96, white-on-transparent PNG (Android uses only the alpha channel).
 6. **Google service files.** `google-services.json` and `GoogleService-Info.plist` are committed. Firebase client config isn't secret, but if you'd rather not commit them, delete them and supply them as EAS file variables (see CI). After adding an Android SHA-1/SHA-256 in Firebase (only needed for other Firebase features, not for FCM), download a new `google-services.json`.
 
+## Expo Go is not a push test
+
+In Expo Go, `@react-native-firebase` has no native code, so `services/push/firebase.native.js` turns FCM off. No token is created or sent to the server, and the server never pushes to Expo Go.
+
+The notifications seen there are the Ably realtime path: while the app's JavaScript is running, `receiveRealtimeNotification` shows a local notification. Ably is closed whenever the app leaves the foreground (`realtime.js`). So once the app is in the background or closed, only FCM can deliver, and FCM needs all of the following:
+
+1. A build with the native Firebase modules: a release or development build, not Expo Go.
+2. The token registered on the server: Settings → Notifications says "Allowed on this phone".
+3. On the server, `FCM_ENABLED=true` and a `FIREBASE_CREDENTIALS` service account from `smartschoolsuite-60e0b`.
+4. A queue worker on `push`.
+
+On the server, `php artisan push:diagnose --student=<e-mail> --send` checks steps 2–4 and pushes a test to the phone.
+
 ## Testing on physical devices
 
-Push does not work in Expo Go, and it does not work on the Android emulator without Google Play.
+Push does not work in Expo Go (see above), and it does not work on the Android emulator without Google Play.
 
 1. Build a development client:
    - `eas build --profile development --platform android` (an APK; install from the link)

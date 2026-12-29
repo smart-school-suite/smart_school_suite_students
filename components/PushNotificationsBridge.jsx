@@ -1,12 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRootNavigationState, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { useSelector } from "react-redux";
 import authAxios from "../axios/authAxios";
 import { markNotificationsRead } from "../services/notification";
 import {
   createDeviceApiAdapter,
+  refreshPushRegistration,
   registerForPushNotifications,
+  setPushTokenOwner,
   setPushTokenSyncAdapter,
   startPushNotifications,
   startRealtimeNotifications,
@@ -73,14 +76,30 @@ export default function PushNotificationsBridge() {
     [queryClient],
   );
 
+  // Signed in: ask for permission once and send the token for this
+  // student (a different student on the same phone sends it again).
+  // Signed out: take the token off the server so this phone stops
+  // getting the previous student's notifications.
   const wasAuthenticated = useRef(isAuthenticated);
   useEffect(() => {
+    setPushTokenOwner(isAuthenticated ? studentId : null);
     if (isAuthenticated) {
       registerForPushNotifications({ prompt: true }).catch(() => {});
     } else if (wasAuthenticated.current) {
       unregisterPushNotifications().catch(() => {});
     }
     wasAuthenticated.current = isAuthenticated;
+  }, [isAuthenticated, studentId]);
+
+  // Back in the foreground: the permission may have changed in the phone's
+  // settings, and the server may have dropped the token (it is re-sent at
+  // most once a day when nothing changed). Never prompts.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") refreshPushRegistration().catch(() => {});
+    });
+    return () => sub.remove();
   }, [isAuthenticated]);
 
   // Realtime notifications over Ably, for the signed-in student only. A new

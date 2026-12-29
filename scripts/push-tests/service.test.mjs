@@ -103,6 +103,51 @@ test("token: kept, refreshed, synced through an adapter only once per token, rem
   sync.setPushTokenSyncAdapter(null);
 });
 
+test("token: sent again for another student, after a day, and when forced; a failure is reported", async () => {
+  const calls = [];
+  let fail = false;
+  sync.setPushTokenSyncAdapter({
+    register: async (r) => {
+      if (fail) throw new Error("offline");
+      calls.push(r.token);
+    },
+    unregister: async () => {},
+  });
+  sync.setPushTokenOwner("stu-a");
+  const t0 = 1_000_000;
+  assert.deepEqual(await sync.syncToken("tok-o", { now: t0 }), { ok: true, sent: true });
+  assert.deepEqual(await sync.syncToken("tok-o", { now: t0 + 1000 }), { ok: true, sent: false });
+  sync.setPushTokenOwner("stu-b"); // another student signs in on the phone
+  assert.equal((await sync.syncToken("tok-o", { now: t0 + 2000 })).sent, true);
+  assert.equal((await sync.syncToken("tok-o", { now: t0 + 2000 + sync.RESYNC_AFTER_MS })).sent, true, "re-sent after a day");
+  assert.equal((await sync.syncToken("tok-o", { force: true, now: t0 + 2000 + sync.RESYNC_AFTER_MS })).sent, true);
+  assert.equal(calls.length, 4);
+  assert.equal((await sync.getLastSync()).owner, "stu-b");
+
+  fail = true;
+  const failed = await sync.syncToken("tok-new");
+  assert.equal(failed.ok, false);
+  assert.ok(failed.error);
+
+  // The service reports it, and a later return to the app retries it.
+  h.token = "tok-new";
+  await svc.registerForPushNotifications({ prompt: false });
+  assert.deepEqual([svc.getPushState().registered, svc.getPushState().problem], [false, "not-registered"]);
+  fail = false;
+  await svc.refreshPushRegistration();
+  assert.deepEqual([svc.getPushState().registered, svc.getPushState().problem], [true, null]);
+  assert.equal(calls.at(-1), "tok-new");
+  sync.setPushTokenOwner(null);
+  sync.setPushTokenSyncAdapter(null);
+});
+
+test("no FCM token is reported as a problem", async () => {
+  h.token = null;
+  await svc.registerForPushNotifications({ prompt: false });
+  assert.equal(svc.getPushState().problem, "no-token");
+  h.token = "tok-1";
+});
+
 test("the API adapter registers on student/devices and unregisters with token and device id", async () => {
   const { createDeviceApiAdapter } = await import("./deviceApi.mjs");
   const posts = [];
