@@ -73,24 +73,54 @@ export async function storeToken(token) {
   else await AsyncStorage.removeItem(KEYS.token);
 }
 
+// The server may drop a device (FCM called the token invalid, a run of
+// failures, a database restore…) without the app knowing, so a token is
+// sent again at least this often; the server only refreshes its row then.
+export const RESYNC_AFTER_MS = 24 * 60 * 60 * 1000;
+
+let owner = null;
+
 /**
- * Sends the token to the server if it has changed since the last time it was
- * sent. Without an adapter it only keeps the token locally. Errors are kept
- * quiet: the next start-up or token refresh tries again.
+ * Who is signed in (the student's id), so a token sent for one student is
+ * sent again when another signs in on the same phone. Set by the bridge.
  */
-export async function syncToken(token) {
-  if (!token || !adapter) return false;
+export function setPushTokenOwner(next) {
+  owner = next === null || next === undefined ? null : String(next);
+}
+
+/** When the token last reached the server, or null. */
+export async function getLastSync() {
+  try {
+    const last = JSON.parse((await AsyncStorage.getItem(KEYS.synced)) ?? "null");
+    return last?.at ? { at: last.at, owner: last.owner ?? null } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sends the token to the server when it is new, refreshed, for another
+ * student or app version, or was last sent more than RESYNC_AFTER_MS ago
+ * (`force` sends it anyway). Without an adapter it only keeps the token
+ * locally. Answers whether the server has it; a failure is retried at the
+ * next start-up, return to the app or token refresh.
+ *
+ * @returns {Promise<{ ok: boolean, sent: boolean, error?: unknown }>}
+ */
+export async function syncToken(token, { force = false, now = Date.now() } = {}) {
+  if (!token || !adapter) return { ok: false, sent: false };
   try {
     const registration = await buildDeviceRegistration(token);
-    const last = await AsyncStorage.getItem(KEYS.synced);
-    const fingerprint = JSON.stringify([registration.token, registration.app_version, registration.app_build]);
-    if (last && JSON.parse(last)?.fingerprint === fingerprint) return true;
+    const last = JSON.parse((await AsyncStorage.getItem(KEYS.synced)) ?? "null");
+    const fingerprint = JSON.stringify([registration.token, registration.app_version, registration.app_build, owner]);
+    const fresh = last?.fingerprint === fingerprint && typeof last.at === "number" && now - last.at < RESYNC_AFTER_MS;
+    if (fresh && !force) return { ok: true, sent: false };
     await adapter.register(registration);
-    await AsyncStorage.setItem(KEYS.synced, JSON.stringify({ fingerprint, registration }));
-    return true;
+    await AsyncStorage.setItem(KEYS.synced, JSON.stringify({ fingerprint, registration, owner, at: now }));
+    return { ok: true, sent: true };
   } catch (error) {
     if (__DEV__) console.warn("[push] could not send the FCM token to the server", error);
-    return false;
+    return { ok: false, sent: false, error };
   }
 }
 
