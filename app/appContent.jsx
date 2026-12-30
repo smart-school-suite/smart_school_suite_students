@@ -3,10 +3,12 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import PushNotificationsBridge from "../components/PushNotificationsBridge";
+import { useDownloadsOwner } from "../hooks/api/material/useMaterials";
 import { t } from "../i18n/t";
 
 const AppContent = () => {
   const router = useRouter();
+  useDownloadsOwner();
   const isAuthenticated = useSelector((state) => Boolean(state.auth?.isAuthenticated));
 
   // When the student signs in, always land on the Home tab. Only reacts to
@@ -27,6 +29,8 @@ const AppContent = () => {
         <Stack.Protected guard={isAuthenticated} redirectTo="/Login">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
+          <Stack.Screen name="course-materials/[courseId]" />
+          <Stack.Screen name="downloads" />
           <Stack.Screen name="setting" />
           <Stack.Screen name="exam/exam-grading" />
           <Stack.Screen name="exam/exam-result" />
