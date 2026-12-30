@@ -15,6 +15,7 @@
     "test:profile-edit": "node scripts/profile-edit-tests/run.mjs",
     "test:auth-inputs": "node scripts/auth-input-tests/run.mjs",
     "test:exam": "node scripts/exam-tests/run.mjs",
+    "test:materials": "node scripts/material-tests/run.mjs",
     "test:ci": "node --test scripts/ci/android-version.test.mjs"
   },
   "dependencies": {

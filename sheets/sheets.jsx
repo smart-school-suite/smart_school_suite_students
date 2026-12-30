@@ -9,12 +9,14 @@ import LanguageSheet from "./sheetContent/LanguageSheet";
 import ExamSheet from './sheetContent/ExamSheet';
 import LectureSheet from "./sheetContent/LectureSheet";
 import LogoutSheet from "./sheetContent/LogoutSheet";
+import MaterialSheet from "./sheetContent/MaterialSheet";
 import ProfilePhotoSheet from "./sheetContent/ProfilePhotoSheet";
 import ResitSheet from "./sheetContent/ResitSheet";
 import TransactionSheet from "./sheetContent/TransactionSheet";
 registerSheet('exam-action-sheet', ExamActionSheet)
 registerSheet('exam-sheet', ExamSheet);
 registerSheet('course-sheet',CourseSheet)
+registerSheet('material-sheet', MaterialSheet);
 registerSheet('announcement-sheet', AnnouncementSheet);
 registerSheet('resit-sheet', ResitSheet);
 registerSheet('lecture-sheet', LectureSheet);

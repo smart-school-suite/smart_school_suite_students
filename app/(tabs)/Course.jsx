@@ -1,8 +1,10 @@
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
+import { Download } from "../../assets/icons/Download";
 import CourseCard from "../../components/course/CourseCard";
 import SectionHeader from "../../components/home/SectionHeader";
 import { CourseListSkeleteon, CourseScreenTabsSkeleton } from "../../components/skeleton/CourseScreenSkeleton";
@@ -30,6 +32,7 @@ function CourseContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
+  const router = useRouter();
   const user = useSelector((state) => state.auth.user);
   const academicLine = getAcademicLine(user);
   const courses = useStudentCourses(user?.id);
@@ -81,8 +84,20 @@ function CourseContent() {
           />}
       >
         <View style={styles.header}>
-          <Text style={styles.title} accessibilityRole="header">{tr("Courses")}</Text>
-          {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={styles.title} accessibilityRole="header">{tr("Courses")}</Text>
+            {academicLine ? <Text style={styles.subtitle}>{academicLine}</Text> : null}
+          </View>
+          {/* Always here, also when the courses can't load: these files need no connection. */}
+          <Pressable
+            onPress={() => router.push("/downloads")}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={tr("Downloads")}
+            style={({ pressed }) => [styles.downloads, pressed && { opacity: 0.7 }]}
+          >
+            <Download width={22} height={22} color={c.accentIcon} />
+          </Pressable>
         </View>
 
         {isLoading ? (
@@ -160,7 +175,17 @@ const makeStyles = (c) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.page },
   scroll: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 16 },
-  header: { gap: 2 },
+  header: { flexDirection: "row", alignItems: "center", gap: 16 },
+  downloads: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.card,
+  },
   title: { fontFamily: "Poppins_700Bold", fontSize: 28, lineHeight: 38, color: c.textPrimary },
   subtitle: { fontFamily: "Poppins_500Medium", fontSize: 14, color: c.textSecondary },
   tabsScroller: { marginHorizontal: -20, flexGrow: 0 },

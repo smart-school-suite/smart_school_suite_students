@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import ActionSheet, { ScrollView, SheetManager } from "react-native-actions-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -51,6 +52,7 @@ function CourseSheetBody(props) {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const scrollStyle = useSheetScrollStyle();
   const course = props?.payload ?? {};
   const lecturers = Array.isArray(course.lecturers) ? course.lecturers : [];
@@ -58,6 +60,12 @@ function CourseSheetBody(props) {
   const meta = [course.semester, tn(credit, "{0} credit", "{0} credits")].filter(Boolean).join(" · ");
   const iconColor = c.primaryText;
   const sharedWith = Array.isArray(course.sharedWith) ? course.sharedWith : [];
+
+  const close = () => SheetManager.hide(props.sheetId);
+  const openMaterials = async () => {
+    await close();
+    router.push({ pathname: "/course-materials/[courseId]", params: { courseId: course.id, title: course.title } });
+  };
 
   return (
     <ActionSheet id={props.sheetId} gestureEnabled indicatorStyle={styles.handle} containerStyle={styles.container}>
@@ -139,8 +147,11 @@ function CourseSheetBody(props) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={() => SheetManager.hide(props.sheetId)}>
-          <Text style={styles.buttonText}>{t("Done")}</Text>
+        <TouchableOpacity style={styles.button} accessibilityRole="button" onPress={openMaterials}>
+          <Text style={styles.buttonText}>{t("Learning materials")}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.button, styles.plain]} accessibilityRole="button" onPress={close}>
+          <Text style={[styles.buttonText, { color: c.textPrimary }]}>{t("Done")}</Text>
         </TouchableOpacity>
       </View>
     </ActionSheet>
@@ -180,7 +191,7 @@ const makeStyles = (c) =>
   },
   detailLabel: { fontFamily: "Poppins_500Medium", fontSize: 12, color: c.scheme === "dark" ? c.textSecondary : c.textMuted },
   detailValue: { fontFamily: "Poppins_600SemiBold", fontSize: 14, color: c.textPrimary },
-  footer: { paddingHorizontal: 20, paddingTop: 12 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
   button: {
     height: 52,
     borderRadius: 999,
@@ -188,5 +199,6 @@ const makeStyles = (c) =>
     justifyContent: "center",
     backgroundColor: c.primary,
   },
+  plain: { backgroundColor: "transparent", borderWidth: 1, borderColor: c.border },
   buttonText: { fontFamily: "Poppins_600SemiBold", fontSize: 15, color: c.onPrimary },
   });
