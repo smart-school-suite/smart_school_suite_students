@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { Skeleton } from "moti/skeleton";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 import { useSelector } from "react-redux";
@@ -21,6 +21,7 @@ import { useGetAllNotifications } from "../../hooks/api/notification/useGetAllNo
 import { useMarkAllNotificationsRead } from "../../hooks/api/notification/useMarkAllNotificationsRead";
 import { useMarkNotificationsRead } from "../../hooks/api/notification/useMarkNotificationsRead";
 import { useMarkAnnouncementSeen, useStudentAnnouncements } from "../../hooks/api/announcement/useStudentAnnouncements";
+import { useSeenNotifications } from "../../hooks/useSeenNotifications";
 import { useOpenFromLink } from "../../hooks/useOpenFromLink";
 import { DEFAULT_ROUTE, routeForNotification, splitRoute } from "../../services/push/payload";
 import { toAnnouncements } from "../../utils/homeData";
@@ -163,10 +164,17 @@ function NotificationContent() {
   const c = useColors();
   const styles = useThemedStyles(makeStyles);
   useStatusBarFor(c);
-  const { data, isLoading, isError, error, refetch, isRefetching } = useGetAllNotifications();
+  const { data, isLoading, isError, error, refetch } = useGetAllNotifications();
   const markAll = useMarkAllNotificationsRead();
   const markRead = useMarkNotificationsRead();
   const [filter, setFilter] = useState("all");
+  // Only for a pull: the list is also asked for again after marking some read.
+  const [pulled, setPulled] = useState(false);
+  const refresh = async () => {
+    setPulled(true);
+    await refetch();
+    setPulled(false);
+  };
   const now = new Date();
 
   const all = useMemo(
@@ -187,16 +195,8 @@ function NotificationContent() {
   const groups = useMemo(() => groupByDay(visible, now), [visible]);
   const sections = useMemo(() => groups.map((g) => ({ title: g.title, data: g.items })), [groups]);
 
-  // A row counts as seen once half of it has been on screen for a moment
-  // (a fling straight past it doesn't count).
-  const markReadRef = useRef(markRead);
-  markReadRef.current = markRead;
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50, minimumViewTime: 250 }).current;
-  const onViewableItemsChanged = useRef(({ viewableItems }) => {
-    viewableItems.forEach(({ item, isViewable }) => {
-      if (isViewable && item && !item.read) markReadRef.current(item.id);
-    });
-  }).current;
+  // A row counts as seen once half of it has been on screen for a moment.
+  const seenProps = useSeenNotifications(markRead);
 
   // Announcements open in their sheet, over this list.
   const studentId = useSelector((state) => state.auth?.user?.id);
@@ -215,7 +215,7 @@ function NotificationContent() {
 
   const openNotification = useCallback(
     (item) => {
-      markRead(item.id);
+      markRead([item.id]);
       if (item.route === DEFAULT_ROUTE) return;
       const { pathname, params } = splitRoute(item.route);
       if (pathname === DEFAULT_ROUTE && params.announcementId) {
@@ -252,8 +252,8 @@ function NotificationContent() {
 
   const refreshControl = (
     <RefreshControl
-      refreshing={isRefetching && !isLoading}
-      onRefresh={refetch}
+      refreshing={pulled}
+      onRefresh={refresh}
       tintColor={c.primary}
       colors={[c.primary]}
       progressBackgroundColor={c.card}
@@ -311,14 +311,14 @@ function NotificationContent() {
         </ScrollView>
       ) : (
         <SectionList
+          key={filter}
           style={{ flex: 1 }}
           contentContainerStyle={styles.sections}
           sections={sections}
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled={false}
           refreshControl={refreshControl}
-          viewabilityConfig={viewabilityConfig}
-          onViewableItemsChanged={onViewableItemsChanged}
+          {...seenProps}
           renderSectionHeader={({ section }) => (
             <Text style={styles.groupTitle} accessibilityRole="header">
               {section.title}
