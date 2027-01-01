@@ -23,36 +23,43 @@ export const markReadInCache = (old, ids, readAt = new Date().toISOString()) => 
   };
 };
 
+/** Which of these ids the cached list has as unread. */
+export const unreadAmong = (body, ids) => {
+  const wanted = new Set(ids.map(String));
+  const unread = Array.isArray(body?.data?.unread) ? body.data.unread : [];
+  return unread.map((n) => String(n?.id)).filter((id) => wanted.has(id));
+};
+
 /**
- * `markRead(id)` marks a notification read: at once in the list (and the
- * bell's count), then on the API with the others seen around the same time.
- * A failed request brings the list back from the API.
+ * `markRead(ids)` marks notifications read: at once in the list (and its
+ * count), then on the API with the others seen around the same time. The list
+ * is asked for again afterwards, which also brings back any that failed.
  */
 export function useMarkNotificationsRead() {
   const queryClient = useQueryClient();
-  const pending = useRef(new Set());
-  const sent = useRef(new Set());
+  const waiting = useRef([]);
   const timer = useRef(null);
 
-  const flush = useCallback(() => {
+  const flush = useCallback(async () => {
+    clearTimeout(timer.current);
     timer.current = null;
-    const ids = [...pending.current];
-    pending.current = new Set();
+    const ids = waiting.current;
+    waiting.current = [];
     if (!ids.length) return;
-    markNotificationsRead(ids).catch(() => {
-      ids.forEach((id) => sent.current.delete(id));
-      queryClient.invalidateQueries({ queryKey: KEY });
-    });
+    await markNotificationsRead(ids).catch(() => {});
+    // While more are waiting the API would still call those unread; their own turn follows.
+    if (!waiting.current.length) queryClient.invalidateQueries({ queryKey: KEY, exact: true });
   }, [queryClient]);
 
   const markRead = useCallback(
-    (id) => {
-      const key = String(id ?? "");
-      if (!key || sent.current.has(key)) return;
-      sent.current.add(key);
-      pending.current.add(key);
-      queryClient.setQueryData(KEY, (old) => markReadInCache(old, new Set([key])));
-      if (!timer.current) timer.current = setTimeout(flush, BATCH_MS);
+    (ids) => {
+      const unread = unreadAmong(queryClient.getQueryData(KEY), ids);
+      if (!unread.length) return;
+      // An answer already on its way would bring them back as unread.
+      queryClient.cancelQueries({ queryKey: KEY, exact: true });
+      queryClient.setQueryData(KEY, (old) => markReadInCache(old, new Set(unread)));
+      waiting.current.push(...unread);
+      timer.current ??= setTimeout(flush, BATCH_MS);
     },
     [queryClient, flush],
   );
@@ -60,7 +67,6 @@ export function useMarkNotificationsRead() {
   // Leaving the screen sends what is still waiting.
   useEffect(
     () => () => {
-      if (timer.current) clearTimeout(timer.current);
       flush();
     },
     [flush],
